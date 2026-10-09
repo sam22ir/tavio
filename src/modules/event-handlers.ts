@@ -1,17 +1,23 @@
-// Side-effect module: registers every cross-module event handler exactly once.
-// Imported at the top of the action runner, the page ctx builder and the cron routes so the handlers
-// are in place before any event is emitted. core/events must NOT import this file (import cycle).
-import { EVENT_NAMES, type EventName } from '@/core/events/catalog';
-import { on, type DomainEvent } from '@/core/events';
-import type { Ctx } from '@/core/ctx';
-import { runAutomations } from '@/modules/automation/engine';
-import '@/modules/accounting/events';
-import '@/modules/credit_sales/events';
-import '@/modules/inventory/events';
+// Registers every cross-module event handler exactly once, the first time an event is emitted.
+// Imported (lightweight, no module code) by the action runner, the page ctx builder and the cron routes.
+// The module event files are loaded with dynamic import() inside the loader, so a render that emits nothing
+// never loads them. core/events must NOT import this file (import cycle).
+import { setHandlerLoader } from '@/core/events';
 
-// Automation rules listen to every catalog event. Runs in the emitter's transaction, after the module handlers.
-for (const name of EVENT_NAMES satisfies readonly EventName[]) {
-  on(name, async (ctx: Ctx, event: DomainEvent) => {
-    await runAutomations(ctx, event);
-  });
-}
+setHandlerLoader(async () => {
+  const [{ EVENT_NAMES }, { on }, { runAutomations }] = await Promise.all([
+    import('@/core/events/catalog'),
+    import('@/core/events'),
+    import('@/modules/automation/engine'),
+  ]);
+  await import('@/modules/accounting/events');
+  await import('@/modules/credit_sales/events');
+  await import('@/modules/inventory/events');
+
+  // Automation rules listen to every catalog event. Runs in the emitter's transaction, after the module handlers.
+  for (const name of EVENT_NAMES) {
+    on(name, async (ctx, event) => {
+      await runAutomations(ctx, event);
+    });
+  }
+});

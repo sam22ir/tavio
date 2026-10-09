@@ -18,8 +18,29 @@ export function on(name: string, handler: EventHandler): void {
   else handlers.set(name, [handler]);
 }
 
+let handlerLoader: (() => Promise<void>) | undefined;
+let handlersLoaded: Promise<void> | undefined;
+
+/**
+ * Sets the one-time loader that registers the cross-module handlers (see modules/event-handlers).
+ * Kept lazy so pages that never emit do not load every module's event code.
+ */
+export function setHandlerLoader(loader: () => Promise<void>): void {
+  handlerLoader = loader;
+}
+
+async function ensureHandlersLoaded(): Promise<void> {
+  if (!handlerLoader) return;
+  handlersLoaded ??= handlerLoader().catch((err: unknown) => {
+    handlersLoaded = undefined;
+    throw err;
+  });
+  await handlersLoaded;
+}
+
 /** Runs sync handlers in ctx.tx, then writes an outbox row for async consumers. */
 export async function emit(ctx: Ctx, event: DomainEvent): Promise<void> {
+  await ensureHandlersLoaded();
   for (const handler of handlers.get(event.name) ?? []) {
     await handler(ctx, event);
   }
