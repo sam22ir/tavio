@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { getDb, requestScopeKey } from '@/core/db/client';
+import { getDb } from '@/core/db/client';
+import type { Db } from '@/core/db/types';
 import { accounts, sessions, users, verifications } from '@/core/db/schema/auth';
 import { emailConfigured, sendEmail } from '@/core/adapters/email';
 import { resetPasswordEmail, verifyEmailEmail, type EmailLocale } from './emails';
@@ -26,12 +27,26 @@ function localeFromUrl(url: string): EmailLocale {
   return 'fr';
 }
 
+/**
+ * A Db stand-in that forwards every property access to getDb() at call time, so each request uses its own
+ * pool (per-request on Workers) while the auth instance itself is shared by the isolate.
+ */
+export function lazyDb(): Db {
+  return new Proxy({} as Db, {
+    get(_target, prop) {
+      const db = getDb() as unknown as Record<PropertyKey, unknown>;
+      const value = db[prop];
+      return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(db) : value;
+    },
+  });
+}
+
 function createAuth() {
   const trustedOrigins = readTrustedOrigins();
   return betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,
   trustedOrigins,
-  database: drizzleAdapter(getDb(), {
+  database: drizzleAdapter(lazyDb(), {
     provider: 'pg',
     schema: { users, sessions, accounts, verifications },
   }),
@@ -65,22 +80,13 @@ function createAuth() {
 export type Auth = ReturnType<typeof createAuth>;
 
 let instance: Auth | undefined;
-const perRequest = new WeakMap<object, Auth>();
 
 /**
- * Lazily creates the auth instance so importing this module never opens a DB connection (e.g. during build).
- * On Workers the instance holds that request's DB pool, so it is cached per request, never globally.
+ * One auth instance per isolate. Its database adapter resolves the DB per operation via lazyDb(), so no I/O
+ * object (pool or connection) is shared across requests. Creating it per request re-ran betterAuth's setup on
+ * every request, which costs CPU on Workers.
  */
 export function getAuth(): Auth {
-  const key = requestScopeKey();
-  if (key) {
-    let auth = perRequest.get(key);
-    if (!auth) {
-      auth = createAuth();
-      perRequest.set(key, auth);
-    }
-    return auth;
-  }
   instance ??= createAuth();
   return instance;
 }
