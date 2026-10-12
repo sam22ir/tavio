@@ -51,5 +51,22 @@
       "info": "Informations",
       "edit": "Modifier"
     }
+  },
+  "duplicates": {
+    "warning": "Doublons probables trouvés. Vérifiez avant de créer.",
+    "identifier_clash": "Ce NIF ou ce RC existe déjà pour un autre contact."
+  },
+  "merge": {
+    "title": "Fusionner avec…",
+    "hint": "Le contact actuel sera archivé et ses données déplacées vers le contact choisi.",
+    "keep": "Contact à conserver",
+    "choose": "Choisir un contact",
+    "movesInvoices": "Factures et commandes",
+    "movesLeads": "Leads et contrats",
+    "movesContacts": "Personnes de contact et autres références",
+    "archivesMerged": "Le contact fusionné sera archivé avec une note.",
+    "confirm": "Je confirme la fusion (action irréversible).",
+    "submit": "Fusionner",
+    "confirmHint": "Cochez la case pour confirmer."
   }
 }

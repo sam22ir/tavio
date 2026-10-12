@@ -4,7 +4,8 @@ import { hasLocale } from 'next-intl';
 import { notFound } from 'next/navigation';
 import { withPageCtx } from '@/core/actions/page-ctx';
 import { routing } from '@/i18n/routing';
-import { archivePartnerForm, updatePartnerForm } from '@/modules/contacts/actions';
+import { archivePartnerForm, searchPartnerOptions, updatePartnerForm } from '@/modules/contacts/actions';
+import { MergePanel } from '../_lib/merge-panel';
 import { partnerEntity } from '@/modules/contacts/entities';
 import { getPartner, partnerFormValues, type PartnerRow } from '@/modules/contacts/service/partners';
 import { Chatter } from '@/modules/chatter/ui/chatter';
@@ -29,8 +30,10 @@ const INFO_FIELDS = [
 
 export default async function ContactDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale, id } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
@@ -40,7 +43,10 @@ export default async function ContactDetailPage({
   const currentLocale = (await getLocale()) as Locale;
   const listHref = `/${currentLocale}/contacts`;
 
+  const sp = await searchParams;
   const result = await withPageCtx((ctx) => getPartner(ctx, id));
+  const canMerge = await withPageCtx(async (ctx) => ctx.perms.has('*'));
+  const mergeOptions = canMerge ? await searchPartnerOptions() : [];
   if (!result.ok) {
     if (result.error.code === 'NOT_FOUND') notFound();
     return (
@@ -117,6 +123,9 @@ export default async function ContactDetailPage({
         </div>
       </header>
       <RelatedLinks source="contacts.partner" id={id} />
+      {canMerge && partner.active ? (
+        <MergePanel mergedId={id} options={mergeOptions} confirming={sp.merge === 'confirm'} />
+      ) : null}
 
       <PartnerTabs
         infoLabel={t('contacts.partner.tabs.info')}

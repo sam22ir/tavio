@@ -12,7 +12,7 @@ export interface StageRow {
 export function checkSingleWon(stages: readonly StageRow[]): Result<true> {
   const won = stages.filter((s) => s.isWon && !s.archived).length;
   if (won === 1) return ok(true);
-  return err('VALIDATION', 'A pipeline needs exactly one won stage', { messageKey: 'crm.pipeline.error_single_won' });
+  return err('VALIDATION', 'A pipeline needs exactly one won stage', { messageKey: 'crm.pipelines.errors.single_won' });
 }
 
 /** Active stages sorted by position, with positions rewritten as 0..n-1. */
@@ -60,10 +60,10 @@ export function planStageArchive(
   const stage = stages.find((s) => s.id === stageId && !s.archived);
   if (!stage) return err('NOT_FOUND', 'Stage not found');
   if (leadCount > 0) {
-    if (!targetStageId) return err('VALIDATION', 'Choose where to move the leads', { messageKey: 'crm.pipeline.error_move_target' });
-    if (targetStageId === stageId) return err('VALIDATION', 'Target must be another stage', { messageKey: 'crm.pipeline.error_move_target' });
+    if (!targetStageId) return err('VALIDATION', 'Choose where to move the leads', { messageKey: 'crm.pipelines.errors.move_target' });
+    if (targetStageId === stageId) return err('VALIDATION', 'Target must be another stage', { messageKey: 'crm.pipelines.errors.move_target' });
     const target = stages.find((s) => s.id === targetStageId && !s.archived);
-    if (!target) return err('VALIDATION', 'Target stage not found', { messageKey: 'crm.pipeline.error_move_target' });
+    if (!target) return err('VALIDATION', 'Target stage not found', { messageKey: 'crm.pipelines.errors.move_target' });
   }
   const remaining = stages.map((s) => (s.id === stageId ? { ...s, archived: true } : s));
   const single = checkSingleWon(remaining);

@@ -7,6 +7,7 @@ import { parseDzd } from '@/core/money';
 import { requirePerm } from '@/core/perms';
 import { err, ok, type Result } from '@/core/result';
 import { partners, type NewPartner, type Partner } from '../schema';
+import { findDuplicates, type DuplicateMatch } from './duplicates';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const E164_RE = /^\+[1-9]\d{7,14}$/;
@@ -24,6 +25,8 @@ const flag = z.preprocess((v) => v === true || v === 'on' || v === 'true', z.boo
 
 // Shape validation at the boundary. Business rules live in normalizePartner.
 export const partnerInput = z.object({
+  // Set by the "Créer quand même" button after a duplicate warning.
+  overrideDuplicates: flag.optional(),
   kind: z.enum(['individual', 'company']),
   isCustomer: flag,
   isSupplier: flag,
@@ -249,6 +252,36 @@ export async function getPartner(ctx: Ctx, id: string): Promise<Result<PartnerRo
 }
 
 /** Rejects NIF, RC or NIS values already used by another partner of this company. */
+/** Likely duplicates of a candidate among active partners of the company. Non-blocking warnings only. */
+export async function findPartnerDuplicates(
+  ctx: Ctx,
+  candidate: { displayName: string; phone?: string | null; phoneAlt?: string | null; email?: string | null; nif?: string | null; rc?: string | null },
+  excludeId?: string,
+): Promise<DuplicateMatch[]> {
+  const rows = await ctx.tx
+    .select({
+      id: partners.id,
+      displayName: partners.displayName,
+      phone: partners.phone,
+      phoneAlt: partners.phoneAlt,
+      email: partners.email,
+      nif: partners.nif,
+      rc: partners.rc,
+    })
+    .from(partners)
+    .where(and(eq(partners.companyId, ctx.companyId), eq(partners.active, true), excludeId ? ne(partners.id, excludeId) : undefined))
+    .limit(5000);
+  return findDuplicates(candidate, rows);
+}
+
+/** Warning returned when likely duplicates exist and the user has not chosen to create anyway. */
+function duplicateWarning(matches: DuplicateMatch[]): Result<never> {
+  return err('CONFLICT', 'Possible duplicate contacts', {
+    messageKey: 'contacts.duplicates.warning',
+    matches: matches.filter((m) => !m.blocking).map((m) => ({ partnerId: m.partnerId, reasons: m.reasons })),
+  });
+}
+
 async function findIdentifierConflict(
   ctx: Ctx,
   values: Pick<PartnerValues, 'nif' | 'rc' | 'nis'>,
@@ -287,6 +320,10 @@ export async function createPartner(ctx: Ctx, input: PartnerInput): Promise<Resu
 
   const conflict = await findIdentifierConflict(ctx, values.value);
   if (!conflict.ok) return conflict;
+  if (!input.overrideDuplicates) {
+    const dups = await findPartnerDuplicates(ctx, values.value);
+    if (dups.length > 0) return duplicateWarning(dups);
+  }
 
   const [created] = await ctx.tx
     .insert(partners)
@@ -316,6 +353,10 @@ export async function updatePartner(ctx: Ctx, id: string, input: PartnerInput): 
 
   const conflict = await findIdentifierConflict(ctx, values.value, id);
   if (!conflict.ok) return conflict;
+  if (!input.overrideDuplicates) {
+    const dups = await findPartnerDuplicates(ctx, values.value, id);
+    if (dups.length > 0) return duplicateWarning(dups);
+  }
 
   const [after] = await ctx.tx
     .update(partners)

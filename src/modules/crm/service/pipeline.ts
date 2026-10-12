@@ -81,7 +81,7 @@ export async function listStages(ctx: Ctx, pipelineId: string): Promise<Result<S
       fold: stages.fold,
     })
     .from(stages)
-    .where(and(eq(stages.companyId, ctx.companyId), eq(stages.pipelineId, pipelineId)))
+    .where(and(eq(stages.companyId, ctx.companyId), eq(stages.pipelineId, pipelineId), eq(stages.archived, false)))
     .orderBy(asc(stages.position));
   return ok(rows);
 }

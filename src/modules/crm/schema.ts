@@ -70,6 +70,8 @@ export const stages = pgTable(
     fold: boolean('fold').notNull().default(false),
     // shown as a hint on the kanban column and the lead form
     requirements: text('requirements'),
+    // archived stages are hidden from kanban and the lead form. Leads are moved out first
+    archived: boolean('archived').notNull().default(false),
   },
   (t) => [
     index('stages_company_id_pipeline_id_position_idx').on(t.companyId, t.pipelineId, t.position),

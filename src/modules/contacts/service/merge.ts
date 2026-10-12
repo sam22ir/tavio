@@ -1,7 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { audit } from '@/core/audit';
 import type { Ctx } from '@/core/ctx';
-import { requirePerm } from '@/core/perms';
 import { err, ok, type Result } from '@/core/result';
 import { partners } from '../schema';
 
@@ -45,15 +44,15 @@ export interface MergeResult {
 
 /**
  * Moves every partner_id reference from `mergedId` to `keptId` inside the caller's transaction,
- * then archives the merged partner with a note. Owner and admin only (contacts.partner.delete).
+ * then archives the merged partner with a note. Owner and admin only (the '*' permission).
  * Unique indexes that would collide are not handled here: the database refuses the merge and the caller gets INTERNAL.
  */
 export async function mergePartners(
   ctx: Ctx,
   input: { keptId: string; mergedId: string },
 ): Promise<Result<MergeResult>> {
-  const perm = requirePerm(ctx, 'contacts.partner.delete');
-  if (!perm.ok) return perm;
+  // Owner and admin hold the '*' wildcard. Manager has contacts.* (which includes delete), so delete alone is not enough.
+  if (!ctx.perms.has('*')) return err('FORBIDDEN', 'Only owners and admins can merge contacts');
   if (input.keptId === input.mergedId) return err('VALIDATION', 'Cannot merge a partner with itself');
 
   const rows = await ctx.tx

@@ -51,5 +51,22 @@
       "info": "Information",
       "edit": "Edit"
     }
+  },
+  "duplicates": {
+    "warning": "Likely duplicates found. Check before creating.",
+    "identifier_clash": "This NIF or RC already belongs to another contact."
+  },
+  "merge": {
+    "title": "Merge with…",
+    "hint": "This contact will be archived and its data moved to the contact you keep.",
+    "keep": "Contact to keep",
+    "choose": "Choose a contact",
+    "movesInvoices": "Invoices and orders",
+    "movesLeads": "Leads and contracts",
+    "movesContacts": "Contact persons and other references",
+    "archivesMerged": "The merged contact is archived with a note.",
+    "confirm": "I confirm the merge (cannot be undone).",
+    "submit": "Merge",
+    "confirmHint": "Tick the box to confirm."
   }
 }
