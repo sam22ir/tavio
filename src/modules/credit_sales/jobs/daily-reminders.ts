@@ -9,6 +9,7 @@ import { creditContracts } from '../schema';
 import { listDueSoon, listOverdue, type OverdueRow } from '../service/payments';
 import { installmentActivityTitle } from '../service/reminders';
 import { queueInstallmentReminders } from '@/core/messaging/reminders';
+import { applyLatePenalties } from '../service/penalties';
 
 export interface DailyRemindersResult {
   companies: number;
@@ -18,9 +19,15 @@ export interface DailyRemindersResult {
   failedCompanies: number;
   /** Automatic reminder emails queued (see core/messaging/reminders). */
   emailsQueued: number;
+  /** Late penalties charged (off when the company has no penalty rate). ⚠ à vérifier */
+  penaltiesCharged: number;
 }
 
 const DUE_SOON_DAYS = 3;
+
+function todayInAlgiers(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
 
 // Runs as the owner connection to list companies, then one withTenant transaction per company
 // with the company owner as the acting user.
@@ -32,6 +39,7 @@ export async function runDailyReminders(db: Db): Promise<DailyRemindersResult> {
     activitiesCreated: 0,
     failedCompanies: 0,
     emailsQueued: 0,
+    penaltiesCharged: 0,
   };
 
   const rows = await db
@@ -73,7 +81,11 @@ export async function runDailyReminders(db: Db): Promise<DailyRemindersResult> {
       }
       const counts = await withTenant(
         args.value,
-        async (ctx) => ({ ...(await remindCompany(ctx)), emails: (await queueInstallmentReminders(ctx)).queued }),
+        async (ctx) => ({
+          ...(await remindCompany(ctx)),
+          emails: (await queueInstallmentReminders(ctx)).queued,
+          penalties: (await applyLatePenalties(ctx, todayInAlgiers())).charged,
+        }),
         db,
       );
       result.companies += 1;
@@ -81,6 +93,7 @@ export async function runDailyReminders(db: Db): Promise<DailyRemindersResult> {
       result.overdue += counts.overdue;
       result.activitiesCreated += counts.activitiesCreated;
       result.emailsQueued += counts.emails;
+      result.penaltiesCharged += counts.penalties;
     } catch {
       result.failedCompanies += 1;
     }

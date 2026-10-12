@@ -1,22 +1,27 @@
 import { on } from '@/core/events';
 import type { Ctx } from '@/core/ctx';
 import type {
+  CreditAmendmentRecorded,
   CreditContractActivated,
+  CreditContractStateChanged,
   CreditPaymentRecorded,
+  CreditPaymentReversed,
+  CreditPenaltyCharged,
   InvoicePaymentRegistered,
   InvoicePosted,
   InventoryMovePosted,
   PosOrderPaid,
 } from '@/core/events/catalog';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { invoiceLines as invoiceLineRows, invoices } from '@/modules/invoicing/schema';
 import { products } from '@/modules/products/schema';
 import { creditContracts, creditPayments } from '@/modules/credit_sales/schema';
 import { stockMoves } from '@/modules/inventory/schema';
 import { OPENING_STOCK_SOURCE } from '@/modules/inventory/service/adjustments';
-import { postEntry } from './service/entries';
+import { journalEntries } from '@/modules/accounting/schema';
+import { postEntry, reverseEntry } from './service/entries';
 import { ensureDefaults } from './service/chart';
-import { creditContractLines, creditPaymentLines, invoiceLines, openingStockLines, paymentLines, posLines, stockMoveLines } from './service/posting';
+import { creditContractLines, creditPaymentLines, creditRefundLines, invoiceLines, markupAdjustmentLines, openingStockLines, paymentLines, posLines, stockMoveLines } from './service/posting';
 
 // Side-effect module: imported from src/modules/accounting/index.ts so the handlers are registered.
 // Handlers run in the emitter's transaction. A failed post throws so the emitter's transaction rolls back.
@@ -163,7 +168,7 @@ on('inventory.move.posted', async (ctx, event) => {
 on('credit_sales.payment.recorded', async (ctx, event) => {
   const p = event.payload as CreditPaymentRecorded;
   const [payment] = await ctx.tx
-    .select({ method: creditPayments.method, receivedAt: creditPayments.receivedAt })
+    .select({ method: creditPayments.method, receivedAt: creditPayments.receivedAt, kind: creditPayments.kind })
     .from(creditPayments)
     .where(and(eq(creditPayments.id, p.paymentId), eq(creditPayments.companyId, ctx.companyId)))
     .limit(1);
@@ -180,11 +185,73 @@ on('credit_sales.payment.recorded', async (ctx, event) => {
     ref: reference,
     sourceEntity: 'credit_sales.payment',
     sourceId: p.paymentId,
-    lines: creditPaymentLines({
-      partnerId: p.partnerId,
-      amountCents: bigOrZero(p.amountCents),
-      method: payment.method,
-      reference,
-    }),
+    lines: payment.kind === 'refund'
+      ? creditRefundLines({ partnerId: p.partnerId, amountCents: bigOrZero(p.amountCents), method: payment.method, reference })
+      : creditPaymentLines({
+          partnerId: p.partnerId,
+          amountCents: bigOrZero(p.amountCents),
+          method: payment.method,
+          reference,
+        }),
+  });
+});
+
+/** Reverses the posted journal entry of a source document, if one exists. Used for cancellations and corrections. */
+async function reverseSourceEntry(ctx: Ctx, sourceEntity: string, sourceId: string): Promise<void> {
+  const [entry] = await ctx.tx
+    .select({ id: journalEntries.id })
+    .from(journalEntries)
+    .where(and(
+      eq(journalEntries.companyId, ctx.companyId),
+      eq(journalEntries.sourceEntity, sourceEntity),
+      eq(journalEntries.sourceId, sourceId),
+      eq(journalEntries.state, 'posted'),
+      isNull(journalEntries.reversedById),
+    ))
+    .limit(1);
+  if (!entry) return;
+  const reversed = await reverseEntry(ctx, entry.id);
+  if (!reversed.ok) throw new Error(`accounting: reverse ${sourceEntity} ${sourceId}: ${reversed.error.code}`);
+}
+
+// Payment correction: the payment's own entry is reversed, so the cash and the client balance go back.
+on('credit_sales.payment.reversed', async (ctx, event) => {
+  const p = event.payload as CreditPaymentReversed;
+  await reverseSourceEntry(ctx, 'credit_sales.payment', p.paymentId);
+});
+
+// Cancelling an active contract reverses the activation entry (sales, markup and receivable). Payments stay.
+on('credit_sales.contract.state_changed', async (ctx, event) => {
+  const p = event.payload as CreditContractStateChanged;
+  if (p.fromState === 'active' && p.toState === 'cancelled') {
+    await reverseSourceEntry(ctx, 'credit_sales.contract', p.contractId);
+  }
+});
+
+// Reschedule (extra markup, +) and early payoff (rebate, -). ⚠ needs accountant verification.
+on('credit_sales.amendment.recorded', async (ctx, event) => {
+  const p = event.payload as CreditAmendmentRecorded;
+  const delta = bigOrZero(p.markupDeltaCents);
+  if (delta === 0n) return;
+  await mustPost(ctx, {
+    journalCode: 'VT',
+    date: ALGIERS_DAY.format(new Date()),
+    ref: p.reference,
+    sourceEntity: 'credit_sales.amendment',
+    sourceId: p.amendmentId,
+    lines: markupAdjustmentLines({ partnerId: p.partnerId, deltaCents: delta, reference: p.reference }),
+  });
+});
+
+// Late penalty: Dr 411 / Cr 708, label to verify. Keyed by a per-charge id, so each month's charge posts once.
+on('credit_sales.penalty.charged', async (ctx, event) => {
+  const p = event.payload as CreditPenaltyCharged;
+  await mustPost(ctx, {
+    journalCode: 'VT',
+    date: ALGIERS_DAY.format(new Date()),
+    ref: `${p.reference} - pénalité à vérifier`,
+    sourceEntity: 'credit_sales.penalty',
+    sourceId: p.penaltyId,
+    lines: markupAdjustmentLines({ partnerId: p.partnerId, deltaCents: bigOrZero(p.penaltyCents), reference: `${p.reference} - pénalité à vérifier` }),
   });
 });

@@ -71,6 +71,8 @@ export interface ContractSettings {
   city: string | null;
   latePenaltyRate: string | null;
   guarantorRequiredAboveCents: bigint | null;
+  /** Early-payoff rebate rule. Absent means the default, proportional. ⚠ à vérifier */
+  rebateRule?: 'none' | 'proportional';
 }
 
 const EMPTY_SETTINGS: ContractSettings = {
@@ -79,6 +81,7 @@ const EMPTY_SETTINGS: ContractSettings = {
   city: null,
   latePenaltyRate: null,
   guarantorRequiredAboveCents: null,
+  rebateRule: 'proportional',
 };
 
 /** Reads the company settings without a permission check. For the print and activation paths, which run after their own checks. */
@@ -90,11 +93,13 @@ export async function loadContractSettings(ctx: Ctx): Promise<ContractSettings> 
       city: creditContractSettings.city,
       latePenaltyRate: creditContractSettings.latePenaltyRate,
       guarantorRequiredAboveCents: creditContractSettings.guarantorRequiredAboveCents,
+      rebateRule: creditContractSettings.rebateRule,
     })
     .from(creditContractSettings)
     .where(eq(creditContractSettings.companyId, ctx.companyId))
     .limit(1);
-  return row ?? EMPTY_SETTINGS;
+  if (!row) return EMPTY_SETTINGS;
+  return { ...row, rebateRule: row.rebateRule === 'none' ? 'none' : 'proportional' };
 }
 
 export async function getContractSettings(ctx: Ctx): Promise<Result<ContractSettings>> {
@@ -130,6 +135,7 @@ export async function saveContractSettings(ctx: Ctx, input: SaveContractSettings
     city: input.city?.trim() || null,
     latePenaltyRate: penalty,
     guarantorRequiredAboveCents: threshold,
+    rebateRule: input.rebateRule === 'none' ? 'none' : 'proportional',
     updatedAt: new Date(),
   };
 

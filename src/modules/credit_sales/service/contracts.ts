@@ -22,6 +22,8 @@ import {
 import { buildSchedule, isIsoDate, type ScheduleLine } from './schedule';
 import { guarantorRequired, loadContractSettings } from './clauses';
 import { CONTRACT_STATES, canTransition, transitionContract } from './transitions';
+import type { PaymentMethod } from './payments';
+import { loadLiveInstallments } from './live-installments';
 
 export type Frequency = 'monthly' | 'weekly';
 export interface ContractLineInput { productId?: string; description: string; quantity: string; unitPriceCents: bigint }
@@ -201,20 +203,6 @@ export async function loadContractForUpdate(ctx: Ctx, id: string): Promise<Resul
   return ok(row);
 }
 
-async function hasPayments(ctx: Ctx, contract: ContractRow): Promise<boolean> {
-  if (contract.downPaymentPaidCents > ZERO) return true;
-  const [paid] = await ctx.tx
-    .select({ seq: creditInstallments.seq })
-    .from(creditInstallments)
-    .where(and(
-      eq(creditInstallments.companyId, ctx.companyId),
-      eq(creditInstallments.contractId, contract.id),
-      sql`${creditInstallments.paidCents} > 0`,
-    ))
-    .limit(1);
-  return paid !== undefined;
-}
-
 export async function createDraftContract(ctx: Ctx, input: DraftContractInput): Promise<Result<{ id: string }>> {
   const perm = requirePerm(ctx, 'credit_sales.contract.write');
   if (!perm.ok) return perm;
@@ -368,7 +356,23 @@ export async function activateContract(ctx: Ctx, id: string): Promise<Result<{ i
   return ok({ id, number });
 }
 
-export async function cancelContract(ctx: Ctx, id: string, reason: string): Promise<Result<{ id: string }>> {
+/**
+ * How to settle money already received when a contract is cancelled. refundCents is paid back to the client as a
+ * refund payment (cash out, method required). The rest of what was paid stays as a credit on the client account.
+ */
+export interface CancelSettlement {
+  refundCents: Cents;
+  method?: PaymentMethod;
+}
+
+const REFUND_METHODS: readonly PaymentMethod[] = ['cash', 'ccp', 'transfer', 'cib', 'edahabia'];
+
+export async function cancelContract(
+  ctx: Ctx,
+  id: string,
+  reason: string,
+  settlement?: CancelSettlement,
+): Promise<Result<{ id: string; refundCents: Cents; creditCents: Cents }>> {
   const perm = requirePerm(ctx, 'credit_sales.contract.cancel');
   if (!perm.ok) return perm;
   const cancelReason = reason.trim();
@@ -379,15 +383,65 @@ export async function cancelContract(ctx: Ctx, id: string, reason: string): Prom
   if (!canTransition(contract.state, 'cancelled')) {
     return err('STATE', 'This contract can no longer be cancelled');
   }
-  if (!cancelReason.startsWith('force:') && (await hasPayments(ctx, contract))) {
-    return err('STATE', 'Contract has payments; a reason starting with "force:" is needed to cancel it');
+
+  // Money received so far: the down payment plus paid instalments (the paid part of partly paid rows included).
+  const liveRows = await loadLiveInstallments(ctx, contract.id, true);
+  const paidTotal = contract.downPaymentPaidCents + liveRows.reduce((sum, r) => sum + r.paidCents, ZERO);
+  let refundCents = ZERO;
+  if (paidTotal > ZERO) {
+    if (!settlement) return err('STATE', 'Contract has payments: choose a refund amount or keep them as a client credit', { field: 'settlement' });
+    refundCents = settlement.refundCents;
+    if (refundCents < ZERO || refundCents > paidTotal) {
+      return err('VALIDATION', 'Refund must be between 0 and the amount paid', { field: 'refundCents' });
+    }
+    if (refundCents > ZERO && (!settlement.method || !REFUND_METHODS.includes(settlement.method))) {
+      return err('VALIDATION', 'A refund needs a cash-out method', { field: 'method' });
+    }
   }
 
-  return transitionContract(ctx, contract, 'cancelled', {
+  const moved = await transitionContract(ctx, contract, 'cancelled', {
     action: 'cancel',
     set: { cancelledAt: new Date(), cancelReason },
-    auditAfter: { reason: cancelReason },
+    auditAfter: { reason: cancelReason, paidCents: paidTotal.toString(), refundCents: refundCents.toString() },
   });
+  if (!moved.ok) return moved;
+
+  if (refundCents > ZERO && settlement?.method) {
+    const reference = await nextNumber(ctx, 'credit_sales.refund', { prefix: 'RF-' });
+    const [refund] = await ctx.tx
+      .insert(creditPayments)
+      .values({
+        companyId: ctx.companyId,
+        createdBy: ctx.userId,
+        reference,
+        partnerId: contract.partnerId,
+        method: settlement.method,
+        kind: 'refund',
+        amountCents: refundCents,
+        receivedAt: new Date(),
+        receivedBy: ctx.userId,
+        note: `Refund on cancellation: ${cancelReason}`,
+      })
+      .returning({ id: creditPayments.id });
+    if (!refund) return err('INTERNAL', 'Refund insert returned no row');
+    await ctx.tx.insert(creditPaymentAllocations).values({
+      companyId: ctx.companyId,
+      createdBy: ctx.userId,
+      paymentId: refund.id,
+      contractId: contract.id,
+      amountCents: refundCents,
+    });
+    await emit(ctx, {
+      name: 'credit_sales.payment.recorded',
+      payload: {
+        contractId: contract.id,
+        partnerId: contract.partnerId,
+        paymentId: refund.id,
+        amountCents: refundCents.toString(),
+      },
+    });
+  }
+  return ok({ id: id, refundCents, creditCents: paidTotal - refundCents });
 }
 
 export async function getContract(ctx: Ctx, id: string): Promise<Result<ContractDetail>> {

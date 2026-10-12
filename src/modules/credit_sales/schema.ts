@@ -89,7 +89,7 @@ export const creditContracts = pgTable(
     uniqueIndex('credit_sales_contracts_company_reference_key').on(t.companyId, t.reference),
     check(
       'credit_sales_contracts_state_check',
-      sql`${t.state} in ('draft', 'submitted', 'under_review', 'approved', 'refused', 'reserved', 'active', 'completed', 'cancelled', 'defaulted')`,
+      sql`${t.state} in ('draft', 'submitted', 'under_review', 'approved', 'refused', 'reserved', 'active', 'completed', 'settled', 'cancelled', 'defaulted')`,
     ),
     check(
       'credit_sales_contracts_frequency_check',
@@ -179,15 +179,29 @@ export const creditInstallments = pgTable(
     amountCents: bigint('amount_cents', { mode: 'bigint' }).notNull(),
     paidCents: bigint('paid_cents', { mode: 'bigint' }).notNull().default(sql`0`),
     lastPaidAt: timestamp('last_paid_at', { withTimezone: true }),
+    // Schedule version. A reschedule supersedes unpaid rows (superseded_at set) and inserts new ones.
+    version: integer('version').notNull().default(1),
+    supersededAt: timestamp('superseded_at', { withTimezone: true }),
+    // Late penalty already included in amount_cents (amount = scheduled + penalty). Informational split.
+    penaltyCents: bigint('penalty_cents', { mode: 'bigint' }).notNull().default(sql`0`),
+    // YYYY-MM of the last penalty charge. A penalty is charged at most once per installment per month.
+    penaltyMonth: text('penalty_month'),
   },
   (t) => [
     index('credit_sales_installments_company_due_idx')
       .on(t.companyId, t.dueDate)
       .where(sql`${t.paidCents} < ${t.amountCents}`),
     index('credit_sales_installments_company_contract_idx').on(t.companyId, t.contractId),
-    uniqueIndex('credit_sales_installments_contract_seq_key').on(t.contractId, t.seq),
+    uniqueIndex('credit_sales_installments_contract_seq_key')
+      .on(t.contractId, t.seq)
+      .where(sql`${t.supersededAt} is null`),
     check('credit_sales_installments_seq_check', sql`${t.seq} >= 1`),
+    check('credit_sales_installments_version_check', sql`${t.version} >= 1`),
     check('credit_sales_installments_amount_check', sql`${t.amountCents} > 0`),
+    check(
+      'credit_sales_installments_penalty_check',
+      sql`${t.penaltyCents} >= 0 and ${t.penaltyCents} <= ${t.amountCents}`,
+    ),
     check(
       'credit_sales_installments_paid_check',
       sql`${t.paidCents} >= 0 and ${t.paidCents} <= ${t.amountCents}`,
@@ -217,6 +231,8 @@ export const creditPayments = pgTable(
     chequeDueDate: date('cheque_due_date', { mode: 'string' }),
     reversalOfId: uuid('reversal_of_id').references((): AnyPgColumn => creditPayments.id),
     reversedById: uuid('reversed_by_id').references((): AnyPgColumn => creditPayments.id),
+    // 'payment' moves cash in against the client. 'refund' moves cash out (contract cancellation).
+    kind: text('kind').notNull().default('payment'),
     note: text('note'),
   },
   (t) => [
@@ -240,6 +256,7 @@ export const creditPayments = pgTable(
       sql`${t.method} in ('cash', 'ccp', 'transfer', 'cib', 'edahabia', 'cheque')`,
     ),
     check('credit_sales_payments_state_check', sql`${t.state} in ('posted', 'reversed')`),
+    check('credit_sales_payments_kind_check', sql`${t.kind} in ('payment', 'refund')`),
     check('credit_sales_payments_amount_check', sql`${t.amountCents} > 0`),
     check(
       'credit_sales_payments_cheque_due_date_check',
@@ -365,6 +382,8 @@ export const creditContractSettings = pgTable(
     latePenaltyRate: numeric('late_penalty_rate', { precision: 7, scale: 4 }),
     // When set, activating a contract whose financed amount is above this needs a guarantor.
     guarantorRequiredAboveCents: bigint('guarantor_required_above_cents', { mode: 'bigint' }),
+    // Rebate on the unearned markup when a contract is paid off early. ⚠ à vérifier (accountant and legal).
+    rebateRule: text('rebate_rule').notNull().default('proportional'),
   },
   (t) => [
     uniqueIndex('credit_sales_contract_settings_company_key').on(t.companyId),
@@ -373,9 +392,39 @@ export const creditContractSettings = pgTable(
       sql`${t.latePenaltyRate} is null or ${t.latePenaltyRate} >= 0`,
     ),
     check(
+      'credit_sales_contract_settings_rebate_rule_check',
+      sql`${t.rebateRule} in ('none', 'proportional')`,
+    ),
+    check(
       'credit_sales_contract_settings_guarantor_check',
       sql`${t.guarantorRequiredAboveCents} is null or ${t.guarantorRequiredAboveCents} >= 0`,
     ),
+  ],
+);
+
+// 4.11 contract_amendments. Append-only history of payoffs, reschedules and payment corrections.
+export const creditContractAmendments = pgTable(
+  'contract_amendments',
+  {
+    ...commonColumns(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    contractId: uuid('contract_id')
+      .notNull()
+      .references(() => creditContracts.id, { onDelete: 'cascade' }),
+    type: text('type').notNull(),
+    reason: text('reason').notNull(),
+    beforeJson: jsonb('before_json').notNull(),
+    afterJson: jsonb('after_json').notNull(),
+    // FK → users.id (added by integrator). Same as created_by; kept for audit readability.
+    amendedBy: uuid('amended_by'),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('credit_sales_contract_amendments_company_contract_idx').on(t.companyId, t.contractId),
+    check('credit_sales_contract_amendments_type_check', sql`${t.type} in ('reschedule', 'payoff', 'correction')`),
+    check('credit_sales_contract_amendments_reason_check', sql`length(${t.reason}) > 0`),
   ],
 );
 
@@ -486,5 +535,7 @@ export type CreditContractSettings = typeof creditContractSettings.$inferSelect;
 export type NewCreditContractSettings = typeof creditContractSettings.$inferInsert;
 export type CreditGuarantor = typeof creditGuarantors.$inferSelect;
 export type NewCreditGuarantor = typeof creditGuarantors.$inferInsert;
+export type CreditContractAmendment = typeof creditContractAmendments.$inferSelect;
+export type NewCreditContractAmendment = typeof creditContractAmendments.$inferInsert;
 export type CreditClientScore = typeof creditClientScores.$inferSelect;
 export type NewCreditClientScore = typeof creditClientScores.$inferInsert;

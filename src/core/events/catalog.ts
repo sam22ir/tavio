@@ -73,6 +73,16 @@ export interface CreditContractStateChanged {
   contractId: string; partnerId: string; fromState: string; toState: string;
 }
 
+/** A posted client payment was cancelled. The accounting handler reverses its journal entry. */
+export interface CreditPaymentReversed { paymentId: string; contractId: string; partnerId: string; amountCents: string; reference: string }
+/** Late penalty charged on an overdue installment. Added to the amount due. ⚠ needs accountant verification. */
+export interface CreditPenaltyCharged { penaltyId: string; contractId: string; partnerId: string; reference: string; installmentId: string; penaltyCents: string }
+/** Contract amendment with a markup effect. markupDeltaCents: positive for extra markup, negative for a payoff rebate. */
+export interface CreditAmendmentRecorded {
+  contractId: string; partnerId: string; reference: string; amendmentId: string;
+  type: 'reschedule' | 'payoff' | 'correction'; markupDeltaCents: string;
+}
+
 export interface EventCatalog {
   'sales.order.confirmed': SalesOrderConfirmed;
   'sales.order.cancelled': SalesOrderCancelled;
@@ -91,6 +101,9 @@ export interface EventCatalog {
   'crm.lead.lost': CrmLeadLost;
   'chatter.activity.done': ChatterActivityDone;
   'credit_sales.contract.state_changed': CreditContractStateChanged;
+  'credit_sales.payment.reversed': CreditPaymentReversed;
+  'credit_sales.penalty.charged': CreditPenaltyCharged;
+  'credit_sales.amendment.recorded': CreditAmendmentRecorded;
 }
 export type EventName = keyof EventCatalog;
 
@@ -113,6 +126,9 @@ export const EVENT_NAMES = [
   'crm.lead.lost',
   'chatter.activity.done',
   'credit_sales.contract.state_changed',
+  'credit_sales.payment.reversed',
+  'credit_sales.penalty.charged',
+  'credit_sales.amendment.recorded',
 ] as const satisfies readonly EventName[];
 
 type UnlistedEvent = Exclude<EventName, (typeof EVENT_NAMES)[number]>;

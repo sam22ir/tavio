@@ -15,6 +15,7 @@ export const CONTRACT_STATES = [
   'reserved',
   'active',
   'completed',
+  'settled',
   'cancelled',
   'defaulted',
 ] as const;
@@ -29,9 +30,10 @@ const TRANSITIONS: Record<ContractState, readonly ContractState[]> = {
   under_review: ['approved', 'refused', 'cancelled'],
   approved: ['reserved', 'cancelled'],
   reserved: ['active', 'cancelled'],
-  active: ['cancelled'],
+  active: ['cancelled', 'settled'],
   refused: [],
   completed: [],
+  settled: [],
   cancelled: [],
   defaulted: [],
 };

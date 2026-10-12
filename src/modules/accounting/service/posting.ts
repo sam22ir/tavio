@@ -241,3 +241,29 @@ export function stockMoveLines(input: { kind: StockMoveKind; valueCents: bigint;
       return [];
   }
 }
+
+/**
+ * Markup adjustment on a credit contract, sign-aware. Positive delta (extra markup from a reschedule, or a late
+ * penalty): Dr 411 client / Cr 708. Negative delta (early payoff rebate): Dr 708 / Cr 411 client.
+ * ⚠ Needs accountant verification: 708 for penalties and rebates, and the rebate rule itself.
+ */
+export function markupAdjustmentLines(input: { partnerId: string; deltaCents: bigint; reference: string }): DraftLine[] {
+  const v = input.deltaCents;
+  const ref = input.reference;
+  if (v > ZERO) {
+    return [...line('411', 'debit', v, input.partnerId, ref), ...line('708', 'credit', v, null, ref)];
+  }
+  if (v < ZERO) {
+    const a = -v;
+    return [...line('708', 'debit', a, null, ref), ...line('411', 'credit', a, input.partnerId, ref)];
+  }
+  return [];
+}
+
+/** Client refund on a cancelled contract: Dr 411 client / Cr 512 or 53 (by method). Reverses a customer receipt. */
+export function creditRefundLines(p: { partnerId: string; amountCents: bigint; method: string; reference: string }): DraftLine[] {
+  return [
+    ...line('411', 'debit', p.amountCents, p.partnerId, p.reference),
+    ...line(treasuryAccount(p.method), 'credit', p.amountCents, null, p.reference),
+  ];
+}
