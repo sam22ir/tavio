@@ -21,6 +21,7 @@ import { Chatter } from '@/modules/chatter/ui/chatter';
 import { Button } from '@/ui/primitives/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/ui/primitives/card';
 import { ContractActions } from './contract-actions';
+import { CancelPaymentButton } from '@/modules/credit_sales/ui/cancel-payment-button';
 import { PortalShareButton } from '@/core/portal/ui/portal-share-button';
 import { SendMessageButton } from '@/core/messaging/ui/send-message-button';
 
@@ -36,7 +37,7 @@ export default async function ContractDetailPage({
 
   const res = await withPageCtx((ctx) => getContract(ctx, id));
   if (!res.ok) notFound();
-  const { contract, partner, installments, payments, receipts, totals } = res.value;
+  const { contract, partner, installments, payments, receipts, totals, amendments } = res.value;
   const workflow = await withPageCtx(async (ctx) => {
     const docs = await listContractDocuments(ctx, id);
     if (!docs.ok) return docs;
@@ -60,6 +61,7 @@ export default async function ContractDetailPage({
     paid: t('contract.status.paid'),
     late: t('contract.status.late'),
   };
+  const penaltyLabel = t('contract.penalty');
   const stateLabel = t(`options.state.${contract.state}`);
 
   return (
@@ -74,13 +76,23 @@ export default async function ContractDetailPage({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <ContractActions contractId={contract.id} state={contract.state} />
+          <ContractActions
+            contractId={contract.id}
+            state={contract.state}
+            paidCents={(contract.downPaymentPaidCents + totals.paidCents).toString()}
+            defaultStart={new Date().toISOString().slice(0, 10)}
+          />
           {contract.state !== 'draft' ? <PortalShareButton mode="document" kind="contract" id={contract.id} /> : null}
           {contract.state !== 'draft' ? <SendMessageButton entity="credit_sales.contract" recordId={contract.id} partnerId={contract.partnerId} templateKey="contract_sent" /> : null}
           {contract.state !== 'draft' ? <SendMessageButton entity="credit_sales.contract" recordId={contract.id} partnerId={contract.partnerId} templateKey="portal_invite" invite /> : null}
           <WorkflowBar contractId={contract.id} state={contract.state} />
           {contract.state === 'active' ? (
             <RecordPaymentButton contractId={contract.id} remainingCents={totals.remainingCents.toString()} />
+          ) : null}
+          {contract.state === 'settled' ? (
+            <Button asChild variant="outline">
+              <Link href={`${base}/${contract.id}/amendments/${amendments.find((a) => a.type === 'payoff')?.id ?? ''}/print`}>{t('payoff.print')}</Link>
+            </Button>
           ) : null}
           <Button asChild variant="outline">
             <Link href={`${base}/${contract.id}/print`}>{t('contract.print')}</Link>
@@ -186,6 +198,7 @@ export default async function ContractDetailPage({
             amountCents: i.amountCents,
             paidCents: i.paidCents,
             status: i.status,
+            penaltyCents: i.penaltyCents,
           }))}
           locale={locale as 'fr' | 'ar' | 'en'}
           labels={{
@@ -196,6 +209,7 @@ export default async function ContractDetailPage({
             statusHeader: t('contract.table.status'),
             status: statusLabels,
             empty: t('contract.form.previewEmpty'),
+            penalty: penaltyLabel,
           }}
         />
       </section>
@@ -213,6 +227,11 @@ export default async function ContractDetailPage({
                   <span className="tabular-nums" dir="ltr">{p.reference}</span>
                   <span>{t(`methods.${p.method}`)}</span>
                   <span className="tabular-nums">{fmt(p.amountCents)}</span>
+                  {p.kind === 'payment' && p.state === 'posted' ? (
+                    <CancelPaymentButton paymentId={p.id} reference={p.reference} amountCents={p.amountCents.toString()} />
+                  ) : null}
+                  {p.state === 'reversed' ? <span className="text-muted-foreground">{t('payment.cancel.reversed')}</span> : null}
+                  {p.kind === 'refund' ? <span className="text-muted-foreground">{t('payment.refund')}</span> : null}
                   {receipt ? (
                     <Link href={`/${locale}/credit/receipts/${receipt.id}/print`} className="underline">
                       {t('receipt.title')} {receipt.number}
@@ -221,6 +240,35 @@ export default async function ContractDetailPage({
                 </li>
               );
             })}
+          </ul>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="font-medium">{t('contract.amendments.title')}</h2>
+        {amendments.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('contract.amendments.empty')}</p>
+        ) : (
+          <ul className="divide-y rounded-md border">
+            {amendments.map((a) => (
+              <li key={a.id} className="flex flex-col gap-1 px-3 py-2 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">{t(`contract.amendments.types.${a.type}`)}</span>
+                  <span className="text-muted-foreground tabular-nums" dir="ltr">{a.occurredAt.toISOString().slice(0, 16).replace('T', ' ')}</span>
+                  <span className="text-muted-foreground">{a.userName ?? '—'}</span>
+                  {a.type === 'payoff' || a.type === 'reschedule' ? (
+                    <Link href={`${base}/${contract.id}/amendments/${a.id}/print`} className="underline">
+                      {t(a.type === 'payoff' ? 'payoff.print' : 'reschedule.print')}
+                    </Link>
+                  ) : null}
+                </div>
+                <p>{t('contract.amendments.reason')}: {a.reason}</p>
+                <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                  <pre className="overflow-x-auto rounded bg-muted p-2" dir="ltr"><span className="font-medium">{t('contract.amendments.before')}</span>{'\n'}{JSON.stringify(a.beforeJson, null, 2)}</pre>
+                  <pre className="overflow-x-auto rounded bg-muted p-2" dir="ltr"><span className="font-medium">{t('contract.amendments.after')}</span>{'\n'}{JSON.stringify(a.afterJson, null, 2)}</pre>
+                </div>
+              </li>
+            ))}
           </ul>
         )}
       </section>

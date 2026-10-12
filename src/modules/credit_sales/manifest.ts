@@ -14,9 +14,22 @@ export const manifest = defineModule({
     'credit_sales.contract.cancel',
     'credit_sales.payment.read',
     'credit_sales.payment.write',
+    // Used by reversePayment (payment correction, requires a reason).
     'credit_sales.payment.delete',
   ],
   entities: [contractEntity, paymentEntity],
+  // Events emitted by this module. Handlers: accounting (rebate, penalty, reversal), inventory and purchases (state).
+  // ⚠ Penalty and rebate accounting need accountant verification (à vérifier).
+  events: {
+    emits: [
+      'credit_sales.payment.recorded',
+      'credit_sales.payment.reversed',
+      'credit_sales.contract.activated',
+      'credit_sales.contract.state_changed',
+      'credit_sales.penalty.charged',
+      'credit_sales.amendment.recorded',
+    ],
+  },
   app: { pillar: 'sales', icon: 'CreditCard', label: 'shell.apps.credit_sales', order: 2 },
   menus: [
     { label: 'credit.menu.contracts', href: '/credit/contracts', perm: 'credit_sales.contract.read', order: 30 },

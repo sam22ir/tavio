@@ -44,7 +44,8 @@
       "under_review": "En étude",
       "approved": "Approuvé",
       "refused": "Refusé",
-      "reserved": "Réservé"
+      "reserved": "Réservé",
+      "settled": "Soldé"
     },
     "frequency": {
       "monthly": "Mensuelle",
@@ -122,6 +123,30 @@
         "delivered": "Livré"
       },
       "none": "Aucune livraison"
+    },
+    "penalty": "Pénalité de retard",
+    "cancelSettle": {
+      "received": "Montant déjà reçu : {amount}",
+      "choice": "Traitement des sommes reçues",
+      "refund": "Rembourser au client",
+      "credit": "Garder en avoir client",
+      "amount": "Montant à rembourser (DA)",
+      "posts": "Écritures prévues",
+      "refundLine": "Remboursement : {amount}",
+      "creditLine": "Avoir client conservé : {amount}",
+      "invalid": "Le remboursement doit être entre 0 et {max}."
+    },
+    "amendments": {
+      "title": "Historique des avenants",
+      "empty": "Aucun avenant.",
+      "reason": "Motif",
+      "before": "Avant",
+      "after": "Après",
+      "types": {
+        "reschedule": "Rééchelonnement",
+        "payoff": "Solde anticipé",
+        "correction": "Correction de paiement"
+      }
     }
   },
   "payment": {
@@ -138,7 +163,17 @@
     "overpayment": "Le montant dépasse le solde restant.",
     "cheque_number": "Numéro du chèque",
     "cheque_due_date": "Date d'échéance du chèque",
-    "cheque_due_required": "Un paiement par chèque nécessite une date d'échéance."
+    "cheque_due_required": "Un paiement par chèque nécessite une date d'échéance.",
+    "cancel": {
+      "action": "Annuler le paiement",
+      "title": "Annuler le paiement {reference}",
+      "body": "Les échéances seront rouvertes à hauteur de {amount}. Le reçu reste numéroté et est marqué annulé.",
+      "reason": "Motif (obligatoire)",
+      "confirm": "Annuler le paiement",
+      "done": "Paiement {reference} annulé.",
+      "reversed": "Annulé"
+    },
+    "refund": "Remboursement"
   },
   "methods": {
     "cash": "Espèces",
@@ -270,7 +305,11 @@
     "saved": "Clauses enregistrées",
     "errors": {
       "threshold": "Montant du garant invalide"
-    }
+    },
+    "rebateRule": "Remise sur solde anticipé",
+    "rebateProportional": "Proportionnelle (défaut)",
+    "rebateNone": "Aucune",
+    "rebateHelp": "Règle de remise sur la marge future lors d’un solde anticipé. À vérifier par le comptable."
   },
   "guarantors": {
     "title": "Garants",
@@ -290,5 +329,38 @@
     "idDocumentAttached": "Pièce d’identité jointe",
     "saved": "Garant enregistré",
     "removed": "Garant retiré"
+  },
+  "payoff": {
+    "action": "Solder par anticipation",
+    "title": "Remboursement anticipé",
+    "loading": "Calcul du montant…",
+    "open": "Capital et marge restants",
+    "rebate": "Remise sur marge non acquise",
+    "downPayment": "Apport restant dû",
+    "amountDue": "Montant à payer",
+    "ruleNote": "Règle de remise : {rule}. À vérifier.",
+    "rules": {
+      "none": "aucune remise",
+      "proportional": "proportionnelle"
+    },
+    "confirm": "Confirmer le solde",
+    "done": "Contrat soldé. Quittance {number}.",
+    "print": "Quittance de solde"
+  },
+  "reschedule": {
+    "action": "Rééchelonner",
+    "title": "Rééchelonnement",
+    "count": "Nombre d’échéances",
+    "frequency": "Fréquence",
+    "startDate": "Première échéance",
+    "extraRate": "Marge supplémentaire (%)",
+    "reason": "Motif (obligatoire)",
+    "preview": "Prévisualiser",
+    "balance": "Solde impayé",
+    "extra": "Marge supplémentaire",
+    "newBalance": "Nouveau solde",
+    "confirm": "Confirmer le rééchelonnement",
+    "done": "Échéancier mis à jour.",
+    "print": "Avenant"
   }
 }

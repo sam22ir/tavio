@@ -28,6 +28,7 @@ export const contractEntity: EntityDef = {
         { value: 'reserved', label: 'credit.options.state.reserved' },
         { value: 'active', label: 'credit.options.state.active' },
         { value: 'completed', label: 'credit.options.state.completed' },
+        { value: 'settled', label: 'credit.options.state.settled' },
         { value: 'cancelled', label: 'credit.options.state.cancelled' },
         { value: 'defaulted', label: 'credit.options.state.defaulted' },
       ],

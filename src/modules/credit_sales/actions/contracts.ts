@@ -12,7 +12,7 @@ import {
   type DraftContractInput,
 } from '../service/contracts';
 import { previewPayoff, settleEarly, type SettleEarlyInput } from '../service/payoff';
-import { rescheduleContract, type RescheduleInput } from '../service/reschedule';
+import { previewReschedule, rescheduleContract, type RescheduleInput } from '../service/reschedule';
 import { reversePayment } from '../service/payment-reversal';
 import type { PaymentMethod } from '../service/payments';
 
@@ -122,6 +122,21 @@ const rescheduleAction = defineAction(
     return rescheduleContract(ctx, payload);
   },
 );
+
+const previewRescheduleAction = defineAction(
+  { perm: 'credit_sales.contract.read', schema: rescheduleSchema.omit({ reason: true }), module: 'credit_sales' },
+  (ctx, input) => previewReschedule(ctx, {
+    contractId: input.id,
+    count: input.count,
+    frequency: input.frequency,
+    startDate: input.startDate,
+    extraMarkupRate: input.extraMarkupRate,
+  }),
+);
+
+export async function previewRescheduleById(input: unknown) {
+  return previewRescheduleAction(input as never);
+}
 
 const reversePaymentAction = defineAction(
   { perm: 'credit_sales.payment.delete', schema: reversePaymentSchema, module: 'credit_sales' },

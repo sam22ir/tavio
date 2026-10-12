@@ -16,6 +16,7 @@ export interface ClauseSettingsView {
   city: string;
   latePenaltyRate: string;
   guarantorRequiredAboveDzd: string;
+  rebateRule: 'none' | 'proportional';
 }
 
 interface Props {
@@ -43,6 +44,7 @@ export function ClauseSettingsForm({ initial, defaults, variables }: Props) {
         city: values.city.trim() || null,
         latePenaltyRate: values.latePenaltyRate.trim() || null,
         guarantorRequiredAboveDzd: values.guarantorRequiredAboveDzd.trim() || null,
+        rebateRule: values.rebateRule,
       });
       if (!result.ok) {
         toast.error(result.error.message);
@@ -92,6 +94,16 @@ export function ClauseSettingsForm({ initial, defaults, variables }: Props) {
             placeholder="50000.00" onChange={set('guarantorRequiredAboveDzd')} />
           <p className="text-xs text-muted-foreground">{t('guarantorThresholdHelp')}</p>
         </div>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="clauses-rebate">{t('rebateRule')}</Label>
+        <select id="clauses-rebate" className="h-11 rounded-md border bg-background px-3 text-sm" value={values.rebateRule}
+          onChange={(e) => setValues((v) => ({ ...v, rebateRule: e.target.value === 'none' ? 'none' : 'proportional' }))}>
+          <option value="proportional">{t('rebateProportional')}</option>
+          <option value="none">{t('rebateNone')}</option>
+        </select>
+        <p className="text-xs text-muted-foreground">{t('rebateHelp')}</p>
       </div>
 
       <div>

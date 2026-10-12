@@ -9,6 +9,8 @@ export interface InstallmentRow {
   amountCents: bigint;
   paidCents: bigint;
   status: InstallmentStatus;
+  /** Late penalty included in amountCents. */
+  penaltyCents?: bigint;
 }
 
 const STATUS_CLASS: Record<InstallmentStatus, string> = {
@@ -29,6 +31,7 @@ interface Props {
     statusHeader: string;
     status: Record<InstallmentStatus, string>;
     empty: string;
+    penalty: string;
   };
 }
 
@@ -51,7 +54,12 @@ export function InstallmentsTable({ rows, locale, labels }: Props) {
             <tr key={r.id} className="border-t">
               <td className="px-3 py-2">{r.seq}</td>
               <td className="px-3 py-2 tabular-nums" dir="ltr">{r.dueDate}</td>
-              <td className="px-3 py-2 text-end tabular-nums">{formatDzd(r.amountCents as Cents, locale)}</td>
+              <td className="px-3 py-2 text-end tabular-nums">
+                {formatDzd(r.amountCents as Cents, locale)}
+                {r.penaltyCents && r.penaltyCents > 0n ? (
+                  <span className="block text-xs text-red-700 dark:text-red-300">+ {labels.penalty} {formatDzd(r.penaltyCents as Cents, locale)}</span>
+                ) : null}
+              </td>
               <td className="px-3 py-2 text-end tabular-nums">{formatDzd(r.paidCents as Cents, locale)}</td>
               <td className="px-3 py-2">
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[r.status]}`}>

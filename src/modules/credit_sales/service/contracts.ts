@@ -1,5 +1,5 @@
 // Contracts service (W4-E). Signatures are frozen.
-import { and, asc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { audit } from '@/core/audit';
 import type { Ctx } from '@/core/ctx';
 import { emit } from '@/core/events';
@@ -10,7 +10,9 @@ import { err, ok, type Result } from '@/core/result';
 import { nextNumber } from '@/core/sequences';
 import { postMessage } from '@/modules/chatter/service';
 import { partners } from '@/modules/contacts/schema';
+import { users } from '@/core/db/schema/auth';
 import {
+  creditContractAmendments,
   creditContracts,
   creditContractLines,
   creditGuarantors,
@@ -39,6 +41,15 @@ export interface DraftContractInput {
   notes?: string;
 }
 export type InstallmentStatus = 'upcoming' | 'partial' | 'paid' | 'late';
+export interface AmendmentView {
+  id: string;
+  type: 'reschedule' | 'payoff' | 'correction';
+  reason: string;
+  beforeJson: Record<string, unknown>;
+  afterJson: Record<string, unknown>;
+  occurredAt: Date;
+  userName: string | null;
+}
 export interface ContractDetail {
   contract: typeof creditContracts.$inferSelect;
   partner: { id: string; name: string; phone: string | null };
@@ -46,6 +57,7 @@ export interface ContractDetail {
   installments: (typeof creditInstallments.$inferSelect & { status: InstallmentStatus })[];
   payments: (typeof creditPayments.$inferSelect)[];
   receipts: (typeof creditReceipts.$inferSelect)[];
+  amendments: AmendmentView[];
   totals: { financedCents: bigint; paidCents: bigint; remainingCents: bigint; lateCents: bigint };
 }
 
@@ -463,11 +475,30 @@ export async function getContract(ctx: Ctx, id: string): Promise<Result<Contract
     .from(creditContractLines)
     .where(and(eq(creditContractLines.companyId, ctx.companyId), eq(creditContractLines.contractId, id)))
     .orderBy(asc(creditContractLines.lineNo));
+  // Superseded rows (older schedule versions) are history only and are not shown as installments.
   const rawInstallments: InstallmentRow[] = await ctx.tx
     .select()
     .from(creditInstallments)
-    .where(and(eq(creditInstallments.companyId, ctx.companyId), eq(creditInstallments.contractId, id)))
+    .where(and(
+      eq(creditInstallments.companyId, ctx.companyId),
+      eq(creditInstallments.contractId, id),
+      isNull(creditInstallments.supersededAt),
+    ))
     .orderBy(asc(creditInstallments.seq));
+  const amendmentRows = await ctx.tx
+    .select({
+      id: creditContractAmendments.id,
+      type: creditContractAmendments.type,
+      reason: creditContractAmendments.reason,
+      beforeJson: creditContractAmendments.beforeJson,
+      afterJson: creditContractAmendments.afterJson,
+      occurredAt: creditContractAmendments.occurredAt,
+      userName: users.name,
+    })
+    .from(creditContractAmendments)
+    .leftJoin(users, eq(users.id, creditContractAmendments.amendedBy))
+    .where(and(eq(creditContractAmendments.companyId, ctx.companyId), eq(creditContractAmendments.contractId, id)))
+    .orderBy(desc(creditContractAmendments.occurredAt));
 
   const today = todayInAlgiers();
   const installments = rawInstallments.map((row) => ({
@@ -518,6 +549,12 @@ export async function getContract(ctx: Ctx, id: string): Promise<Result<Contract
     installments,
     payments,
     receipts,
+    amendments: amendmentRows.map((a) => ({
+      ...a,
+      type: a.type as AmendmentView['type'],
+      beforeJson: (a.beforeJson ?? {}) as Record<string, unknown>,
+      afterJson: (a.afterJson ?? {}) as Record<string, unknown>,
+    })),
     totals: {
       financedCents: contract.financedCents,
       paidCents,

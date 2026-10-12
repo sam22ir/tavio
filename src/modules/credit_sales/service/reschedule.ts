@@ -1,11 +1,12 @@
 // Rescheduling (rééchelonnement). Paid money stays; the unpaid remainder is re-amortised over a new schedule,
 // with an optional extra markup. Old unpaid rows are superseded, not deleted (history kept).
-import { eq, max } from 'drizzle-orm';
+import { and, eq, max } from 'drizzle-orm';
 import { audit } from '@/core/audit';
 import type { Ctx } from '@/core/ctx';
 import { emit } from '@/core/events';
 import type { Cents } from '@/core/money';
 import { requirePerm } from '@/core/perms';
+import { postMessage } from '@/modules/chatter/service';
 import { err, ok, type Result } from '@/core/result';
 import { creditContractAmendments, creditContracts, creditInstallments } from '../schema';
 import { loadContractForUpdate, type Frequency } from './contracts';
@@ -34,6 +35,49 @@ export interface RescheduleResult {
 const MAX_INSTALLMENTS = 120;
 const RATE_RE = /^\d+(\.\d{1,4})?$/;
 const ZERO = BigInt(0);
+
+export interface ReschedulePreview {
+  balanceCents: Cents;
+  extraMarkupCents: Cents;
+  newBalanceCents: Cents;
+  installments: { seq: number; dueDate: string; amountCents: Cents }[];
+}
+
+/** Read-only preview of a reschedule, the same math as rescheduleContract. Nothing is written. */
+export async function previewReschedule(
+  ctx: Ctx,
+  input: Omit<RescheduleInput, 'reason'>,
+): Promise<Result<ReschedulePreview>> {
+  const perm = requirePerm(ctx, 'credit_sales.contract.read');
+  if (!perm.ok) return perm;
+  if (!Number.isInteger(input.count) || input.count < 1 || input.count > MAX_INSTALLMENTS) {
+    return err('VALIDATION', `count must be between 1 and ${MAX_INSTALLMENTS}`, { field: 'count' });
+  }
+  if (!isIsoDate(input.startDate)) return err('VALIDATION', 'startDate must be a YYYY-MM-DD date', { field: 'startDate' });
+  if (!RATE_RE.test(input.extraMarkupRate)) return err('VALIDATION', 'extraMarkupRate must be a percent', { field: 'extraMarkupRate' });
+  const [contract] = await ctx.tx
+    .select({ id: creditContracts.id, state: creditContracts.state })
+    .from(creditContracts)
+    .where(and(eq(creditContracts.id, input.contractId), eq(creditContracts.companyId, ctx.companyId)));
+  if (!contract) return err('NOT_FOUND', 'CONTRACT_NOT_FOUND');
+  if (contract.state !== 'active') return err('STATE', 'Only active contracts can be rescheduled');
+  const rows = await loadLiveInstallments(ctx, contract.id);
+  const balance = rows.reduce((sum, r) => (r.paidCents >= r.amountCents ? sum : sum + (r.amountCents - r.paidCents)), ZERO);
+  if (balance <= ZERO) return err('STATE', 'Nothing left to reschedule');
+  const math = rescheduleBalance(balance, input.extraMarkupRate);
+  const schedule = buildSchedule({
+    financedCents: math.newBalanceCents,
+    count: input.count,
+    frequency: input.frequency,
+    firstDueDate: input.startDate,
+  });
+  return ok({
+    balanceCents: balance,
+    extraMarkupCents: math.extraMarkupCents,
+    newBalanceCents: math.newBalanceCents,
+    installments: schedule.map((l) => ({ seq: l.seq, dueDate: l.dueDate, amountCents: l.amountCents })),
+  });
+}
 
 export async function rescheduleContract(ctx: Ctx, input: RescheduleInput): Promise<Result<RescheduleResult>> {
   const perm = requirePerm(ctx, 'credit_sales.contract.write');
@@ -105,7 +149,8 @@ export async function rescheduleContract(ctx: Ctx, input: RescheduleInput): Prom
     })),
   );
 
-  const liveCount = rows.filter((r) => r.paidCents >= r.amountCents).length + schedule.length;
+  // Fully paid rows, partly paid rows closed at what was paid, and the new schedule.
+  const liveCount = rows.filter((r) => r.paidCents >= r.amountCents).length + closedBefore.length + schedule.length;
   const extra = math.extraMarkupCents;
   await ctx.tx
     .update(creditContracts)
@@ -142,6 +187,7 @@ export async function rescheduleContract(ctx: Ctx, input: RescheduleInput): Prom
         frequency: input.frequency,
         startDate: input.startDate,
         balanceCents: balance.toString(),
+        newBalanceCents: math.newBalanceCents.toString(),
         extraMarkupRate: input.extraMarkupRate,
         extraMarkupCents: extra.toString(),
         markupCents: (contract.markupCents + extra).toString(),
@@ -150,6 +196,14 @@ export async function rescheduleContract(ctx: Ctx, input: RescheduleInput): Prom
     })
     .returning({ id: creditContractAmendments.id });
   if (!amendment) return err('INTERNAL', 'Amendment insert returned no row');
+
+  const note = await postMessage(ctx, {
+    entity: 'credit_sales.contract',
+    recordId: contract.id,
+    body: `Rescheduled to version ${version}: ${schedule.length} instalments, ${reason}`,
+    kind: 'system',
+  });
+  if (!note.ok) return note;
 
   await audit(ctx, {
     entity: 'credit_sales.contract',

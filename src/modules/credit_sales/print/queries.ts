@@ -1,8 +1,9 @@
-import { asc, desc, eq } from 'drizzle-orm';
-import type { Ctx } from '@/core/ctx';
+import { and, asc, desc, eq } from 'drizzle-orm';
+import type { Ctx, Locale } from '@/core/ctx';
 import { companies } from '@/core/db/schema';
 import { partners } from '@/modules/contacts/schema';
 import {
+  creditContractAmendments,
   creditContractLines,
   creditContracts,
   creditGuarantors,
@@ -205,5 +206,73 @@ export async function loadContractPrint(
     schedule: schedule.map((s) => ({ seq: s.seq, dueDate: s.dueDate, amountCents: s.amountCents })),
     clauses: clauseParagraphs(rendered),
     guarantors,
+  };
+}
+
+export interface AmendmentPrintInput {
+  locale: Locale;
+  amendmentId: string;
+  type: 'reschedule' | 'payoff' | 'correction';
+  contractReference: string;
+  occurredAt: Date;
+  reason: string;
+  before: Record<string, unknown>;
+  after: Record<string, unknown>;
+  receiptNumber: string | null;
+  partner: PartnerPrint;
+  company: CompanyPrint;
+}
+
+/** Printable amendment (quittance de solde for a payoff, avenant otherwise). Null when not visible in this tenant. */
+export async function loadAmendmentPrint(
+  ctx: Ctx,
+  contractId: string,
+  amendmentId: string,
+): Promise<AmendmentPrintInput | null> {
+  const [row] = await ctx.tx
+    .select({
+      id: creditContractAmendments.id,
+      type: creditContractAmendments.type,
+      reason: creditContractAmendments.reason,
+      beforeJson: creditContractAmendments.beforeJson,
+      afterJson: creditContractAmendments.afterJson,
+      occurredAt: creditContractAmendments.occurredAt,
+      reference: creditContracts.reference,
+      partnerName: partners.displayName,
+      partnerPhone: partners.phone,
+    })
+    .from(creditContractAmendments)
+    .innerJoin(creditContracts, eq(creditContracts.id, creditContractAmendments.contractId))
+    .innerJoin(partners, eq(partners.id, creditContracts.partnerId))
+    .where(and(
+      eq(creditContractAmendments.companyId, ctx.companyId),
+      eq(creditContractAmendments.id, amendmentId),
+      eq(creditContractAmendments.contractId, contractId),
+    ))
+    .limit(1);
+  if (!row) return null;
+  const after = (row.afterJson ?? {}) as Record<string, unknown>;
+  const paymentId = typeof after.paymentId === 'string' ? after.paymentId : null;
+  let receiptNumber: string | null = null;
+  if (paymentId) {
+    const [receipt] = await ctx.tx
+      .select({ number: creditReceipts.number })
+      .from(creditReceipts)
+      .where(eq(creditReceipts.paymentId, paymentId))
+      .limit(1);
+    receiptNumber = receipt?.number ?? null;
+  }
+  return {
+    locale: ctx.locale,
+    amendmentId: row.id,
+    type: row.type as AmendmentPrintInput['type'],
+    contractReference: row.reference,
+    occurredAt: row.occurredAt,
+    reason: row.reason,
+    before: (row.beforeJson ?? {}) as Record<string, unknown>,
+    after,
+    receiptNumber,
+    partner: { name: row.partnerName ?? '—', phone: row.partnerPhone ?? null },
+    company: await loadCompanyPrint(ctx),
   };
 }

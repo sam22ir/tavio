@@ -44,7 +44,8 @@
       "under_review": "Under review",
       "approved": "Approved",
       "refused": "Refused",
-      "reserved": "Reserved"
+      "reserved": "Reserved",
+      "settled": "Settled"
     },
     "frequency": {
       "monthly": "Monthly",
@@ -122,6 +123,30 @@
         "delivered": "Delivered"
       },
       "none": "No delivery"
+    },
+    "penalty": "Late penalty",
+    "cancelSettle": {
+      "received": "Already received: {amount}",
+      "choice": "How to handle money received",
+      "refund": "Refund to the client",
+      "credit": "Keep as client credit",
+      "amount": "Amount to refund (DZD)",
+      "posts": "Postings",
+      "refundLine": "Refund: {amount}",
+      "creditLine": "Client credit kept: {amount}",
+      "invalid": "The refund must be between 0 and {max}."
+    },
+    "amendments": {
+      "title": "Amendment history",
+      "empty": "No amendments.",
+      "reason": "Reason",
+      "before": "Before",
+      "after": "After",
+      "types": {
+        "reschedule": "Rescheduling",
+        "payoff": "Early payoff",
+        "correction": "Payment correction"
+      }
     }
   },
   "payment": {
@@ -138,7 +163,17 @@
     "overpayment": "The amount is more than the remaining balance.",
     "cheque_number": "Cheque number",
     "cheque_due_date": "Cheque due date",
-    "cheque_due_required": "A cheque payment needs a due date."
+    "cheque_due_required": "A cheque payment needs a due date.",
+    "cancel": {
+      "action": "Cancel payment",
+      "title": "Cancel payment {reference}",
+      "body": "Instalments will reopen by {amount}. The receipt keeps its number and is marked cancelled.",
+      "reason": "Reason (required)",
+      "confirm": "Cancel payment",
+      "done": "Payment {reference} cancelled.",
+      "reversed": "Cancelled"
+    },
+    "refund": "Refund"
   },
   "methods": {
     "cash": "Cash",
@@ -270,7 +305,11 @@
     "saved": "Clauses saved",
     "errors": {
       "threshold": "Invalid guarantor amount"
-    }
+    },
+    "rebateRule": "Rebate on early payoff",
+    "rebateProportional": "Proportional (default)",
+    "rebateNone": "None",
+    "rebateHelp": "Rule for rebating future markup on an early payoff. To be verified by the accountant."
   },
   "guarantors": {
     "title": "Guarantors",
@@ -290,5 +329,38 @@
     "idDocumentAttached": "ID document attached",
     "saved": "Guarantor saved",
     "removed": "Guarantor removed"
+  },
+  "payoff": {
+    "action": "Pay off early",
+    "title": "Early payoff",
+    "loading": "Calculating…",
+    "open": "Remaining principal and markup",
+    "rebate": "Rebate on unearned markup",
+    "downPayment": "Outstanding down payment",
+    "amountDue": "Amount to pay",
+    "ruleNote": "Rebate rule: {rule}. To verify.",
+    "rules": {
+      "none": "no rebate",
+      "proportional": "proportional"
+    },
+    "confirm": "Confirm payoff",
+    "done": "Contract settled. Receipt {number}.",
+    "print": "Settlement receipt"
+  },
+  "reschedule": {
+    "action": "Reschedule",
+    "title": "Rescheduling",
+    "count": "Number of instalments",
+    "frequency": "Frequency",
+    "startDate": "First due date",
+    "extraRate": "Extra markup (%)",
+    "reason": "Reason (required)",
+    "preview": "Preview",
+    "balance": "Unpaid balance",
+    "extra": "Extra markup",
+    "newBalance": "New balance",
+    "confirm": "Confirm rescheduling",
+    "done": "Schedule updated.",
+    "print": "Amendment"
   }
 }

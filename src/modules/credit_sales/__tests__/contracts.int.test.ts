@@ -182,10 +182,14 @@ describe('contracts: cancellation rules', () => {
     if (!first) throw new Error('no installment');
     await db.update(creditInstallments).set({ paidCents: BigInt(30000) }).where(eq(creditInstallments.id, first.id));
 
+    // Money was received, so cancelling without a settlement is refused (no text prefix is honoured).
     const blocked = await withTenant(a, (ctx) => cancelContract(ctx, id, 'Changed mind'));
     expect(blocked.ok).toBe(false);
-    const forced = await withTenant(a, (ctx) => cancelContract(ctx, id, 'force: client deceased'));
+    const forced = await withTenant(a, (ctx) =>
+      cancelContract(ctx, id, 'Client deceased', { refundCents: BigInt(0) }),
+    );
     expect(forced.ok).toBe(true);
+    if (forced.ok) expect(forced.value.creditCents).toBe(BigInt(30000));
   });
 });
 

@@ -13,6 +13,8 @@ const settingsSchema = z.object({
   latePenaltyRate: z.string().trim().max(10).nullable(),
   /** DZD as text, e.g. "50000.00". Blank means no guarantor rule. */
   guarantorRequiredAboveDzd: z.string().trim().max(20).nullable(),
+  /** Early-payoff rebate rule. ⚠ à vérifier */
+  rebateRule: z.enum(['none', 'proportional']).optional(),
 });
 
 const saveAction = defineAction(
@@ -23,6 +25,7 @@ const saveAction = defineAction(
     city: input.city,
     latePenaltyRate: input.latePenaltyRate,
     guarantorRequiredAboveCents: input.guarantorRequiredAboveDzd ? parseDzd(input.guarantorRequiredAboveDzd) : null,
+    rebateRule: input.rebateRule ?? 'proportional',
   }),
 );
 
