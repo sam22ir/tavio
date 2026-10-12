@@ -66,6 +66,18 @@ export const productEntity: EntityDef = {
         { value: 'delivery', label: 'products.options.invoicePolicy.delivery' },
       ],
     },
+    {
+      name: 'defaultTaxId',
+      type: 'relation',
+      label: 'products.fields.defaultTaxId',
+      relation: { entity: 'l10n_dz.tax', labelField: 'code' },
+    },
+    {
+      name: 'purchaseTaxId',
+      type: 'relation',
+      label: 'products.fields.purchaseTaxId',
+      relation: { entity: 'l10n_dz.tax', labelField: 'code' },
+    },
     { name: 'active', type: 'boolean', label: 'products.fields.active', list: true, filter: true },
     { name: 'description', type: 'textarea', label: 'products.fields.description' },
   ],

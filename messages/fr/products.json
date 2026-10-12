@@ -19,7 +19,9 @@
     "active": "Actif",
     "description": "Description",
     "code": "Code",
-    "parentId": "Catégorie parente"
+    "parentId": "Catégorie parente",
+    "defaultTaxId": "TVA par défaut",
+    "purchaseTaxId": "TVA achat par défaut"
   },
   "options": {
     "kind": {
@@ -31,7 +33,19 @@
     "title": "Produits",
     "new": "Nouveau produit",
     "edit": "Modifier le produit",
-    "empty": "Aucun produit pour le moment."
+    "empty": "Aucun produit pour le moment.",
+    "stock": {
+      "title": "Stock",
+      "moves": "Mouvements",
+      "onHand": "En stock",
+      "reserved": "Réservé",
+      "available": "Disponible",
+      "avgCost": "Coût moyen (CMUP)",
+      "value": "Valeur du stock",
+      "none": "Aucun stock pour ce produit.",
+      "warehouse": "Entrepôt"
+    },
+    "activity": "Activité"
   },
   "category": {
     "title": "Catégories de produits",
@@ -41,5 +55,29 @@
     "add": "Ajouter une catégorie",
     "create": "Créer",
     "cancel": "Annuler"
+  },
+  "images": {
+    "upload": "Image du produit",
+    "replace": "Remplacer l’image",
+    "hint": "JPEG, PNG ou WebP, 10 Mo maximum.",
+    "submit": "Enregistrer l’image",
+    "saved": "Image enregistrée.",
+    "errors": {
+      "required": "Choisissez une image.",
+      "invalid": "Format non accepté (JPEG, PNG ou WebP, 10 Mo maximum).",
+      "save": "Enregistrement impossible.",
+      "session": "Session expirée, reconnectez-vous.",
+      "notFound": "Produit introuvable."
+    }
+  },
+  "labels": {
+    "button": "Étiquettes",
+    "title": "Étiquettes de produits",
+    "pick": "Sélectionnez les produits à imprimer.",
+    "none": "Aucun produit actif.",
+    "generate": "Générer les étiquettes",
+    "print": "Imprimer",
+    "back": "Retour aux produits",
+    "sku": "Réf."
   }
 }

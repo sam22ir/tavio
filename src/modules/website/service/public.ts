@@ -10,6 +10,7 @@ import { sumCents, type Cents } from '@/core/money';
 import { nextNumber } from '@/core/sequences';
 import { err, ok, type Result } from '@/core/result';
 import { products } from '@/modules/products/schema';
+import { publicFileUrl } from '@/core/files/service';
 import { webOrders, websiteSettings } from '../schema';
 import { autoConvertWebOrder } from './convert';
 import {
@@ -41,6 +42,8 @@ export interface ShopProduct {
   nameAr: string | null;
   description: string | null;
   salePriceCents: string;
+  /** Signed URL of the main image, or null when the product has none. */
+  imageUrl: string | null;
 }
 
 interface ResolvedShop {
@@ -88,13 +91,13 @@ export async function listShopProducts(companyId: string, db: Db = getDb()): Pro
       nameAr: products.nameAr,
       description: products.description,
       salePriceCents: products.salePriceCents,
+      imageFileId: products.imageFileId,
     })
     .from(products)
     .where(and(eq(products.companyId, companyId), eq(products.active, true)))
     .orderBy(asc(products.name));
-  return rows
-    .filter((r) => r.salePriceCents > BigInt(0))
-    .map((r) => ({ ...r, salePriceCents: r.salePriceCents.toString() }));
+  const visible = rows.filter((r) => r.salePriceCents > BigInt(0));
+  return Promise.all(visible.map((r) => withShopImage(companyId, r, db)));
 }
 
 export async function getShopProduct(
@@ -110,12 +113,24 @@ export async function getShopProduct(
       nameAr: products.nameAr,
       description: products.description,
       salePriceCents: products.salePriceCents,
+      imageFileId: products.imageFileId,
     })
     .from(products)
     .where(and(eq(products.companyId, companyId), eq(products.id, productId), eq(products.active, true)))
     .limit(1);
   if (!row || row.salePriceCents <= BigInt(0)) return null;
-  return { ...row, salePriceCents: row.salePriceCents.toString() };
+  return withShopImage(companyId, row, db);
+}
+
+type ShopProductRow = Omit<ShopProduct, 'salePriceCents' | 'imageUrl'> & {
+  salePriceCents: bigint;
+  imageFileId: string | null;
+};
+
+async function withShopImage(companyId: string, row: ShopProductRow, db: Db): Promise<ShopProduct> {
+  const { imageFileId, ...rest } = row;
+  const imageUrl = imageFileId ? await publicFileUrl(companyId, imageFileId, 3600, db) : null;
+  return { ...rest, salePriceCents: row.salePriceCents.toString(), imageUrl };
 }
 
 export const webOrderInput = z.object({

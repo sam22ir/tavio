@@ -60,7 +60,12 @@
   },
   "stock": {
     "title": "Stock on hand",
-    "help": "Quantity in internal locations, computed from done moves."
+    "help": "Quantity in internal locations, computed from done moves.",
+    "warehouse": "Warehouse",
+    "allWarehouses": "All warehouses",
+    "apply": "Show",
+    "byLocation": "By location",
+    "location": "Location"
   },
   "moves": {
     "title": "Stock moves",

@@ -7,12 +7,14 @@ import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
 import type { FormState } from '@/core/entities/types';
+import { prefillTaxId } from '@/modules/products/tax-prefill';
 
 export interface OrderFormOption { value: string; label: string }
 
 export interface OrderFormProductOption extends OrderFormOption {
   name: string;
   costDzd: string;
+  purchaseTaxId?: string | null;
 }
 
 export interface OrderFormProps {
@@ -26,6 +28,7 @@ interface LineDraft {
   productId: string;
   description: string;
   unitPrice: string;
+  taxId: string;
 }
 
 const INITIAL_ROWS = 3;
@@ -50,7 +53,7 @@ export function OrderForm({ action, partners, products, taxes }: OrderFormProps)
   // the unit price from the product cost. The user can still edit both.
   const pickProduct = (i: number, productId: string) => {
     setLines((prev) => {
-      const current = prev[i] ?? { productId: '', description: '', unitPrice: '' };
+      const current = prev[i] ?? { productId: '', description: '', unitPrice: '', taxId: '' };
       const product = products.find((p) => p.value === productId);
       const previous = products.find((p) => p.value === current.productId);
       const replaceDescription = current.description === '' || current.description === previous?.name;
@@ -60,12 +63,13 @@ export function OrderForm({ action, partners, products, taxes }: OrderFormProps)
           productId,
           description: product && replaceDescription ? product.name : current.description,
           unitPrice: product ? product.costDzd : current.unitPrice,
+          taxId: prefillTaxId(product?.purchaseTaxId, current.taxId, taxes.map((x) => x.value)),
         },
       };
     });
   };
 
-  const lineDraft = (i: number): LineDraft => lines[i] ?? { productId: '', description: '', unitPrice: '' };
+  const lineDraft = (i: number): LineDraft => lines[i] ?? { productId: '', description: '', unitPrice: '', taxId: '' };
   const setLineField = (i: number, patch: Partial<LineDraft>) =>
     setLines((prev) => ({ ...prev, [i]: { ...lineDraft(i), ...prev[i], ...patch } }));
 
@@ -143,7 +147,13 @@ export function OrderForm({ action, partners, products, taxes }: OrderFormProps)
             </div>
             <div className="flex flex-col gap-1.5 sm:col-span-2">
               <Label htmlFor={`line-${i}-taxId`}>{t('fields.tax')}</Label>
-              <select id={`line-${i}-taxId`} name={`line-${i}-taxId`} className={selectClass} defaultValue="">
+              <select
+                id={`line-${i}-taxId`}
+                name={`line-${i}-taxId`}
+                className={selectClass}
+                value={lineDraft(i).taxId}
+                onChange={(e) => setLineField(i, { taxId: e.target.value })}
+              >
                 <option value="">{t('form.noTax')}</option>
                 {taxes.map((x) => (
                   <option key={x.value} value={x.value}>

@@ -5,7 +5,7 @@ import type { Ctx } from '@/core/ctx';
 import { requirePerm } from '@/core/perms';
 import { err, ok, type Result } from '@/core/result';
 import { products } from '@/modules/products/schema';
-import { reorderRules, stockLocations, stockMoves, warehouses } from '../schema';
+import { reorderRules, stockLocations, stockMoves, stockReservations, warehouses } from '../schema';
 import { fromMilli, parsePositiveQty, toMilli } from './quantity';
 import { activeReservedByProduct } from './reservations';
 
@@ -216,4 +216,150 @@ export async function createReorderRule(ctx: Ctx, input: ReorderRuleInput): Prom
   if (!row) throw new Error('reorder rule insert returned no row');
   await audit(ctx, { entity: 'inventory.reorder_rule', recordId: row.id, action: 'create', after: { ...input, minQty, maxQty } });
   return ok({ ruleId: row.id });
+}
+
+export interface WarehouseStockRow {
+  warehouseId: string;
+  warehouseName: string;
+  onHand: string;
+  reserved: string;
+  available: string;
+}
+
+export interface LocationStockRow {
+  locationId: string;
+  locationName: string;
+  onHand: string;
+}
+
+/** Pure: sums on-hand and reserved quantities (thousandths) per warehouse. Reserved rows with no warehouse are skipped. */
+export function sumByWarehouse(
+  onHand: readonly { warehouseId: string; quantity: string }[],
+  reserved: readonly { warehouseId: string | null; quantity: string }[],
+): Map<string, { onHand: bigint; reserved: bigint }> {
+  const totals = new Map<string, { onHand: bigint; reserved: bigint }>();
+  const slot = (id: string) => {
+    let s = totals.get(id);
+    if (!s) {
+      s = { onHand: 0n, reserved: 0n };
+      totals.set(id, s);
+    }
+    return s;
+  };
+  for (const r of onHand) slot(r.warehouseId).onHand += toMilli(r.quantity) ?? 0n;
+  for (const r of reserved) if (r.warehouseId) slot(r.warehouseId).reserved += toMilli(r.quantity) ?? 0n;
+  return totals;
+}
+
+async function activeReservationsByLocation(ctx: Ctx, productId?: string) {
+  return ctx.tx
+    .select({
+      locationId: stockReservations.locationId,
+      warehouseId: stockLocations.warehouseId,
+      quantity: stockReservations.quantity,
+    })
+    .from(stockReservations)
+    .innerJoin(stockLocations, eq(stockLocations.id, stockReservations.locationId))
+    .where(
+      and(
+        eq(stockReservations.companyId, ctx.companyId),
+        eq(stockReservations.state, 'active'),
+        productId ? eq(stockReservations.productId, productId) : undefined,
+      ),
+    );
+}
+
+/** On hand, reserved and available per warehouse for one product. Only warehouses with stock or reservations. */
+export async function stockByWarehouse(ctx: Ctx, productId: string): Promise<Result<WarehouseStockRow[]>> {
+  const perm = requirePerm(ctx, 'inventory.move.read');
+  if (!perm.ok) return perm;
+  const onHand = await onHandByLocation(ctx, { productId });
+  const reserved = await activeReservationsByLocation(ctx, productId);
+  const totals = sumByWarehouse(onHand, reserved);
+  if (totals.size === 0) return ok([]);
+  const names = await ctx.tx
+    .select({ id: warehouses.id, name: warehouses.name })
+    .from(warehouses)
+    .where(eq(warehouses.companyId, ctx.companyId))
+    .orderBy(asc(warehouses.name));
+  return ok(
+    names
+      .filter((w) => totals.has(w.id))
+      .map((w) => {
+        const t = totals.get(w.id) ?? { onHand: 0n, reserved: 0n };
+        return {
+          warehouseId: w.id,
+          warehouseName: w.name,
+          onHand: fromMilli(t.onHand),
+          reserved: fromMilli(t.reserved),
+          available: fromMilli(t.onHand - t.reserved),
+        };
+      }),
+  );
+}
+
+/** Stock per product for one warehouse (replaces the company-wide total when a warehouse is selected). */
+export async function stockLevelsByWarehouse(ctx: Ctx, warehouseId: string): Promise<Result<StockLevelRow[]>> {
+  const perm = requirePerm(ctx, 'inventory.move.read');
+  if (!perm.ok) return perm;
+  const onHand = await onHandByLocation(ctx, { warehouseId });
+  const onHandMap = new Map<string, bigint>();
+  for (const r of onHand) onHandMap.set(r.productId, (onHandMap.get(r.productId) ?? 0n) + (toMilli(r.quantity) ?? 0n));
+  const reservedByProduct = await ctx.tx
+    .select({ productId: stockReservations.productId, locationId: stockReservations.locationId, quantity: stockReservations.quantity })
+    .from(stockReservations)
+    .innerJoin(stockLocations, eq(stockLocations.id, stockReservations.locationId))
+    .where(
+      and(
+        eq(stockReservations.companyId, ctx.companyId),
+        eq(stockReservations.state, 'active'),
+        eq(stockLocations.warehouseId, warehouseId),
+      ),
+    );
+  const heldMap = new Map<string, bigint>();
+  for (const r of reservedByProduct) {
+    heldMap.set(r.productId, (heldMap.get(r.productId) ?? 0n) + (toMilli(r.quantity) ?? 0n));
+  }
+  const listed = new Set([...onHandMap.keys(), ...heldMap.keys()]);
+  if (listed.size === 0) return ok([]);
+  const names = await ctx.tx
+    .select({ id: products.id, name: products.name })
+    .from(products)
+    .where(eq(products.companyId, ctx.companyId))
+    .orderBy(asc(products.name));
+  return ok(
+    names
+      .filter((p) => listed.has(p.id))
+      .map((p) => {
+        const qty = onHandMap.get(p.id) ?? 0n;
+        const held = heldMap.get(p.id) ?? 0n;
+        return {
+          productId: p.id,
+          productName: p.name,
+          onHand: fromMilli(qty),
+          reserved: fromMilli(held),
+          available: fromMilli(qty - held),
+        };
+      }),
+  );
+}
+
+/** On hand per internal location of one warehouse, for the per-location breakdown. */
+export async function onHandByWarehouseLocation(ctx: Ctx, warehouseId: string): Promise<Result<LocationStockRow[]>> {
+  const perm = requirePerm(ctx, 'inventory.move.read');
+  if (!perm.ok) return perm;
+  const rows = await onHandByLocation(ctx, { warehouseId });
+  const totals = new Map<string, bigint>();
+  for (const r of rows) totals.set(r.locationId, (totals.get(r.locationId) ?? 0n) + (toMilli(r.quantity) ?? 0n));
+  if (totals.size === 0) return ok([]);
+  const locs = await ctx.tx
+    .select({ id: stockLocations.id, name: stockLocations.name })
+    .from(stockLocations)
+    .where(eq(stockLocations.companyId, ctx.companyId))
+    .orderBy(asc(stockLocations.name));
+  return ok(
+    locs
+      .filter((l) => totals.has(l.id))
+      .map((l) => ({ locationId: l.id, locationName: l.name, onHand: fromMilli(totals.get(l.id) ?? 0n) })),
+  );
 }

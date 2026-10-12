@@ -73,6 +73,10 @@ export const products = pgTable(
     avgCostCents: bigint('avg_cost_cents', { mode: 'bigint' }),
     // FK → taxes.id (added by integrator)
     defaultTaxId: uuid('default_tax_id'),
+    // FK → taxes.id (added by integrator). Tax preselected on purchase order lines.
+    purchaseTaxId: uuid('purchase_tax_id'),
+    // FK → files.id (added by integrator). Main product image, private bucket, served via signed URL.
+    imageFileId: uuid('image_file_id'),
     trackStock: boolean('track_stock').notNull().default(false),
     // When a sale order line is invoiced: 'order' bills the ordered quantity, 'delivery' bills what was delivered.
     // Set per product; the form defaults to 'delivery' for goods and 'order' for services.

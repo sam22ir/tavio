@@ -17,6 +17,8 @@ interface DataListProps {
   basePath: string;
   rowHref?: (r: Row) => string;
   actions?: ReactNode;
+  /** Optional first cell per row (desktop table only), for example a thumbnail. */
+  leading?: (r: Row) => ReactNode;
 }
 
 type Locale = 'fr' | 'ar' | 'en';
@@ -31,7 +33,7 @@ function sortHref(basePath: string, query: ListQuery, field: string): string {
   return `${basePath}?${qs}`;
 }
 
-export async function DataList({ entity, result, query, basePath, rowHref, actions }: DataListProps) {
+export async function DataList({ entity, result, query, basePath, rowHref, actions, leading }: DataListProps) {
   const t = await getTranslations();
   const locale = (await getLocale()) as Locale;
 
@@ -75,6 +77,7 @@ export async function DataList({ entity, result, query, basePath, rowHref, actio
             <table className="w-full text-sm">
               <thead className="bg-muted/50 text-start">
                 <tr>
+                  {leading ? <th scope="col" className="w-14 px-3 py-2" aria-label="" /> : null}
                   {listFields.map((field) => {
                     const active = query.sort === field.name;
                     return (
@@ -95,6 +98,7 @@ export async function DataList({ entity, result, query, basePath, rowHref, actio
               <tbody>
                 {result.rows.map((row) => (
                   <tr key={row.id} className="border-t hover:bg-muted/30">
+                    {leading ? <td className="px-3 py-2">{leading(row)}</td> : null}
                     {listFields.map((field, i) => (
                       <td key={field.name} className="px-3 py-2 text-start tabular-nums">
                         {i === 0 && rowHref ? (

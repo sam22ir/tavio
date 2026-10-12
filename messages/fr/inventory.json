@@ -60,7 +60,12 @@
   },
   "stock": {
     "title": "Stock disponible",
-    "help": "Quantité en stock dans les emplacements internes, calculée à partir des mouvements validés."
+    "help": "Quantité en stock dans les emplacements internes, calculée à partir des mouvements validés.",
+    "warehouse": "Entrepôt",
+    "allWarehouses": "Tous les entrepôts",
+    "apply": "Afficher",
+    "byLocation": "Par emplacement",
+    "location": "Emplacement"
   },
   "moves": {
     "title": "Mouvements de stock",

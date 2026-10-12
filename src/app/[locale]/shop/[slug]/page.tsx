@@ -36,6 +36,18 @@ export default async function ShopHomePage({
           {products.map((p) => (
             <li key={p.id}>
               <Link href={`${base}/products/${p.id}`} className="flex h-full min-h-11 flex-col gap-2 rounded-md border p-4 hover:bg-muted">
+                {p.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={p.imageUrl}
+                    alt=""
+                    width={320}
+                    height={320}
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-square w-full rounded-md object-cover"
+                  />
+                ) : null}
                 <span className="break-words font-medium">{productName(p, currentLocale)}</span>
                 {resolved.shop.showPrices ? (
                   <span className="text-sm text-muted-foreground">

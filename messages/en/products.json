@@ -19,7 +19,9 @@
     "active": "Active",
     "description": "Description",
     "code": "Code",
-    "parentId": "Parent category"
+    "parentId": "Parent category",
+    "defaultTaxId": "Default VAT",
+    "purchaseTaxId": "Default purchase VAT"
   },
   "options": {
     "kind": {
@@ -31,7 +33,19 @@
     "title": "Products",
     "new": "New product",
     "edit": "Edit product",
-    "empty": "No products yet."
+    "empty": "No products yet.",
+    "stock": {
+      "title": "Stock",
+      "moves": "Moves",
+      "onHand": "On hand",
+      "reserved": "Reserved",
+      "available": "Available",
+      "avgCost": "Average cost (CMUP)",
+      "value": "Stock value",
+      "none": "No stock for this product.",
+      "warehouse": "Warehouse"
+    },
+    "activity": "Activity"
   },
   "category": {
     "title": "Product categories",
@@ -41,5 +55,29 @@
     "add": "Add category",
     "create": "Create",
     "cancel": "Cancel"
+  },
+  "images": {
+    "upload": "Product image",
+    "replace": "Replace image",
+    "hint": "JPEG, PNG or WebP, 10 MB max.",
+    "submit": "Save image",
+    "saved": "Image saved.",
+    "errors": {
+      "required": "Choose an image.",
+      "invalid": "Unsupported format (JPEG, PNG or WebP, 10 MB max).",
+      "save": "Could not save the image.",
+      "session": "Session expired, please sign in again.",
+      "notFound": "Product not found."
+    }
+  },
+  "labels": {
+    "button": "Labels",
+    "title": "Product labels",
+    "pick": "Select the products to print.",
+    "none": "No active products.",
+    "generate": "Generate labels",
+    "print": "Print",
+    "back": "Back to products",
+    "sku": "Ref."
   }
 }

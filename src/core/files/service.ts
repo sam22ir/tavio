@@ -3,6 +3,8 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { Ctx } from '@/core/ctx';
 import { files, type FileRow } from '@/core/db/schema';
 import { getStorage } from '@/core/adapters/storage';
+import { getDb } from '@/core/db/client';
+import type { Db } from '@/core/db/types';
 import { err, ok, type Result } from '@/core/result';
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -70,4 +72,21 @@ export async function fileUrl(ctx: Ctx, fileId: string, expiresSec = 300): Promi
     .limit(1);
   if (!row) return err('NOT_FOUND', 'File not found');
   return ok(await getStorage().signedGetUrl(row.storageKey, expiresSec));
+}
+
+// Signed GET URL for a file, for anonymous storefront pages. No session and no tenant context:
+// the owner connection reads the row and it must belong to the company the page was resolved for.
+export async function publicFileUrl(
+  companyId: string,
+  fileId: string,
+  expiresSec = 3600,
+  db: Db = getDb(),
+): Promise<string | null> {
+  const [row] = await db
+    .select({ storageKey: files.storageKey })
+    .from(files)
+    .where(and(eq(files.id, fileId), eq(files.companyId, companyId), isNull(files.deletedAt)))
+    .limit(1);
+  if (!row) return null;
+  return getStorage().signedGetUrl(row.storageKey, expiresSec);
 }

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Ctx } from '@/core/ctx';
 import { audit } from '@/core/audit';
@@ -6,6 +6,8 @@ import { parseDzd, formatDzd, type Cents } from '@/core/money';
 import { requirePerm } from '@/core/perms';
 import { err, ok, type Result } from '@/core/result';
 import type { ListQuery, ListResult, Row } from '@/core/entities/types';
+import { files } from '@/core/db/schema';
+import { taxes } from '@/modules/l10n_dz/schema';
 import { productCategories, products, uoms } from '../schema';
 
 const ALLOWED_SORT: Record<string, SQL> = {
@@ -45,6 +47,9 @@ export const productInput = z.object({
   trackStock: checkbox,
   // Invoice policy. Omitted: 'delivery' for goods, 'order' for services.
   invoicePolicy: z.enum(['order', 'delivery']).optional(),
+  // Sale TVA preselected on sale and invoice lines; purchase TVA preselected on purchase lines.
+  defaultTaxId: optionalUuid,
+  purchaseTaxId: optionalUuid,
   active: checkbox,
   description: optionalText(2000),
 });
@@ -76,7 +81,12 @@ function parseCentsOrError(raw: string): Result<Cents> {
 
 async function assertRefs(
   ctx: Ctx,
-  input: { categoryId: string | null; uomId: string },
+  input: {
+    categoryId: string | null;
+    uomId: string;
+    defaultTaxId?: string | null;
+    purchaseTaxId?: string | null;
+  },
 ): Promise<Result<void>> {
   const [uom] = await ctx.tx.select({ id: uoms.id }).from(uoms).where(eq(uoms.id, input.uomId)).limit(1);
   if (!uom) return err('VALIDATION', 'unknown unit of measure', { issues: [{ path: ['uomId'], message: 'unknown' }] });
@@ -89,6 +99,27 @@ async function assertRefs(
     if (!cat) {
       return err('VALIDATION', 'unknown category', { issues: [{ path: ['categoryId'], message: 'unknown' }] });
     }
+  }
+  // Product TVA must be an active tax of this company: sale scope for defaultTaxId, purchase for purchaseTaxId.
+  const taxChecks: [string | null | undefined, 'sale' | 'purchase', string][] = [
+    [input.defaultTaxId, 'sale', 'defaultTaxId'],
+    [input.purchaseTaxId, 'purchase', 'purchaseTaxId'],
+  ];
+  for (const [id, side, field] of taxChecks) {
+    if (!id) continue;
+    const [tax] = await ctx.tx
+      .select({ id: taxes.id })
+      .from(taxes)
+      .where(
+        and(
+          eq(taxes.id, id),
+          eq(taxes.companyId, ctx.companyId),
+          eq(taxes.active, true),
+          inArray(taxes.scope, [side, 'both']),
+        ),
+      )
+      .limit(1);
+    if (!tax) return err('VALIDATION', 'unknown tax', { issues: [{ path: [field], message: 'unknown' }] });
   }
   return ok(undefined);
 }
@@ -153,6 +184,9 @@ export async function listProducts(ctx: Ctx, q: ListQuery): Promise<Result<ListR
       costCents: products.costCents,
       trackStock: products.trackStock,
       invoicePolicy: products.invoicePolicy,
+      defaultTaxId: products.defaultTaxId,
+      purchaseTaxId: products.purchaseTaxId,
+      imageFileId: products.imageFileId,
       active: products.active,
       description: products.description,
     })
@@ -209,6 +243,8 @@ export async function createProduct(ctx: Ctx, input: ProductInput): Promise<Resu
       costCents: cost.value,
       trackStock: input.trackStock,
       invoicePolicy: input.invoicePolicy ?? (input.kind === 'goods' ? 'delivery' : 'order'),
+      defaultTaxId: input.defaultTaxId,
+      purchaseTaxId: input.purchaseTaxId,
       active: input.active,
       description: input.description,
     })
@@ -254,6 +290,8 @@ export async function updateProduct(ctx: Ctx, input: ProductUpdateInput): Promis
       costCents: cost.value,
       trackStock: input.trackStock,
       invoicePolicy: input.invoicePolicy ?? before.invoicePolicy,
+      defaultTaxId: input.defaultTaxId,
+      purchaseTaxId: input.purchaseTaxId,
       active: input.active,
       description: input.description,
       updatedAt: new Date(),
@@ -337,4 +375,34 @@ export async function findProductBySku(ctx: Ctx, sku: string): Promise<{ id: str
     .from(products)
     .where(and(eq(products.companyId, ctx.companyId), eq(products.sku, sku)));
   return row ?? null;
+}
+
+/** Sets or replaces the main image of a product. The file must be an image of this company. */
+export async function setProductImage(ctx: Ctx, productId: string, fileId: string): Promise<Result<{ id: string }>> {
+  const perm = requirePerm(ctx, 'products.product.write');
+  if (!perm.ok) return perm;
+  const [before] = await ctx.tx
+    .select({ id: products.id, imageFileId: products.imageFileId })
+    .from(products)
+    .where(and(eq(products.id, productId), eq(products.companyId, ctx.companyId)))
+    .for('update');
+  if (!before) return err('NOT_FOUND', 'product not found');
+  const [file] = await ctx.tx
+    .select({ id: files.id })
+    .from(files)
+    .where(and(eq(files.id, fileId), eq(files.companyId, ctx.companyId)))
+    .limit(1);
+  if (!file) return err('VALIDATION', 'unknown file', { issues: [{ path: ['image'], message: 'unknown' }] });
+  await ctx.tx
+    .update(products)
+    .set({ imageFileId: fileId, updatedAt: new Date() })
+    .where(eq(products.id, productId));
+  await audit(ctx, {
+    entity: 'products.product',
+    recordId: productId,
+    action: 'update',
+    before: { imageFileId: before.imageFileId },
+    after: { imageFileId: fileId },
+  });
+  return ok({ id: productId });
 }

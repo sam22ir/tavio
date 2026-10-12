@@ -34,6 +34,18 @@ export default async function ShopProductPage({
         ← {t('shop.products')}
       </Link>
       <article className="flex max-w-2xl flex-col gap-4">
+        {product.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={product.imageUrl}
+            alt={productName(product, currentLocale)}
+            width={640}
+            height={640}
+            loading="lazy"
+            decoding="async"
+            className="aspect-square w-full max-w-md rounded-md object-cover"
+          />
+        ) : null}
         <h1 className="break-words text-xl font-semibold">{productName(product, currentLocale)}</h1>
         {resolved.shop.showPrices ? (
           <p className="text-base font-semibold">

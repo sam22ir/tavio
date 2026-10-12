@@ -13,6 +13,8 @@ export interface Option { value: string; label: string }
 export interface PurchaseProductOption extends Option {
   name: string;
   costDzd: string;
+  /** Purchase TVA preselected on a purchase line, or null. */
+  purchaseTaxId: string | null;
 }
 
 /** Plain DZD decimal text (e.g. "1200.50") from cents. Used as the form's price value, never as money math. */
@@ -27,7 +29,7 @@ export async function purchaseProductOptions(ctx: Ctx): Promise<Result<PurchaseP
   const perm = requirePerm(ctx, 'purchases.order.read');
   if (!perm.ok) return perm;
   const rows = await ctx.tx
-    .select({ id: products.id, name: products.name, costCents: products.costCents })
+    .select({ id: products.id, name: products.name, costCents: products.costCents, purchaseTaxId: products.purchaseTaxId })
     .from(products)
     .where(and(eq(products.companyId, ctx.companyId), eq(products.active, true)))
     .orderBy(asc(products.name), asc(products.id))
@@ -37,6 +39,7 @@ export async function purchaseProductOptions(ctx: Ctx): Promise<Result<PurchaseP
       value: r.id,
       name: r.name,
       costDzd: centsToDzdText(r.costCents),
+      purchaseTaxId: r.purchaseTaxId,
       label: `${r.name} (${formatDzd(r.costCents, ctx.locale)})`,
     })),
   );

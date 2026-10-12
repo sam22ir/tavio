@@ -211,6 +211,8 @@ async function seedProducts(ctx: Ctx): Promise<string[]> {
       salePriceCents: String(p.salePriceDzd),
       costCents: String(p.costDzd),
       trackStock: true,
+      defaultTaxId: null,
+      purchaseTaxId: null,
       active: true,
       description: null,
     };
