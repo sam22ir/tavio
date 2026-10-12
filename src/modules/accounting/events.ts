@@ -7,6 +7,8 @@ import type {
   InvoicePosted,
   InventoryMovePosted,
   PosOrderPaid,
+  PosOrderRefunded,
+  PosSessionClosed,
 } from '@/core/events/catalog';
 import { and, eq, sql } from 'drizzle-orm';
 import { invoiceLines as invoiceLineRows, invoices } from '@/modules/invoicing/schema';
@@ -15,6 +17,7 @@ import { creditContracts, creditPayments } from '@/modules/credit_sales/schema';
 import { stockMoves } from '@/modules/inventory/schema';
 import { OPENING_STOCK_SOURCE } from '@/modules/inventory/service/adjustments';
 import { postEntry } from './service/entries';
+import { cashDifferenceLines } from './service/bank-statements';
 import { ensureDefaults } from './service/chart';
 import { creditContractLines, creditPaymentLines, invoiceLines, openingStockLines, paymentLines, posLines, stockMoveLines } from './service/posting';
 
@@ -117,6 +120,42 @@ on('pos.order.paid', async (ctx, event) => {
 });
 
 const ALGIERS_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+// POS refund: the sale entry is reversed (same journal, debit and credit swapped), dated today.
+on('pos.order.refunded', async (ctx, event) => {
+  const p = event.payload as PosOrderRefunded;
+  const sale = posLines({
+    orderId: p.originalOrderId,
+    number: p.number,
+    method: p.method,
+    totalCents: bigOrZero(p.totalCents),
+    untaxedCents: bigOrZero(p.untaxedCents),
+    taxCents: bigOrZero(p.taxCents),
+  });
+  await mustPost(ctx, {
+    journalCode: p.method === 'cash' ? 'CA' : 'BQ',
+    date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date()),
+    ref: p.number,
+    sourceEntity: 'pos.order',
+    sourceId: p.refundOrderId,
+    lines: sale.map((l) => ({ ...l, debitCents: l.creditCents, creditCents: l.debitCents })),
+  });
+});
+
+// POS session close: a non-zero cash difference goes to 658/758, labelled to verify (same as the cash count).
+on('pos.session.closed', async (ctx, event) => {
+  const p = event.payload as PosSessionClosed;
+  const diff = bigOrZero(p.differenceCents);
+  if (diff === BigInt(0)) return;
+  await mustPost(ctx, {
+    journalCode: 'CA',
+    date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date()),
+    ref: 'CAISSE-POS-ECART',
+    sourceEntity: 'pos.session',
+    sourceId: p.sessionId,
+    lines: cashDifferenceLines(diff, 'Écart de caisse POS - à vérifier'),
+  });
+});
 
 on('credit_sales.contract.activated', async (ctx, event) => {
   const p = event.payload as CreditContractActivated;

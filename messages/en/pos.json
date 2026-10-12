@@ -36,7 +36,14 @@
     "print": "Print ticket",
     "newSale": "New sale",
     "ticketTitle": "Sales ticket",
-    "ticketNumber": "No."
+    "ticketNumber": "No.",
+    "discount": "Discount %",
+    "customer": "Customer",
+    "noCustomer": "Counter (no customer)",
+    "invoice": "Customer invoice",
+    "invoiced": "Invoice created (draft).",
+    "scanNotFound": "No product for this code.",
+    "returns": "Return"
   },
   "session": {
     "close": "Close session",
@@ -53,13 +60,49 @@
     "openingCash": "Opening cash",
     "cashSales": "Cash sales",
     "cardSales": "CIB / Edahabia sales",
-    "orders": "Number of tickets"
+    "orders": "Number of tickets",
+    "reasonRequired": "A non-zero difference needs a reason.",
+    "reason": "Difference reason",
+    "cashRefunds": "Cash refunds",
+    "movementsIn": "Cash in",
+    "movementsOut": "Cash out",
+    "refunds": "Number of returns"
   },
   "errors": {
     "failed": "Could not complete the action. Try again.",
     "insufficient": "Amount tendered is not enough.",
     "invalid": "Invalid amount or quantity.",
     "closed": "This session is closed.",
-    "alreadyOpen": "A session is already open."
+    "alreadyOpen": "A session is already open.",
+    "quantity": "Quantity is more than what is left to return.",
+    "reason": "A reason is required.",
+    "notFound": "Not found."
+  },
+  "returns": {
+    "title": "Product return",
+    "help": "Pick the ticket, then the quantities to return. A return cannot exceed what is left.",
+    "search": "Ticket number (or empty for today)",
+    "none": "No ticket found.",
+    "returnable": "Left to return",
+    "sold": "Sold",
+    "ticket": "Ticket",
+    "qty": "Quantity to return",
+    "submit": "Save return",
+    "done": "Return saved.",
+    "refundTotal": "Refunded amount"
+  },
+  "refund": {
+    "ticketTitle": "Return ticket"
+  },
+  "movement": {
+    "open": "Cash in / cash out",
+    "title": "Cash in / cash out",
+    "help": "Cash movement during the session. It counts in the expected cash on close.",
+    "in": "Cash in",
+    "out": "Cash out",
+    "amount": "Amount (DA)",
+    "reason": "Reason",
+    "submit": "Save",
+    "done": "Movement saved."
   }
 }

@@ -580,6 +580,24 @@ export interface CashCountInput {
 }
 
 /**
+ * Lines for a cash difference against account 53. Shortage (negative): Dr 658 / Cr 53. Surplus: Dr 53 / Cr 758.
+ * Used by the bank cash count and by the POS session close. Zero gives no lines.
+ */
+export function cashDifferenceLines(diffCents: bigint, label: string): DraftLine[] {
+  if (diffCents === BigInt(0)) return [];
+  const amount = diffCents < BigInt(0) ? -diffCents : diffCents;
+  return diffCents < BigInt(0)
+    ? [
+        { accountCode: '658', debitCents: amount, creditCents: BigInt(0), label },
+        { accountCode: '53', debitCents: BigInt(0), creditCents: amount, label },
+      ]
+    : [
+        { accountCode: '53', debitCents: amount, creditCents: BigInt(0), label },
+        { accountCode: '758', debitCents: BigInt(0), creditCents: amount, label },
+      ];
+}
+
+/**
  * Cash count for account 53. Compares the counted amount to the book balance at the count date and posts the
  * difference: shortage Dr 658 / Cr 53, surplus Dr 53 / Cr 758. The entry is labelled "à vérifier" (to verify).
  */
@@ -598,18 +616,7 @@ export async function recordCashCount(ctx: Ctx, input: CashCountInput): Promise<
     await audit(ctx, { entity: 'accounting.cash_count', recordId: account.value.id, action: 'count', after: { date: input.date, diff: '0' } });
     return ok({ diffCents: BigInt(0), entryId: null });
   }
-  const amount = diff < BigInt(0) ? -diff : diff;
-  const label = 'Écart de caisse - à vérifier';
-  const short = diff < BigInt(0);
-  const lines: DraftLine[] = short
-    ? [
-        { accountCode: '658', debitCents: amount, creditCents: BigInt(0), label },
-        { accountCode: '53', debitCents: BigInt(0), creditCents: amount, label },
-      ]
-    : [
-        { accountCode: '53', debitCents: amount, creditCents: BigInt(0), label },
-        { accountCode: '758', debitCents: BigInt(0), creditCents: amount, label },
-      ];
+  const lines = cashDifferenceLines(diff, 'Écart de caisse - à vérifier');
   const posted = await postEntry(ctx, { journalCode: 'CA', date: input.date, ref: 'CAISSE-ECART', sourceEntity: CASH_COUNT_SOURCE, sourceId: null, lines });
   if (!posted.ok) return posted;
   await audit(ctx, { entity: 'accounting.cash_count', recordId: posted.value.id, action: 'count', after: { date: input.date, diff: diff.toString() } });

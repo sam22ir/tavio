@@ -53,6 +53,15 @@ export interface PosOrderPaid {
   orderId: string; sessionId: string; number: string; method: string;
   totalCents: string; untaxedCents: string; taxCents: string; lines: QtyLine[];
 }
+/** A POS refund ticket (retour) created from a paid sale. Stock returns and the reversal of the sale entry follow. */
+export interface PosOrderRefunded {
+  refundOrderId: string; originalOrderId: string; number: string; sessionId: string; method: string;
+  totalCents: string; untaxedCents: string; taxCents: string; lines: QtyLine[];
+}
+/** A POS session closed with a counted cash amount. A non-zero difference is posted to 658/758 (to verify). */
+export interface PosSessionClosed {
+  sessionId: string; expectedCashCents: string; closingCashCents: string; differenceCents: string; reason: string | null;
+}
 /** Classification of a validated stock move, derived from its locations. Transfers have no accounting effect. */
 export type StockMoveKind = 'receipt' | 'delivery' | 'return' | 'loss' | 'gain' | 'transfer';
 /** A done stock move with its valuation (CMUP). valueCents = quantity x unit cost, rounded to the cent. */
@@ -81,6 +90,8 @@ export interface EventCatalog {
   'invoicing.payment.registered': InvoicePaymentRegistered;
   'purchases.order.received': PurchaseOrderReceived;
   'pos.order.paid': PosOrderPaid;
+  'pos.order.refunded': PosOrderRefunded;
+  'pos.session.closed': PosSessionClosed;
   'inventory.move.done': StockMoveDone;
   'inventory.move.posted': InventoryMovePosted;
   'credit_sales.payment.recorded': CreditPaymentRecorded;
@@ -103,6 +114,8 @@ export const EVENT_NAMES = [
   'invoicing.payment.registered',
   'purchases.order.received',
   'pos.order.paid',
+  'pos.order.refunded',
+  'pos.session.closed',
   'inventory.move.done',
   'inventory.move.posted',
   'credit_sales.payment.recorded',

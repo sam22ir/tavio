@@ -9,7 +9,7 @@ import { nextNumber } from '@/core/sequences';
 import { taxes } from '@/modules/l10n_dz/schema';
 import { products } from '@/modules/products/schema';
 import { posOrderLines, posOrders, posSessions } from '../schema';
-import { changeDue, lineAmounts, orderTotals, parseQuantityMilli } from './totals';
+import { changeDue, formatMilli, lineAmounts, orderTotals, parseQuantityMilli } from './totals';
 
 export type PosMethod = 'cash' | 'cib' | 'edahabia';
 
@@ -18,7 +18,7 @@ export interface PayOrderInput {
   method: PosMethod;
   partnerId?: string;
   tendered?: string;          // cash only, DZD text
-  lines: { productId: string; quantity: string }[];
+  lines: { productId: string; quantity: string; discountPercent?: string }[];
 }
 
 export interface PaidOrderResult {
@@ -44,12 +44,15 @@ export async function createPaidOrder(ctx: Ctx, input: PayOrderInput): Promise<R
   if (!session) return err('NOT_FOUND', 'SESSION_NOT_FOUND');
   if (session.state !== 'open') return err('STATE', 'SESSION_NOT_OPEN');
 
-  // Merge repeated product lines and validate quantities.
+  // Merge repeated product lines and validate quantities. A discount is per product line, so a repeated
+  // product takes the discount of its first line.
   const merged = new Map<string, bigint>();
+  const discountById = new Map<string, string>();
   for (const line of input.lines) {
     const qty = parseQuantityMilli(line.quantity);
     if (qty === null) return err('VALIDATION', 'INVALID_QUANTITY');
     merged.set(line.productId, (merged.get(line.productId) ?? BigInt(0)) + qty);
+    if (!discountById.has(line.productId)) discountById.set(line.productId, line.discountPercent ?? '0');
   }
   const productIds = [...merged.keys()];
 
@@ -69,15 +72,26 @@ export async function createPaidOrder(ctx: Ctx, input: PayOrderInput): Promise<R
     : [];
   const rateById = new Map(taxRows.map((t) => [t.id, t.rate]));
 
-  const priced = productRows.map((p) => {
+  const priced: PricedLine[] = [];
+  for (const p of productRows) {
     const taxRate = (p.defaultTaxId && rateById.get(p.defaultTaxId)) || '0';
+    const discountPercent = discountById.get(p.id) ?? '0';
     const amounts = lineAmounts({
       unitPriceCents: p.salePriceCents,
       quantityMilli: merged.get(p.id) ?? BigInt(0),
       taxRate,
+      discountPercent,
     });
-    return { product: p, taxRate, ...amounts, quantity: formatQty(merged.get(p.id) ?? BigInt(0)) };
-  });
+    if (amounts === null) return err('VALIDATION', 'INVALID_DISCOUNT');
+    priced.push({
+      product: p,
+      taxRate,
+      discountPercent,
+      taxId: p.defaultTaxId,
+      ...amounts,
+      quantity: formatMilli(merged.get(p.id) ?? BigInt(0)),
+    });
+  }
 
   const totals = orderTotals(priced);
 
@@ -116,6 +130,8 @@ export async function createPaidOrder(ctx: Ctx, input: PayOrderInput): Promise<R
       quantity: l.quantity,
       unitPriceCents: l.product.salePriceCents,
       taxRate: l.taxRate,
+      discountPercent: l.discountPercent,
+      taxId: l.taxId,
       subtotalCents: l.subtotalCents,
       taxCents: l.taxCents,
       createdBy: ctx.userId,
@@ -145,9 +161,13 @@ export async function createPaidOrder(ctx: Ctx, input: PayOrderInput): Promise<R
   return ok({ orderId: order.id, number, totalCents: totals.totalCents, changeCents: change });
 }
 
-/** Formats thousandths as a decimal string with up to 3 places ("1500" -> "1.500"). */
-function formatQty(milli: bigint): string {
-  const whole = milli / BigInt(1000);
-  const frac = (milli % BigInt(1000)).toString().padStart(3, '0').replace(/0+$/, '');
-  return frac ? `${whole}.${frac}` : whole.toString();
+interface PricedLine {
+  product: typeof products.$inferSelect;
+  taxRate: string;
+  discountPercent: string;
+  taxId: string | null;
+  subtotalCents: bigint;
+  taxCents: bigint;
+  quantity: string;
 }
+

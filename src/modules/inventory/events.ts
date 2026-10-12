@@ -3,6 +3,7 @@ import { on } from '@/core/events';
 import type {
   CreditContractStateChanged,
   PosOrderPaid,
+  PosOrderRefunded,
   PurchaseOrderReceived,
   SalesOrderCancelled,
   SalesOrderConfirmed,
@@ -74,6 +75,22 @@ on('pos.order.paid', async (ctx: Ctx, event) => {
     reference: p.number,
     fromLocationId: wh.internalLocationId,
     toLocationId: wh.customerLocationId,
+    post: true,
+  });
+});
+
+// POS refund: returned goods come back from the customer location. The move is sourced on the original sale
+// so it is valued at that sale move's cost (originalOutgoingCost in service/moves.ts).
+on('pos.order.refunded', async (ctx: Ctx, event) => {
+  const p = event.payload as PosOrderRefunded;
+  const wh = await ensureDefaultWarehouse(ctx);
+  await moveLines(ctx, {
+    lines: p.lines,
+    sourceEntity: 'pos.order',
+    sourceId: p.originalOrderId,
+    reference: p.number,
+    fromLocationId: wh.customerLocationId,
+    toLocationId: wh.internalLocationId,
     post: true,
   });
 });

@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   check,
   index,
@@ -13,6 +14,8 @@ import {
 import { companies } from '@/core/db/schema/tenancy';
 import { partners } from '@/modules/contacts/schema';
 import { products } from '@/modules/products/schema';
+import { taxes } from '@/modules/l10n_dz/schema';
+import { invoices } from '@/modules/invoicing/schema';
 
 // Common columns (DATA_MODEL.md 0.1). `created_by` references users.id (FK added by integrator).
 const commonColumns = () => ({
@@ -38,6 +41,9 @@ export const posSessions = pgTable(
     openingCashCents: bigint('opening_cash_cents', { mode: 'bigint' }).notNull().default(sql`0`),
     closingCashCents: bigint('closing_cash_cents', { mode: 'bigint' }),
     state: text('state').notNull().default('open'),
+    // Counted minus expected cash at close, and the required reason when it is not zero.
+    differenceCents: bigint('difference_cents', { mode: 'bigint' }),
+    differenceReason: text('difference_reason'),
   },
   (t) => [
     index('pos_sessions_company_id_state_idx').on(t.companyId, t.state),
@@ -71,12 +77,22 @@ export const posOrders = pgTable(
     taxCents: bigint('tax_cents', { mode: 'bigint' }).notNull(),
     totalCents: bigint('total_cents', { mode: 'bigint' }).notNull(),
     paidAt: timestamp('paid_at', { withTimezone: true }).notNull().defaultNow(),
+    // 'sale' or 'refund'. A refund is a new document with positive amounts, linked to the sale it returns.
+    kind: text('kind').notNull().default('sale'),
+    originalOrderId: uuid('original_order_id').references((): AnyPgColumn => posOrders.id),
+    // Customer invoice created from this sale (B2B). One invoice per order.
+    invoiceId: uuid('invoice_id').references(() => invoices.id),
   },
   (t) => [
     index('pos_orders_company_id_session_id_idx').on(t.companyId, t.sessionId),
     index('pos_orders_company_id_paid_at_idx').on(t.companyId, t.paidAt),
     uniqueIndex('pos_orders_company_id_number_key').on(t.companyId, t.number),
     check('pos_orders_method_check', sql`${t.method} in ('cash', 'cib', 'edahabia')`),
+    check('pos_orders_kind_check', sql`${t.kind} in ('sale', 'refund')`),
+    check(
+      'pos_orders_refund_link_check',
+      sql`(${t.kind} = 'refund') = (${t.originalOrderId} is not null)`,
+    ),
     check(
       'pos_orders_totals_check',
       sql`${t.untaxedCents} >= 0 and ${t.taxCents} >= 0 and ${t.totalCents} = ${t.untaxedCents} + ${t.taxCents}`,
@@ -105,11 +121,47 @@ export const posOrderLines = pgTable(
     taxRate: numeric('tax_rate', { precision: 7, scale: 4 }).notNull(),
     subtotalCents: bigint('subtotal_cents', { mode: 'bigint' }).notNull(),
     taxCents: bigint('tax_cents', { mode: 'bigint' }).notNull(),
+    // Line discount, percent 0..100 (5.00 for 5%). Applied before tax.
+    discountPercent: numeric('discount_percent', { precision: 5, scale: 2 }).notNull().default('0'),
+    // Default sale tax of the product at sale time, used to build the B2B invoice line.
+    taxId: uuid('tax_id').references(() => taxes.id),
+    // Quantity already returned on this line through refund orders. Never above quantity.
+    returnedQuantity: numeric('returned_quantity', { precision: 14, scale: 3 }).notNull().default('0'),
+    // On a refund line: the sale line it returns.
+    sourceLineId: uuid('source_line_id').references((): AnyPgColumn => posOrderLines.id),
   },
   (t) => [
     index('pos_order_lines_company_id_order_id_idx').on(t.companyId, t.orderId),
     check('pos_order_lines_quantity_check', sql`${t.quantity} > 0`),
+    check('pos_order_lines_discount_check', sql`${t.discountPercent} >= 0 and ${t.discountPercent} <= 100`),
+    check(
+      'pos_order_lines_returned_check',
+      sql`${t.returnedQuantity} >= 0 and ${t.returnedQuantity} <= ${t.quantity}`,
+    ),
     check('pos_order_lines_amounts_check', sql`${t.unitPriceCents} >= 0 and ${t.subtotalCents} >= 0 and ${t.taxCents} >= 0`),
+  ],
+);
+
+// Cash in / cash out during a session (fond de caisse movements), with the reason. Tenant table.
+export const posSessionMovements = pgTable(
+  'pos_session_movements',
+  {
+    ...commonColumns(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    sessionId: uuid('session_id')
+      .notNull()
+      .references(() => posSessions.id),
+    kind: text('kind').notNull(),
+    amountCents: bigint('amount_cents', { mode: 'bigint' }).notNull(),
+    reason: text('reason').notNull(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('pos_session_movements_company_id_session_id_idx').on(t.companyId, t.sessionId),
+    check('pos_session_movements_kind_check', sql`${t.kind} in ('in', 'out')`),
+    check('pos_session_movements_amount_check', sql`${t.amountCents} > 0`),
   ],
 );
 
@@ -119,3 +171,4 @@ export type PosOrder = typeof posOrders.$inferSelect;
 export type NewPosOrder = typeof posOrders.$inferInsert;
 export type PosOrderLine = typeof posOrderLines.$inferSelect;
 export type NewPosOrderLine = typeof posOrderLines.$inferInsert;
+export type PosSessionMovement = typeof posSessionMovements.$inferSelect;

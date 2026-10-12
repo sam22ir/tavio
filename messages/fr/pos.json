@@ -36,7 +36,14 @@
     "print": "Imprimer le ticket",
     "newSale": "Nouvelle vente",
     "ticketTitle": "Ticket de caisse",
-    "ticketNumber": "N°"
+    "ticketNumber": "N°",
+    "discount": "Remise %",
+    "customer": "Client",
+    "noCustomer": "Comptoir (sans client)",
+    "invoice": "Facture client",
+    "invoiced": "Facture créée (brouillon).",
+    "scanNotFound": "Aucun produit pour ce code.",
+    "returns": "Retour"
   },
   "session": {
     "close": "Clôturer la session",
@@ -53,13 +60,49 @@
     "openingCash": "Fond de caisse",
     "cashSales": "Ventes en espèces",
     "cardSales": "Ventes CIB / Edahabia",
-    "orders": "Nombre de tickets"
+    "orders": "Nombre de tickets",
+    "reasonRequired": "Un écart non nul demande un motif.",
+    "reason": "Motif de l'écart",
+    "cashRefunds": "Retours en espèces",
+    "movementsIn": "Entrées de caisse",
+    "movementsOut": "Sorties de caisse",
+    "refunds": "Nombre de retours"
   },
   "errors": {
     "failed": "Opération impossible. Réessayez.",
     "insufficient": "Montant remis insuffisant.",
     "invalid": "Montant ou quantité invalide.",
     "closed": "Cette session est clôturée.",
-    "alreadyOpen": "Une session est déjà ouverte."
+    "alreadyOpen": "Une session est déjà ouverte.",
+    "quantity": "Quantité supérieure à ce qui reste à retourner.",
+    "reason": "Motif obligatoire.",
+    "notFound": "Introuvable."
+  },
+  "returns": {
+    "title": "Retour de marchandise",
+    "help": "Choisissez le ticket, puis les quantités à retourner. Le retour ne peut dépasser ce qui reste.",
+    "search": "N° de ticket (ou vide pour aujourd'hui)",
+    "none": "Aucun ticket trouvé.",
+    "returnable": "Reste à retourner",
+    "sold": "Vendu",
+    "ticket": "Ticket",
+    "qty": "Quantité à retourner",
+    "submit": "Enregistrer le retour",
+    "done": "Retour enregistré.",
+    "refundTotal": "Montant remboursé"
+  },
+  "refund": {
+    "ticketTitle": "Ticket de retour"
+  },
+  "movement": {
+    "open": "Entrée / Sortie de caisse",
+    "title": "Entrée / Sortie de caisse",
+    "help": "Mouvement d'espèces pendant la session. Il entre dans les espèces attendues à la clôture.",
+    "in": "Entrée",
+    "out": "Sortie",
+    "amount": "Montant (DA)",
+    "reason": "Motif",
+    "submit": "Enregistrer",
+    "done": "Mouvement enregistré."
   }
 }
