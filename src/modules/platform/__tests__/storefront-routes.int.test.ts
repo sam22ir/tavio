@@ -239,10 +239,11 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('storefront API routes (integration)',
     it('PUT merges a partial body over the stored values and the GET reflects it', async () => {
       const res = await call('PUT', 'finance-settings', fullKey, { marginPercentPerYear: '10.5', maxMonths: 36 });
       expect(res.status).toBe(200);
-      expect(res.json.data).toMatchObject({ marginPercentPerYear: '10.5', minMonths: 12, maxMonths: 36, stepMonths: 12, minBasketCents: '4000000' });
+      // The stored numeric(7,4) comes back with its scale; the PUT response must match GET.
+      expect(res.json.data).toMatchObject({ marginPercentPerYear: '10.5000', minMonths: 12, maxMonths: 36, stepMonths: 12, minBasketCents: '4000000' });
 
       const after = await call('GET', 'finance-settings', settingsReadKey);
-      expect(after.json.data).toMatchObject({ marginPercentPerYear: '10.5', maxMonths: 36 });
+      expect(after.json.data).toEqual(res.json.data);
     });
 
     it('PUT with an invalid combination (months not a multiple of the step) gets 400 VALIDATION and changes nothing', async () => {

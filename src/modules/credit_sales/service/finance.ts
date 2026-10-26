@@ -163,7 +163,8 @@ export async function saveFinanceSettings(ctx: Ctx, patch: FinanceSettingsPatch)
     if (!row) return err('INTERNAL', 'Insert returned no row');
     await audit(ctx, { entity: ENTITY, recordId: row.id, action: 'create', after: next });
   }
-  return ok(next);
+  // Re-read so the response matches GET (the numeric column comes back with its scale, e.g. "10.5000").
+  return ok(await loadFinanceSettings(ctx));
 }
 
 /** Quote for a cash basket and a duration, using the company's stored settings. Validates basket and duration. */
