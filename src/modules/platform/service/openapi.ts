@@ -44,6 +44,17 @@ export function buildOpenApiDocument(baseUrl: string): Record<string, unknown> {
           responses: { '201': { description: 'Created' }, '400': { description: 'Validation error' } },
         },
       },
+      '/api/v1/leads': {
+        post: {
+          summary: 'Create a CRM lead (used by the Revora Facilité storefront)',
+          'x-scope': 'leads:write',
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: { type: 'object', required: ['name', 'phone', 'employment', 'salaryPaidVia', 'netSalaryDzd', 'months', 'cashTotalDzd', 'financedTotalDzd', 'monthlyDzd', 'items'] } } },
+          },
+          responses: { '201': { description: 'Created: { data: { id, reference } }' }, '400': { description: 'Validation error' } },
+        },
+      },
       '/api/v1/invoices': {
         get: { summary: 'List invoices', 'x-scope': 'invoices:read', parameters: pageParams, responses: ok('Invoices', '#/components/schemas/Page') },
       },

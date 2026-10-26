@@ -26,9 +26,11 @@ describe('openapi document', () => {
     expect(Object.keys(paths).sort()).toEqual([
       '/api/v1/contacts',
       '/api/v1/invoices',
+      '/api/v1/leads',
       '/api/v1/openapi.json',
       '/api/v1/products',
     ]);
     expect(paths['/api/v1/products']?.post?.['x-scope']).toBe('products:write');
+    expect(paths['/api/v1/leads']?.post?.['x-scope']).toBe('leads:write');
   });
 });

@@ -4,6 +4,9 @@ import type { Ctx } from '@/core/ctx';
 import type { Db } from '@/core/db/types';
 import { memberships, roles } from '@/core/db/schema';
 import { requirePerm } from '@/core/perms';
+import { WILAYAS, isWilayaCode } from '@/core/tenancy/wilayas';
+import { postMessage } from '@/modules/chatter/service';
+import { createLead, type LeadInput } from '@/modules/crm/service/leads';
 import { err, ok, type Result } from '@/core/result';
 import { partners } from '@/modules/contacts/schema';
 import { createProduct, productInput } from '@/modules/products/service/products';
@@ -11,15 +14,17 @@ import { products } from '@/modules/products/schema';
 import type { ApiScope } from './api-keys-crypto';
 
 /** Maps a key's scopes to the permissions the services check. */
-export const SCOPE_PERMS: Record<ApiScope, string> = {
-  'contacts:read': 'contacts.partner.read',
-  'products:read': 'products.product.read',
-  'products:write': 'products.product.write',
-  'invoices:read': 'invoicing.invoice.read',
+export const SCOPE_PERMS: Record<ApiScope, readonly string[]> = {
+  'contacts:read': ['contacts.partner.read'],
+  'products:read': ['products.product.read'],
+  'products:write': ['products.product.write'],
+  'invoices:read': ['invoicing.invoice.read'],
+  'leads:write': ['crm.lead.write', 'crm.lead.read'],
 };
 
 export function permsForScopes(scopes: readonly ApiScope[]): Set<string> {
-  return new Set(scopes.map((s) => SCOPE_PERMS[s]));
+  // leads:write also carries crm.lead.read: createLead needs it to find the default pipeline.
+  return new Set(scopes.flatMap((s) => SCOPE_PERMS[s]));
 }
 
 export const pageQuery = z.object({
@@ -200,4 +205,81 @@ export async function listInvoicesRest(ctx: Ctx, page: PageQuery): Promise<Resul
       paymentState: String(r.payment_state),
     })),
   );
+}
+
+// ---- Leads from the Revora Facilité storefront -------------------------------------------------
+
+/** Body sent by Revora Facilité (its src/app/api/requests/route.ts). Prices are already recomputed server-side there. */
+export const leadBody = z.object({
+  source: z.string().max(40).optional(),
+  channel: z.string().max(20).optional(),
+  name: z.string().trim().min(2).max(120),
+  phone: z.string().trim().min(3).max(32),
+  wilaya: z.string().trim().max(80).optional(),
+  locale: z.enum(['ar', 'fr']).optional(),
+  employment: z.string().trim().max(80),
+  salaryPaidVia: z.string().trim().max(80),
+  netSalaryDzd: z.number().positive().max(10_000_000),
+  months: z.number().int().min(1).max(120),
+  cashTotalDzd: z.number().int().nonnegative().max(10_000_000_000),
+  financedTotalDzd: z.number().int().nonnegative().max(10_000_000_000),
+  monthlyDzd: z.number().int().nonnegative().max(10_000_000_000),
+  items: z
+    .array(z.object({ id: z.union([z.number(), z.string().max(40)]), name: z.string().trim().min(1).max(200), priceDzd: z.number().int().nonnegative().max(10_000_000_000) }))
+    .min(1)
+    .max(30),
+});
+export type LeadBody = z.infer<typeof leadBody>;
+
+const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').trim();
+
+/** Resolves a free-text wilaya ("Alger", "16", "béjaia") to its 2-digit code, or undefined. */
+export function resolveWilayaCode(text: string | undefined): string | undefined {
+  if (!text) return undefined;
+  const t = text.trim();
+  if (isWilayaCode(t)) return t;
+  const f = fold(t);
+  return WILAYAS.find((w) => fold(w.name) === f)?.code;
+}
+
+const dzd = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} DA`;
+
+/** Pure mapping from the storefront body to a crm.lead input plus the French note that carries the financing details. */
+export function leadFromFacilite(b: LeadBody): { input: LeadInput; note: string } {
+  const first = b.items[0]!;
+  const extra = b.items.length > 1 ? ` (+${b.items.length - 1})` : '';
+  const input: LeadInput = {
+    type: 'lead',
+    name: `Facilité — ${first.name}${extra}`.slice(0, 200),
+    contactName: b.name,
+    phone: b.phone,
+    wilayaCode: resolveWilayaCode(b.wilaya),
+    source: 'website',
+    channel: 'web',
+    // Mourabaha through a partner bank: the seller is paid the cash price, the margin goes to the bank.
+    expectedRevenueCents: BigInt(b.cashTotalDzd) * 100n,
+  };
+  const note = [
+    'Demande de financement (Revora Facilité)',
+    `Client : ${b.name} — ${b.phone}`,
+    `Wilaya saisie : ${b.wilaya || '—'}`,
+    `Situation : ${b.employment} ; salaire versé sur : ${b.salaryPaidVia}`,
+    `Salaire net déclaré : ${dzd(b.netSalaryDzd)}`,
+    `Produits :`,
+    ...b.items.map((i) => `- ${i.name} — ${dzd(i.priceDzd)}`),
+    `Total comptant : ${dzd(b.cashTotalDzd)}`,
+    `Durée : ${b.months} mois ; total financé : ${dzd(b.financedTotalDzd)} ; mensualité : ${dzd(b.monthlyDzd)}`,
+    `Langue du client : ${b.locale ?? '—'}`,
+  ].join('\n');
+  return { input, note };
+}
+
+export async function createLeadRest(ctx: Ctx, body: LeadBody): Promise<Result<{ id: string; reference: string | null }>> {
+  const { input, note } = leadFromFacilite(body);
+  const created = await createLead(ctx, input);
+  if (!created.ok) return created;
+  const posted = await postMessage(ctx, { entity: 'crm.lead', recordId: created.value.id, kind: 'note', body: note });
+  // withTenant only rolls back on a throw. A lead without its financing details is useless, and a retry would duplicate it.
+  if (!posted.ok) throw new Error('lead note failed');
+  return created;
 }

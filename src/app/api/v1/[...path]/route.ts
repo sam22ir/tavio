@@ -6,7 +6,9 @@ import { parseBearer, hasScope, type ApiScope } from '@/modules/platform/service
 import { buildOpenApiDocument } from '@/modules/platform/service/openapi';
 import {
   apiTenantArgs,
+  createLeadRest,
   createProductRest,
+  leadBody,
   listContactsRest,
   listInvoicesRest,
   listProductsRest,
@@ -21,6 +23,7 @@ const ROUTES: readonly Route[] = [
   { method: 'GET', path: 'contacts', scope: 'contacts:read' },
   { method: 'GET', path: 'products', scope: 'products:read' },
   { method: 'POST', path: 'products', scope: 'products:write' },
+  { method: 'POST', path: 'leads', scope: 'leads:write' },
   { method: 'GET', path: 'invoices', scope: 'invoices:read' },
 ];
 
@@ -76,8 +79,9 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
   let body: unknown = null;
   if (request.method === 'POST') {
     const raw = await request.json().catch(() => null);
-    const parsed = productBody.safeParse(raw);
-    if (!parsed.success) return fail({ code: 'VALIDATION', message: 'invalid product body' });
+    const schema = route === 'leads' ? leadBody : productBody;
+    const parsed = schema.safeParse(raw);
+    if (!parsed.success) return fail({ code: 'VALIDATION', message: route === 'leads' ? 'invalid lead body' : 'invalid product body' });
     body = parsed.data;
   }
 
@@ -91,6 +95,8 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
           : listProductsRest(ctx, page.data ?? pageQuery.parse({}));
       case 'invoices':
         return listInvoicesRest(ctx, page.data ?? pageQuery.parse({}));
+      case 'leads':
+        return body ? createLeadRest(ctx, body as Parameters<typeof createLeadRest>[1]) : err('VALIDATION', 'invalid lead body');
       default:
         return err('NOT_FOUND', 'Unknown endpoint');
     }
