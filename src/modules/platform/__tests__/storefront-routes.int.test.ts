@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { loadDevEnv } from '@/core/env/load-dev-env';
 import { deleteTestCompanies } from '@/testing/db-cleanup';
@@ -18,6 +18,8 @@ const db = getDb();
 const userId = randomUUID();
 const companyId = randomUUID();
 
+// Response bodies are asserted field by field in each test, so the data shape stays loose here.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = { data?: any; error?: { code: string; message: string }; limit?: number; offset?: number };
 
 /** Calls the real route handlers. `path` is relative to /api/v1 and may carry a query string. */
