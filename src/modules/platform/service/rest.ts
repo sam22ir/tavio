@@ -9,17 +9,33 @@ import { postMessage } from '@/modules/chatter/service';
 import { createLead, type LeadInput } from '@/modules/crm/service/leads';
 import { err, ok, type Result } from '@/core/result';
 import { partners } from '@/modules/contacts/schema';
-import { createProduct, productInput } from '@/modules/products/service/products';
+import { createProduct, patchProduct, productInput, type ProductPatch } from '@/modules/products/service/products';
+import { createCategory, listCategories, updateCategory, categoryInput, type CategoryPatch } from '@/modules/products/service/categories';
 import { products } from '@/modules/products/schema';
+import {
+  financeSettingsPatch,
+  getFinanceSettings,
+  quoteForCompany,
+  saveFinanceSettings,
+  type FinanceQuote,
+  type FinanceSettingsPatch,
+  type FinanceSettingsValues,
+} from '@/modules/credit_sales/service/finance';
+import { leads, stages } from '@/modules/crm/schema';
 import type { ApiScope } from './api-keys-crypto';
 
 /** Maps a key's scopes to the permissions the services check. */
 export const SCOPE_PERMS: Record<ApiScope, readonly string[]> = {
   'contacts:read': ['contacts.partner.read'],
-  'products:read': ['products.product.read'],
-  'products:write': ['products.product.write'],
+  // Categories are read and written under the products scopes.
+  'products:read': ['products.product.read', 'products.category.read'],
+  'products:write': ['products.product.write', 'products.category.read', 'products.category.write'],
   'invoices:read': ['invoicing.invoice.read'],
   'leads:write': ['crm.lead.write', 'crm.lead.read'],
+  'leads:read': ['crm.lead.read'],
+  // Finance settings are the credit contract rules; the quote itself only reads them (see quoteRest).
+  'settings:read': ['credit_sales.contract.read'],
+  'settings:write': ['credit_sales.contract.write', 'credit_sales.contract.read'],
 };
 
 export function permsForScopes(scopes: readonly ApiScope[]): Set<string> {
@@ -98,27 +114,42 @@ export interface ProductJson {
   id: string;
   sku: string | null;
   name: string;
+  nameAr: string | null;
+  categoryId: string | null;
   kind: string;
   salePriceCents: string;
   costCents: string;
   active: boolean;
+  published: boolean;
+  photos: string[];
+  badges: string[];
+  description: string | null;
 }
 
-export async function listProductsRest(ctx: Ctx, page: PageQuery): Promise<Result<ProductJson[]>> {
+/** published=1 limits the list to storefront-visible products: active AND published. */
+export async function listProductsRest(ctx: Ctx, page: PageQuery, opts: { publishedOnly?: boolean } = {}): Promise<Result<ProductJson[]>> {
   const perm = requirePerm(ctx, 'products.product.read');
   if (!perm.ok) return perm;
+  const conds = [eq(products.companyId, ctx.companyId)];
+  if (opts.publishedOnly) conds.push(eq(products.active, true), eq(products.published, true));
   const rows = await ctx.tx
     .select({
       id: products.id,
       sku: products.sku,
       name: products.name,
+      nameAr: products.nameAr,
+      categoryId: products.categoryId,
       kind: products.kind,
       salePriceCents: products.salePriceCents,
       costCents: products.costCents,
       active: products.active,
+      published: products.published,
+      photos: products.photos,
+      badges: products.badges,
+      description: products.description,
     })
     .from(products)
-    .where(eq(products.companyId, ctx.companyId))
+    .where(and(...conds))
     .orderBy(asc(products.name), asc(products.id))
     .limit(page.limit)
     .offset(page.offset);
@@ -126,26 +157,35 @@ export async function listProductsRest(ctx: Ctx, page: PageQuery): Promise<Resul
   return ok(rows.map((r) => ({ ...r, salePriceCents: r.salePriceCents.toString(), costCents: r.costCents.toString() })));
 }
 
-/** Body: { name, kind, uomId, salePrice, cost, sku?, barcode?, description?, active? }. Prices are DZD strings. */
+const priceDzd = z.string().regex(/^\d+(\.\d{1,2})?$/);
+const photoUrls = z.array(z.url().max(500)).max(20);
+const badgeList = z.array(z.string().trim().min(1).max(40)).max(10);
+
+/** POST /products. Body: { name, kind, uomId, salePrice, cost?, sku?, barcode?, description?, active?, nameAr?, categoryId?, published?, photos?, badges? }. Prices are DZD strings. */
 export const productBody = z.object({
   name: z.string().trim().min(1).max(200),
+  nameAr: z.string().trim().max(200).optional(),
   kind: z.enum(['goods', 'service']),
   uomId: z.uuid(),
-  salePrice: z.string().regex(/^\d+(\.\d{1,2})?$/),
-  cost: z.string().regex(/^\d+(\.\d{1,2})?$/).default('0'),
+  categoryId: z.uuid().optional(),
+  salePrice: priceDzd,
+  cost: priceDzd.default('0'),
   sku: z.string().max(64).optional(),
   barcode: z.string().max(64).optional(),
   description: z.string().max(2000).optional(),
   active: z.boolean().default(true),
+  published: z.boolean().optional(),
+  photos: photoUrls.optional(),
+  badges: badgeList.optional(),
 });
 
 export async function createProductRest(ctx: Ctx, body: z.infer<typeof productBody>): Promise<Result<{ id: string }>> {
   const input = productInput.safeParse({
     name: body.name,
-    nameAr: undefined,
+    nameAr: body.nameAr,
     sku: body.sku,
     barcode: body.barcode,
-    categoryId: undefined,
+    categoryId: body.categoryId,
     kind: body.kind,
     uomId: body.uomId,
     salePriceCents: body.salePrice,
@@ -153,9 +193,131 @@ export async function createProductRest(ctx: Ctx, body: z.infer<typeof productBo
     trackStock: false,
     active: body.active,
     description: body.description,
+    published: body.published,
+    photos: body.photos,
+    badges: body.badges,
   });
   if (!input.success) return err('VALIDATION', 'invalid product');
   return createProduct(ctx, input.data);
+}
+
+/** PUT/PATCH /products/:id. All fields optional. salePriceCents is centimes as a decimal string (GET returns the same). */
+export const productPatchBody = z
+  .object({
+    name: z.string().trim().min(1).max(200).optional(),
+    nameAr: z.string().trim().max(200).nullable().optional(),
+    description: z.string().max(2000).nullable().optional(),
+    salePriceCents: z.string().regex(/^\d{1,15}$/).optional(),
+    categoryId: z.uuid().nullable().optional(),
+    published: z.boolean().optional(),
+    photos: photoUrls.optional(),
+    badges: badgeList.optional(),
+    active: z.boolean().optional(),
+  })
+  .strict();
+
+export async function patchProductRest(ctx: Ctx, id: string, body: z.infer<typeof productPatchBody>): Promise<Result<{ id: string }>> {
+  const patch: ProductPatch = {
+    ...body,
+    salePriceCents: body.salePriceCents !== undefined ? BigInt(body.salePriceCents) : undefined,
+  };
+  return patchProduct(ctx, id, patch);
+}
+
+export interface CategoryJson {
+  id: string;
+  name: string;
+  code: string | null;
+  parentId: string | null;
+}
+
+export async function listCategoriesRest(ctx: Ctx): Promise<Result<CategoryJson[]>> {
+  return listCategories(ctx);
+}
+
+export async function createCategoryRest(ctx: Ctx, body: unknown): Promise<Result<{ id: string }>> {
+  const parsed = categoryInput.safeParse(body);
+  if (!parsed.success) return err('VALIDATION', 'invalid category');
+  return createCategory(ctx, parsed.data);
+}
+
+export const categoryPatchBody = z
+  .object({
+    name: z.string().trim().min(1).max(120).optional(),
+    code: z.string().trim().max(32).nullable().optional(),
+    parentId: z.uuid().nullable().optional(),
+  })
+  .strict();
+
+export async function patchCategoryRest(ctx: Ctx, id: string, body: z.infer<typeof categoryPatchBody>): Promise<Result<{ id: string }>> {
+  const patch: CategoryPatch = body;
+  return updateCategory(ctx, id, patch);
+}
+
+/** JSON for the finance settings. Money as decimal string. */
+export function financeJson(s: FinanceSettingsValues) {
+  return { ...s, minBasketCents: s.minBasketCents.toString() };
+}
+
+export async function getFinanceSettingsRest(ctx: Ctx): Promise<Result<ReturnType<typeof financeJson>>> {
+  const r = await getFinanceSettings(ctx);
+  return r.ok ? ok(financeJson(r.value)) : r;
+}
+
+export async function saveFinanceSettingsRest(ctx: Ctx, body: FinanceSettingsPatch): Promise<Result<ReturnType<typeof financeJson>>> {
+  const parsed = financeSettingsPatch.safeParse(body);
+  if (!parsed.success) return err('VALIDATION', 'invalid finance settings');
+  const r = await saveFinanceSettings(ctx, parsed.data);
+  return r.ok ? ok(financeJson(r.value)) : r;
+}
+
+/** GET /quote?cashCents=&months=. Read-only, so it needs only products:read; the settings load skips the permission check. */
+export const quoteQuery = z.object({
+  cashCents: z.string().regex(/^\d{1,15}$/),
+  months: z.coerce.number().int().min(1).max(120),
+});
+
+export function quoteJson(q: FinanceQuote) {
+  return {
+    cashCents: q.cashCents.toString(),
+    totalCents: q.totalCents.toString(),
+    monthlyCents: q.monthlyCents.toString(),
+    months: q.months,
+    marginPercent: q.marginPercent,
+  };
+}
+
+export async function quoteRest(ctx: Ctx, query: z.infer<typeof quoteQuery>): Promise<Result<ReturnType<typeof quoteJson>>> {
+  const r = await quoteForCompany(ctx, BigInt(query.cashCents), query.months);
+  return r.ok ? ok(quoteJson(r.value)) : r;
+}
+
+export interface LeadJson {
+  id: string;
+  reference: string | null;
+  status: string;
+  stage: string;
+  createdAt: string;
+}
+
+/** GET /leads/:id. A direct read so the API key sees the lead regardless of the salesperson's visibility. */
+export async function getLeadRest(ctx: Ctx, id: string): Promise<Result<LeadJson>> {
+  const perm = requirePerm(ctx, 'crm.lead.read');
+  if (!perm.ok) return perm;
+  const [row] = await ctx.tx
+    .select({
+      id: leads.id,
+      reference: leads.reference,
+      status: leads.status,
+      stage: stages.name,
+      createdAt: leads.createdAt,
+    })
+    .from(leads)
+    .innerJoin(stages, eq(stages.id, leads.stageId))
+    .where(and(eq(leads.id, id), eq(leads.companyId, ctx.companyId)))
+    .limit(1);
+  if (!row) return err('NOT_FOUND', 'lead not found');
+  return ok({ ...row, createdAt: row.createdAt.toISOString() });
 }
 
 export interface InvoiceJson {

@@ -24,12 +24,20 @@ describe('openapi document', () => {
     const doc = buildOpenApiDocument('https://tavio.example');
     const paths = doc.paths as Record<string, Record<string, { 'x-scope'?: string }>>;
     expect(Object.keys(paths).sort()).toEqual([
+      '/api/v1/categories',
+      '/api/v1/categories/{id}',
       '/api/v1/contacts',
+      '/api/v1/finance-settings',
       '/api/v1/invoices',
       '/api/v1/leads',
+      '/api/v1/leads/{id}',
       '/api/v1/openapi.json',
       '/api/v1/products',
+      '/api/v1/products/{id}',
+      '/api/v1/quote',
     ]);
+    expect(paths['/api/v1/finance-settings']?.put?.['x-scope']).toBe('settings:write');
+    expect(paths['/api/v1/leads/{id}']?.get?.['x-scope']).toBe('leads:read');
     expect(paths['/api/v1/products']?.post?.['x-scope']).toBe('products:write');
     expect(paths['/api/v1/leads']?.post?.['x-scope']).toBe('leads:write');
   });

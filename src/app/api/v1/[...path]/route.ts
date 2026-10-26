@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { getDb } from '@/core/db/client';
 import { withTenant } from '@/core/db/tenant';
 import { err, type AppError, type Result } from '@/core/result';
@@ -6,26 +7,74 @@ import { parseBearer, hasScope, type ApiScope } from '@/modules/platform/service
 import { buildOpenApiDocument } from '@/modules/platform/service/openapi';
 import {
   apiTenantArgs,
+  categoryPatchBody,
+  createCategoryRest,
   createLeadRest,
   createProductRest,
+  getFinanceSettingsRest,
+  getLeadRest,
   leadBody,
+  listCategoriesRest,
   listContactsRest,
   listInvoicesRest,
   listProductsRest,
   pageQuery,
+  patchCategoryRest,
+  patchProductRest,
   productBody,
+  productPatchBody,
+  quoteQuery,
+  quoteRest,
+  saveFinanceSettingsRest,
 } from '@/modules/platform/service/rest';
+import { financeSettingsPatch } from '@/modules/credit_sales/service/finance';
 
 export const dynamic = 'force-dynamic';
 
-type Route = { method: 'GET' | 'POST'; path: string; scope: ApiScope };
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH';
+/** Path pattern: literal segments, and `:id` for a uuid path parameter. */
+type Route = { method: Method; path: string; scope: ApiScope };
 const ROUTES: readonly Route[] = [
   { method: 'GET', path: 'contacts', scope: 'contacts:read' },
   { method: 'GET', path: 'products', scope: 'products:read' },
   { method: 'POST', path: 'products', scope: 'products:write' },
+  { method: 'PUT', path: 'products/:id', scope: 'products:write' },
+  { method: 'PATCH', path: 'products/:id', scope: 'products:write' },
+  { method: 'GET', path: 'categories', scope: 'products:read' },
+  { method: 'POST', path: 'categories', scope: 'products:write' },
+  { method: 'PATCH', path: 'categories/:id', scope: 'products:write' },
   { method: 'POST', path: 'leads', scope: 'leads:write' },
+  { method: 'GET', path: 'leads/:id', scope: 'leads:read' },
   { method: 'GET', path: 'invoices', scope: 'invoices:read' },
+  { method: 'GET', path: 'finance-settings', scope: 'settings:read' },
+  { method: 'PUT', path: 'finance-settings', scope: 'settings:write' },
+  { method: 'GET', path: 'quote', scope: 'products:read' },
 ];
+
+/** Matches a request path against the table. Returns the route and the uuid path parameter, if any. */
+function matchRoute(method: string, segments: string[]): { route: Route; id: string | null } | null {
+  for (const route of ROUTES) {
+    if (route.method !== method) continue;
+    const parts = route.path.split('/');
+    if (parts.length !== segments.length) continue;
+    let id: string | null = null;
+    const ok = parts.every((part, i) => {
+      if (part === ':id') {
+        id = segments[i] ?? null;
+        return true;
+      }
+      return part === segments[i];
+    });
+    if (ok) return { route, id };
+  }
+  return null;
+}
+
+/** Parses a JSON body with a schema. Returns VALIDATION with a fixed message on failure. */
+function parseBody<T>(schema: z.ZodType<T>, raw: unknown, message: string): Result<T> {
+  const parsed = schema.safeParse(raw);
+  return parsed.success ? { ok: true, value: parsed.data } : err('VALIDATION', message);
+}
 
 function json(status: number, body: unknown): Response {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -57,8 +106,9 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
     return json(200, buildOpenApiDocument(url.origin));
   }
 
-  const match = ROUTES.find((r) => r.path === route && r.method === request.method);
+  const match = matchRoute(request.method, segments);
   if (!match) return json(404, { error: { code: 'NOT_FOUND', message: 'Unknown endpoint' } });
+  const { route: spec, id } = match;
 
   const token = parseBearer(request.headers.get('authorization'));
   if (!token) return json(401, { error: { code: 'UNAUTHENTICATED', message: 'Missing or invalid API key' } });
@@ -66,37 +116,64 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
   const db = getDb();
   const key = await authenticateApiKey(db, token);
   if (!key) return json(401, { error: { code: 'UNAUTHENTICATED', message: 'Missing or invalid API key' } });
-  if (!hasScope(key.scopes, match.scope)) {
-    return json(403, { error: { code: 'FORBIDDEN', message: `Key lacks scope ${match.scope}` } });
+  if (!hasScope(key.scopes, spec.scope)) {
+    return json(403, { error: { code: 'FORBIDDEN', message: `Key lacks scope ${spec.scope}` } });
   }
+  if (id !== null && !z.uuid().safeParse(id).success) return fail({ code: 'NOT_FOUND', message: 'Unknown endpoint' });
 
   const args = await apiTenantArgs(db, key.companyId, key.scopes);
   if (!args.ok) return fail(args.error);
 
+  const paged = spec.method === 'GET' && ['contacts', 'products', 'invoices'].includes(spec.path);
   const page = pageQuery.safeParse(Object.fromEntries(url.searchParams));
-  if (request.method === 'GET' && !page.success) return fail({ code: 'VALIDATION', message: 'invalid paging' });
+  if (paged && !page.success) return fail({ code: 'VALIDATION', message: 'invalid paging' });
+  const pageArgs = page.success ? page.data : pageQuery.parse({});
 
-  let body: unknown = null;
-  if (request.method === 'POST') {
-    const raw = await request.json().catch(() => null);
-    const schema = route === 'leads' ? leadBody : productBody;
-    const parsed = schema.safeParse(raw);
-    if (!parsed.success) return fail({ code: 'VALIDATION', message: route === 'leads' ? 'invalid lead body' : 'invalid product body' });
-    body = parsed.data;
-  }
+  const raw = spec.method === 'GET' ? null : await request.json().catch(() => null);
+  const pathKey = spec.path;
 
   const result: Result<unknown> = await withTenant(args.value, async (ctx) => {
-    switch (route) {
-      case 'contacts':
-        return listContactsRest(ctx, page.data ?? pageQuery.parse({}));
-      case 'products':
-        return request.method === 'POST' && body
-          ? createProductRest(ctx, body as Parameters<typeof createProductRest>[1])
-          : listProductsRest(ctx, page.data ?? pageQuery.parse({}));
-      case 'invoices':
-        return listInvoicesRest(ctx, page.data ?? pageQuery.parse({}));
-      case 'leads':
-        return body ? createLeadRest(ctx, body as Parameters<typeof createLeadRest>[1]) : err('VALIDATION', 'invalid lead body');
+    switch (`${spec.method} ${pathKey}`) {
+      case 'GET contacts':
+        return listContactsRest(ctx, pageArgs);
+      case 'GET products':
+        return listProductsRest(ctx, pageArgs, { publishedOnly: url.searchParams.get('published') === '1' });
+      case 'POST products': {
+        const body = parseBody(productBody, raw, 'invalid product body');
+        return body.ok ? createProductRest(ctx, body.value) : body;
+      }
+      case 'PUT products/:id':
+      case 'PATCH products/:id': {
+        const body = parseBody(productPatchBody, raw, 'invalid product body');
+        return body.ok ? patchProductRest(ctx, id!, body.value) : body;
+      }
+      case 'GET categories':
+        return listCategoriesRest(ctx);
+      case 'POST categories':
+        return createCategoryRest(ctx, raw);
+      case 'PATCH categories/:id': {
+        const body = parseBody(categoryPatchBody, raw, 'invalid category body');
+        return body.ok ? patchCategoryRest(ctx, id!, body.value) : body;
+      }
+      case 'POST leads': {
+        const body = parseBody(leadBody, raw, 'invalid lead body');
+        return body.ok ? createLeadRest(ctx, body.value) : body;
+      }
+      case 'GET leads/:id':
+        return getLeadRest(ctx, id!);
+      case 'GET invoices':
+        return listInvoicesRest(ctx, pageArgs);
+      case 'GET finance-settings':
+        return getFinanceSettingsRest(ctx);
+      case 'PUT finance-settings': {
+        const body = parseBody(financeSettingsPatch, raw, 'invalid finance settings');
+        return body.ok ? saveFinanceSettingsRest(ctx, body.value) : body;
+      }
+      case 'GET quote': {
+        const query = quoteQuery.safeParse(Object.fromEntries(url.searchParams));
+        if (!query.success) return err('VALIDATION', 'cashCents must be integer centimes and months an integer');
+        return quoteRest(ctx, query.data);
+      }
       default:
         return err('NOT_FOUND', 'Unknown endpoint');
     }
@@ -106,8 +183,9 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
   });
 
   if (!result.ok) return fail(result.error);
-  if (request.method === 'POST') return json(201, { data: result.value });
-  return json(200, { data: result.value, limit: page.data?.limit ?? 50, offset: page.data?.offset ?? 0 });
+  if (spec.method === 'POST') return json(201, { data: result.value });
+  if (paged) return json(200, { data: result.value, limit: pageArgs.limit, offset: pageArgs.offset });
+  return json(200, { data: result.value });
 }
 
 type RouteContext = { params: Promise<{ path: string[] }> };
@@ -129,3 +207,12 @@ export function GET(request: Request, context: RouteContext): Promise<Response> 
 export function POST(request: Request, context: RouteContext): Promise<Response> {
   return run(request, context);
 }
+
+export function PUT(request: Request, context: RouteContext): Promise<Response> {
+  return run(request, context);
+}
+
+export function PATCH(request: Request, context: RouteContext): Promise<Response> {
+  return run(request, context);
+}
+

@@ -47,8 +47,30 @@ export const productInput = z.object({
   invoicePolicy: z.enum(['order', 'delivery']).optional(),
   active: checkbox,
   description: optionalText(2000),
+  // Storefront fields. Optional with no default, so a form save that omits them leaves stored values alone.
+  published: z.boolean().optional(),
+  photos: z.array(z.url().max(500)).max(20).optional(),
+  badges: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
 });
 export type ProductInput = z.infer<typeof productInput>;
+
+/** Converts centimes to the DZD text productInput parses ("1500.50"). Keeps every digit, no float. */
+export function centsToDzdText(c: Cents): string {
+  return `${c / BigInt(100)}.${(c % BigInt(100)).toString().padStart(2, '0')}`;
+}
+
+/** Partial update for the REST API. Omitted fields keep their stored value. Money is centimes. */
+export interface ProductPatch {
+  name?: string;
+  nameAr?: string | null;
+  description?: string | null;
+  salePriceCents?: Cents;
+  categoryId?: string | null;
+  published?: boolean;
+  photos?: string[];
+  badges?: string[];
+  active?: boolean;
+}
 
 export const productUpdateInput = productInput.extend({ id: z.uuid() });
 export type ProductUpdateInput = z.infer<typeof productUpdateInput>;
@@ -211,6 +233,9 @@ export async function createProduct(ctx: Ctx, input: ProductInput): Promise<Resu
       invoicePolicy: input.invoicePolicy ?? (input.kind === 'goods' ? 'delivery' : 'order'),
       active: input.active,
       description: input.description,
+      published: input.published ?? false,
+      photos: input.photos ?? [],
+      badges: input.badges ?? [],
     })
     .returning({ id: products.id });
   if (!row) return err('INTERNAL', 'insert failed');
@@ -256,12 +281,46 @@ export async function updateProduct(ctx: Ctx, input: ProductUpdateInput): Promis
       invoicePolicy: input.invoicePolicy ?? before.invoicePolicy,
       active: input.active,
       description: input.description,
+      ...(input.published !== undefined ? { published: input.published } : {}),
+      ...(input.photos !== undefined ? { photos: input.photos } : {}),
+      ...(input.badges !== undefined ? { badges: input.badges } : {}),
       updatedAt: new Date(),
     })
     .where(eq(products.id, input.id));
 
   await audit(ctx, { entity: 'products.product', recordId: input.id, action: 'update', before, after: input });
   return ok({ id: input.id });
+}
+
+/** Partial update used by PATCH /api/v1/products/:id. Builds the full form input from the stored row and reuses updateProduct. */
+export async function patchProduct(ctx: Ctx, id: string, patch: ProductPatch): Promise<Result<{ id: string }>> {
+  const perm = requirePerm(ctx, 'products.product.write');
+  if (!perm.ok) return perm;
+  const [before] = await ctx.tx
+    .select()
+    .from(products)
+    .where(and(eq(products.id, id), eq(products.companyId, ctx.companyId)))
+    .limit(1);
+  if (!before) return err('NOT_FOUND', 'product not found');
+  return updateProduct(ctx, {
+    id,
+    name: patch.name ?? before.name,
+    nameAr: patch.nameAr !== undefined ? patch.nameAr : before.nameAr,
+    sku: before.sku,
+    barcode: before.barcode,
+    categoryId: patch.categoryId !== undefined ? patch.categoryId : before.categoryId,
+    kind: before.kind as 'goods' | 'service',
+    uomId: before.uomId,
+    salePriceCents: centsToDzdText(patch.salePriceCents ?? before.salePriceCents),
+    costCents: centsToDzdText(before.costCents),
+    trackStock: before.trackStock,
+    invoicePolicy: before.invoicePolicy as 'order' | 'delivery',
+    active: patch.active ?? before.active,
+    description: patch.description !== undefined ? patch.description : before.description,
+    published: patch.published,
+    photos: patch.photos,
+    badges: patch.badges,
+  });
 }
 
 export async function archiveProduct(ctx: Ctx, id: string): Promise<Result<{ id: string }>> {

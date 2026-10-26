@@ -7,7 +7,16 @@ export type CustomEntity = (typeof CUSTOM_ENTITIES)[number];
 export const CUSTOM_FIELD_TYPES = ['text', 'number', 'date', 'boolean', 'select'] as const;
 export type CustomFieldType = (typeof CUSTOM_FIELD_TYPES)[number];
 
-export const API_SCOPES = ['contacts:read', 'products:read', 'products:write', 'invoices:read', 'leads:write'] as const;
+export const API_SCOPES = [
+  'contacts:read',
+  'products:read',
+  'products:write',
+  'invoices:read',
+  'leads:read',
+  'leads:write',
+  'settings:read',
+  'settings:write',
+] as const;
 export type ApiScope = (typeof API_SCOPES)[number];
 
 /** Events a webhook may subscribe to. Must match names in core/events/catalog.ts. */
