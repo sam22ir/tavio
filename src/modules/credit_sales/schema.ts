@@ -379,6 +379,35 @@ export const creditContractSettings = pgTable(
   ],
 );
 
+// Financing rules for the Facilité storefront, one row per company. Tenant table.
+// Allowed durations are minMonths..maxMonths in steps of stepMonths. Read by the quote endpoint.
+export const creditFinanceSettings = pgTable(
+  'finance_settings',
+  {
+    ...commonColumns(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    // Annual margin in percent, e.g. 8 or 8.5000. Financed total = cash x (1 + margin% x months / 12).
+    marginPercentPerYear: numeric('margin_percent_per_year', { precision: 7, scale: 4 }).notNull().default('8'),
+    minMonths: integer('min_months').notNull().default(12),
+    maxMonths: integer('max_months').notNull().default(60),
+    stepMonths: integer('step_months').notNull().default(12),
+    // Smallest cash basket that can be financed, centimes.
+    minBasketCents: bigint('min_basket_cents', { mode: 'bigint' }).notNull().default(sql`4000000`),
+    // Maximum monthly payment as a percent of the declared net salary.
+    maxSalaryRatioPercent: integer('max_salary_ratio_percent').notNull().default(30),
+  },
+  (t) => [
+    uniqueIndex('credit_sales_finance_settings_company_key').on(t.companyId),
+    check('credit_sales_finance_settings_margin_check', sql`${t.marginPercentPerYear} >= 0 and ${t.marginPercentPerYear} <= 100`),
+    check('credit_sales_finance_settings_months_check', sql`${t.minMonths} between 1 and 120 and ${t.maxMonths} between ${t.minMonths} and 120`),
+    check('credit_sales_finance_settings_step_check', sql`${t.stepMonths} > 0 and (${t.maxMonths} - ${t.minMonths}) % ${t.stepMonths} = 0`),
+    check('credit_sales_finance_settings_basket_check', sql`${t.minBasketCents} >= 0`),
+    check('credit_sales_finance_settings_ratio_check', sql`${t.maxSalaryRatioPercent} between 1 and 100`),
+  ],
+);
+
 // 4.8 client_scores. Append-only. Latest row is the current score.
 export const creditClientScores = pgTable(
   'client_scores',
@@ -483,6 +512,7 @@ export type NewCreditPaymentAllocation = typeof creditPaymentAllocations.$inferI
 export type CreditReceipt = typeof creditReceipts.$inferSelect;
 export type NewCreditReceipt = typeof creditReceipts.$inferInsert;
 export type CreditContractSettings = typeof creditContractSettings.$inferSelect;
+export type CreditFinanceSettings = typeof creditFinanceSettings.$inferSelect;
 export type NewCreditContractSettings = typeof creditContractSettings.$inferInsert;
 export type CreditGuarantor = typeof creditGuarantors.$inferSelect;
 export type NewCreditGuarantor = typeof creditGuarantors.$inferInsert;

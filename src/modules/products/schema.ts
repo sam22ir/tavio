@@ -80,11 +80,17 @@ export const products = pgTable(
     barcode: text('barcode'),
     description: text('description'),
     active: boolean('active').notNull().default(true),
+    // Storefront visibility: a product is shown on the Facilité storefront when active AND published.
+    published: boolean('published').notNull().default(false),
+    // Public image URLs and short badge labels ("Nouveau", "Promo"), read by the storefront through the REST API.
+    photos: text('photos').array().notNull().default(sql`'{}'::text[]`),
+    badges: text('badges').array().notNull().default(sql`'{}'::text[]`),
   },
   (t) => [
     index('products_company_id_category_id_idx').on(t.companyId, t.categoryId),
     index('products_company_id_name_idx').on(t.companyId, t.name),
     index('products_company_id_active_idx').on(t.companyId, t.active),
+    index('products_company_id_published_idx').on(t.companyId, t.published),
     uniqueIndex('products_company_id_sku_key')
       .on(t.companyId, t.sku)
       .where(sql`${t.sku} is not null`),
