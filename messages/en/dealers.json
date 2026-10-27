@@ -20,5 +20,11 @@
       "paid_from_collected": "Paid from collected sums",
       "revora_guarantees": "Guaranteed by Revora"
     }
+  },
+  "invite": {
+    "title": "Invite a dealer user",
+    "email": "Email",
+    "submit": "Create invitation",
+    "sent": "Invitation created. Share this link:"
   }
 }

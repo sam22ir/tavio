@@ -57,7 +57,7 @@ describe('tenancy service', () => {
     createdCompanyIds.push(companyId);
 
     const seededRoles = await db.select({ key: roles.key }).from(roles).where(eq(roles.companyId, companyId));
-    expect(seededRoles.map((r) => r.key).sort()).toEqual(['admin', 'manager', 'owner', 'staff']);
+    expect(seededRoles.map((r) => r.key).sort()).toEqual(['admin', 'dealer', 'manager', 'owner', 'staff']);
 
     const modules = await enabledModules(companyId, db);
     expect(modules.sort()).toEqual([...DEFAULT_MODULES].sort());

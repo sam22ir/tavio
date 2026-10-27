@@ -40,7 +40,8 @@
     "owner": "Propriétaire",
     "admin": "Administrateur",
     "manager": "Responsable",
-    "staff": "Employé"
+    "staff": "Employé",
+    "dealer": "Revendeur"
   },
   "accept": {
     "submit": "Accepter l’invitation",

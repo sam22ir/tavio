@@ -29,15 +29,16 @@ export default async function EditProductPage({
 
   const selectedCategory = categoryIdParam((await searchParams).category);
   const t = await getTranslations('products');
-  const { product, categories, uoms, canApprove } = await withPageCtx(async (ctx) => {
+  const { product, categories, uoms, canApprove, canAddCategory } = await withPageCtx(async (ctx) => {
     const p = await getProduct(ctx, id);
     const c = await listCategories(ctx);
     const u = await uomOptions(ctx);
     const approve = can(ctx.perms, 'products.product.approve');
-    if (!p.ok) return { product: null, categories: [], uoms: [], canApprove: false };
+    const addCategory = can(ctx.perms, 'products.category.write');
+    if (!p.ok) return { product: null, categories: [], uoms: [], canApprove: false, canAddCategory: false };
     if (!c.ok) throw new Error(c.error.code);
     if (!u.ok) throw new Error(u.error.code);
-    return { product: p.value, categories: c.value, uoms: u.value, canApprove: approve };
+    return { product: p.value, categories: c.value, uoms: u.value, canApprove: approve, canAddCategory: addCategory };
   }, { allowDealer: true });
   if (!product) notFound();
   const reviewStatus = String(product.reviewStatus ?? 'approved');
@@ -70,7 +71,7 @@ export default async function EditProductPage({
         ) : null}
         {product.dealerId ? <p className="text-xs text-muted-foreground">{t('review.hint')}</p> : null}
       </section>
-      <AddCategoryForm />
+      {canAddCategory ? <AddCategoryForm /> : null}
       <RecordForm
         key={selectedCategory ?? 'saved'}
         entity={productEntity}

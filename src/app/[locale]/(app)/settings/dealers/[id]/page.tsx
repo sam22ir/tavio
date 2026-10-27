@@ -8,6 +8,7 @@ import { updateDealerFormAction } from '@/modules/platform/dealer-actions';
 import { dealerEntity } from '@/modules/platform/dealer-entity';
 import { DEALER_WRITE, getDealer } from '@/modules/platform/service/dealers';
 import { RecordForm } from '@/ui/views/record-form';
+import { DealerInviteForm } from '@/modules/platform/ui/dealer-invite-form';
 
 export default async function EditDealerPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
@@ -34,6 +35,7 @@ export default async function EditDealerPage({ params }: { params: Promise<{ loc
         }}
         hidden={{ id }}
       />
+      <DealerInviteForm dealerId={id} />
     </div>
   );
 }

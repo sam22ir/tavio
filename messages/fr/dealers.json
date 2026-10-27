@@ -20,5 +20,11 @@
       "paid_from_collected": "Payé sur les sommes encaissées",
       "revora_guarantees": "Garanti par Revora"
     }
+  },
+  "invite": {
+    "title": "Inviter un utilisateur revendeur",
+    "email": "E-mail",
+    "submit": "Créer l’invitation",
+    "sent": "Invitation créée. Lien à transmettre :"
   }
 }

@@ -7,6 +7,7 @@ import { productEntity } from '@/modules/products/entities';
 import { listCategories } from '@/modules/products/service/categories';
 import { uomOptions } from '@/modules/products/service/uoms';
 import { createProductFormAction } from '@/modules/products/actions';
+import { can } from '@/core/perms';
 import { RecordForm } from '@/ui/views/record-form';
 import { categoryIdParam } from '../_lib';
 import { AddCategoryForm } from '../_components/add-category-form';
@@ -24,18 +25,18 @@ export default async function NewProductPage({
 
   const selectedCategory = categoryIdParam((await searchParams).category);
   const t = await getTranslations('products');
-  const { categories, uoms } = await withPageCtx(async (ctx) => {
+  const { categories, uoms, canAddCategory } = await withPageCtx(async (ctx) => {
     const c = await listCategories(ctx);
     const u = await uomOptions(ctx);
     if (!c.ok) throw new Error(c.error.code);
     if (!u.ok) throw new Error(u.error.code);
-    return { categories: c.value, uoms: u.value };
+    return { categories: c.value, uoms: u.value, canAddCategory: can(ctx.perms, 'products.category.write') };
   }, { allowDealer: true });
 
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold tracking-tight">{t('product.new')}</h1>
-      <AddCategoryForm />
+      {canAddCategory ? <AddCategoryForm /> : null}
       <RecordForm
         key={selectedCategory ?? 'none'}
         entity={productEntity}

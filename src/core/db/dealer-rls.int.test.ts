@@ -62,6 +62,10 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('dealer scope (database)', () => {
   const companyA = randomUUID();
   const dealerA1 = randomUUID();
   const dealerA2 = randomUUID();
+  const dealerInactive = randomUUID();
+  const userNoDealer = randomUUID();
+  const userStaffBound = randomUUID();
+  const userInactiveDealer = randomUUID();
   const userStaff = randomUUID();
   const userDealer1 = randomUUID();
   const userDealer2 = randomUUID();
@@ -83,13 +87,18 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('dealer scope (database)', () => {
     await asOwner(companyA, async (tx) => {
       await tx.execute(sql`insert into dealers (id, company_id, name, code) values
         (${dealerA1}, ${companyA}, 'Dealer 1', 'D1'), (${dealerA2}, ${companyA}, 'Dealer 2', 'D2')`);
+      await tx.execute(sql`insert into dealers (id, company_id, name, code, active) values
+        (${dealerInactive}, ${companyA}, 'Dealer 3', 'D3', false)`);
       await tx.execute(sql`insert into roles (id, company_id, key, name, is_system) values
         (${roleOwnerId}, ${companyA}, 'owner', 'Owner', true), (${roleDealerId}, ${companyA}, 'dealer', 'Dealer', true)`);
       await tx.execute(sql`insert into memberships (company_id, user_id, role_id, status, dealer_id) values
         (${companyA}, ${userStaff}, ${roleOwnerId}, 'active', null)`);
       await tx.execute(sql`insert into memberships (company_id, user_id, role_id, status, dealer_id) values
         (${companyA}, ${userDealer1}, ${roleDealerId}, 'active', ${dealerA1}),
-        (${companyA}, ${userDealer2}, ${roleDealerId}, 'active', ${dealerA2})`);
+        (${companyA}, ${userDealer2}, ${roleDealerId}, 'active', ${dealerA2}),
+        (${companyA}, ${userNoDealer}, ${roleDealerId}, 'active', null),
+        (${companyA}, ${userStaffBound}, ${roleOwnerId}, 'active', ${dealerA2}),
+        (${companyA}, ${userInactiveDealer}, ${roleDealerId}, 'active', ${dealerInactive})`);
       await tx.execute(sql`insert into pipelines (id, company_id, name) values (${pipelineId}, ${companyA}, 'Test')`);
       await tx.execute(sql`insert into stages (id, company_id, pipeline_id, name, position, probability) values
         (${stageId}, ${companyA}, ${pipelineId}, 'New', 1, 10)`);
@@ -264,12 +273,20 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('dealer scope (database)', () => {
     expect(res.ok).toBe(false);
   });
 
-  it('a dealer membership always resolves to its dealer, and a dealer role without one is refused', async () => {
+  it('a dealer membership resolves to its dealer, and staff resolve to no dealer', async () => {
     const dealer = await loadTenantArgs(userDealer1, companyA, 'en');
     if (!dealer.ok) throw new Error(dealer.error.code);
     expect(dealer.value.dealerId).toBe(dealerA1);
     const staff = await loadTenantArgs(userStaff, companyA, 'en');
     if (!staff.ok) throw new Error(staff.error.code);
     expect(staff.value.dealerId).toBeNull();
+  });
+
+  it('loadTenantArgs refuses a dealer role without a dealer, a staff role bound to a dealer, and an inactive dealer', async () => {
+    for (const userId of [userNoDealer, userStaffBound, userInactiveDealer]) {
+      const res = await loadTenantArgs(userId, companyA, 'en');
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(res.error.code).toBe('FORBIDDEN');
+    }
   });
 });

@@ -1,5 +1,5 @@
 // Tenancy service. Runs as the owner connection (getDb(), no withTenant) and always filters by userId.
-import { and, desc, eq, gte, isNull } from 'drizzle-orm';
+import { and, desc, eq, gte, isNotNull, isNull, ne, or } from 'drizzle-orm';
 import { getDb } from '@/core/db/client';
 import {
   companies,
@@ -14,7 +14,7 @@ import type { TenantArgs } from '@/core/db/tenant';
 import type { Locale } from '@/core/ctx';
 import { err, ok, type Result } from '@/core/result';
 import { DEFAULT_MODULES, DEFAULT_ROLES } from './default-roles';
-import { membershipScopeError } from './dealer-scope';
+import { DEALER_ROLE_KEY, membershipScopeError } from './dealer-scope';
 import { activityTypes } from '@/modules/chatter/schema';
 import { ACTIVITY_TYPE_SEED } from '@/modules/chatter/entities';
 
@@ -61,7 +61,19 @@ export async function listMyCompanies(userId: string, db: Db = getDb()): Promise
     .from(memberships)
     .innerJoin(companies, eq(companies.id, memberships.companyId))
     .innerJoin(roles, eq(roles.id, memberships.roleId))
-    .where(and(eq(memberships.userId, userId), eq(memberships.status, 'active')));
+    .leftJoin(dealers, and(eq(dealers.id, memberships.dealerId), eq(dealers.companyId, memberships.companyId)))
+    .where(
+      and(
+        eq(memberships.userId, userId),
+        eq(memberships.status, 'active'),
+        // A membership loadTenantArgs would refuse is not offered: a dealer role needs an active dealer, and only the
+        // dealer role may carry one. Otherwise a deactivated dealer would break every page of the user's other companies.
+        or(
+          and(isNull(memberships.dealerId), ne(roles.key, DEALER_ROLE_KEY)),
+          and(isNotNull(memberships.dealerId), eq(roles.key, DEALER_ROLE_KEY), eq(dealers.active, true)),
+        ),
+      ),
+    );
   return visibleCompanyRows(rows).map((r) => ({ id: r.id, name: r.name, roleKey: r.roleKey, isDemo: r.isDemo ?? false }));
 }
 

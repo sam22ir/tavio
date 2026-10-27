@@ -40,7 +40,8 @@
     "owner": "Owner",
     "admin": "Admin",
     "manager": "Manager",
-    "staff": "Staff"
+    "staff": "Staff",
+    "dealer": "Dealer"
   },
   "accept": {
     "submit": "Accept invitation",
