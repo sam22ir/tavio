@@ -335,7 +335,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('storefront API routes (integration)',
         totalCents: '25815600',
         monthlyCents: '717100',
         months: 36,
-        marginPercent: '8',
+        marginPercent: '8.0000',
         firstPaymentCents: '717100',
         installmentMultiplier: '0.0344774149',
       });
@@ -363,7 +363,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('storefront API routes (integration)',
         totalCents: '25792000',
         monthlyCents: '716444',
         months: 36,
-        marginPercent: '8',
+        marginPercent: '8.0000',
       });
     });
   });
