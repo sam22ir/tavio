@@ -12,6 +12,8 @@ export const manifest = defineModule({
     'platform.api_key.write',
     'platform.webhook.read',
     'platform.webhook.write',
+    // Creates and edits dealers. Owner and admin (they hold *).
+    'platform.dealer.write',
   ],
   app: { pillar: 'technology', icon: 'Plug', label: 'shell.apps.platform', order: 1 },
   menus: [{ label: 'platform.menu.title', href: '/settings/platform', perm: 'platform.api_key.read', order: 95 }],

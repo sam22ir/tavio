@@ -1,0 +1,24 @@
+{
+  "title": "Revendeurs",
+  "new": "Nouveau revendeur",
+  "edit": "Modifier le revendeur",
+  "empty": "Aucun revendeur pour le moment.",
+  "link": "Revendeurs",
+  "save": "Enregistrer",
+  "fields": {
+    "name": "Nom",
+    "code": "Code",
+    "commissionBps": "Commission (points de base, 100 = 1 %)",
+    "missedPaymentRule": "Règle en cas d’impayé",
+    "payoutSchedule": "Calendrier de versement",
+    "faciliteAllowed": "Autorisé sur Facilité",
+    "agreementRef": "Référence du contrat",
+    "active": "Actif"
+  },
+  "options": {
+    "missedPaymentRule": {
+      "paid_from_collected": "Payé sur les sommes encaissées",
+      "revora_guarantees": "Garanti par Revora"
+    }
+  }
+}

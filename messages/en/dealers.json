@@ -1,0 +1,24 @@
+{
+  "title": "Dealers",
+  "new": "New dealer",
+  "edit": "Edit dealer",
+  "empty": "No dealers yet.",
+  "link": "Dealers",
+  "save": "Save",
+  "fields": {
+    "name": "Name",
+    "code": "Code",
+    "commissionBps": "Commission (basis points, 100 = 1%)",
+    "missedPaymentRule": "Missed payment rule",
+    "payoutSchedule": "Payout schedule",
+    "faciliteAllowed": "Allowed on Facilité",
+    "agreementRef": "Agreement reference",
+    "active": "Active"
+  },
+  "options": {
+    "missedPaymentRule": {
+      "paid_from_collected": "Paid from collected sums",
+      "revora_guarantees": "Guaranteed by Revora"
+    }
+  }
+}

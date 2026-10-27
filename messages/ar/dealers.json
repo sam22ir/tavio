@@ -1,0 +1,24 @@
+{
+  "title": "الموزّعون",
+  "new": "موزّع جديد",
+  "edit": "تعديل الموزّع",
+  "empty": "لا يوجد موزّعون بعد.",
+  "link": "الموزّعون",
+  "save": "حفظ",
+  "fields": {
+    "name": "الاسم",
+    "code": "الرمز",
+    "commissionBps": "العمولة (نقاط أساس، 100 = 1%)",
+    "missedPaymentRule": "قاعدة التخلف عن الدفع",
+    "payoutSchedule": "جدول الدفع",
+    "faciliteAllowed": "مسموح على فاسيلتي",
+    "agreementRef": "مرجع الاتفاقية",
+    "active": "نشط"
+  },
+  "options": {
+    "missedPaymentRule": {
+      "paid_from_collected": "يُدفع من المبالغ المحصّلة",
+      "revora_guarantees": "مضمون من ريفورا"
+    }
+  }
+}

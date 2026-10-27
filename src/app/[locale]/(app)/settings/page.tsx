@@ -25,6 +25,7 @@ export default async function SettingsPage({
   const tc = await getTranslations('settings.company');
   const tt = await getTranslations('team');
   const tm = await getTranslations('messaging.settings');
+  const td = await getTranslations('dealers');
 
   const rows = await withTenant(shell.tenant, async (ctx) =>
     ctx.tx.select().from(companies).where(eq(companies.id, ctx.companyId)).limit(1),
@@ -39,6 +40,9 @@ export default async function SettingsPage({
       <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
       <Link href={`/${locale}/settings/team`} className="text-sm font-medium text-primary underline-offset-4 hover:underline">
         {tt('settings_link')}
+      </Link>
+      <Link href={`/${locale}/settings/dealers`} className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+        {td('link')}
       </Link>
       <Link href={`/${locale}/settings/fiscal-years`} className="text-sm font-medium text-primary underline-offset-4 hover:underline">
         {t('fiscalYearsLink')}

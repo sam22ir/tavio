@@ -23,6 +23,7 @@ import platform from './platform.json';
 import pos from './pos.json';
 import print from './print.json';
 import products from './products.json';
+import dealers from './dealers.json';
 import projects from './projects.json';
 import purchases from './purchases.json';
 import sales from './sales.json';
@@ -40,5 +41,5 @@ import views from './views.json';
 import website from './website.json';
 
 // Each namespace file is owned by one module or feature. Add keys there, never here.
-const messages = { portal, accounting, ai, ai_search, ai_tools, auth, automation, chatter, contacts, core, credit, crm, helpdesk, hr, inventory, invoicing, io, l10n, marketing, messaging, onboarding, platform, pos, print, products, projects, purchases, sales, settings, shell, site, site_company, site_features, site_pricing, site_services, subscriptions, team, relations, views, website };
+const messages = { portal, accounting, ai, ai_search, ai_tools, auth, automation, chatter, contacts, core, credit, crm, helpdesk, hr, inventory, invoicing, io, l10n, marketing, messaging, onboarding, platform, pos, print, products, dealers, projects, purchases, sales, settings, shell, site, site_company, site_features, site_pricing, site_services, subscriptions, team, relations, views, website };
 export default messages;
