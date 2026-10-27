@@ -27,7 +27,7 @@ export function buildOpenApiDocument(baseUrl: string): Record<string, unknown> {
         Contact: { type: 'object' },
         Product: { type: 'object' },
         Invoice: { type: 'object' },
-        Category: { type: 'object', properties: { id: { type: 'string' }, name: { type: 'string' }, code: { type: ['string', 'null'] }, parentId: { type: ['string', 'null'] } } },
+        Category: { type: 'object', properties: { id: { type: 'string' }, name: { type: 'string' }, nameAr: { type: ['string', 'null'] }, code: { type: ['string', 'null'] }, parentId: { type: ['string', 'null'] } } },
         ProductPatch: {
           type: 'object',
           properties: {

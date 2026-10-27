@@ -8,6 +8,12 @@ import { productCategories } from '../schema';
 
 export const categoryInput = z.object({
   name: z.string().trim().min(1).max(120),
+  nameAr: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .transform((v) => (v ? v : null)),
   code: z
     .string()
     .trim()
@@ -25,6 +31,7 @@ export type CategoryInput = z.infer<typeof categoryInput>;
 export interface CategoryRow {
   id: string;
   name: string;
+  nameAr: string | null;
   code: string | null;
   parentId: string | null;
 }
@@ -36,6 +43,7 @@ export async function listCategories(ctx: Ctx): Promise<Result<CategoryRow[]>> {
     .select({
       id: productCategories.id,
       name: productCategories.name,
+      nameAr: productCategories.nameAr,
       code: productCategories.code,
       parentId: productCategories.parentId,
     })
@@ -47,6 +55,7 @@ export async function listCategories(ctx: Ctx): Promise<Result<CategoryRow[]>> {
 
 export interface CategoryPatch {
   name?: string;
+  nameAr?: string | null;
   code?: string | null;
   parentId?: string | null;
 }
@@ -82,7 +91,12 @@ export async function updateCategory(ctx: Ctx, id: string, patch: CategoryPatch)
     if (!parent) return err('VALIDATION', 'unknown parent category', { issues: [{ path: ['parentId'], message: 'unknown' }] });
   }
 
-  const after = { name, code: patch.code !== undefined ? patch.code : before.code, parentId };
+  const after = {
+    name,
+    nameAr: patch.nameAr !== undefined ? patch.nameAr || null : before.nameAr,
+    code: patch.code !== undefined ? patch.code : before.code,
+    parentId,
+  };
   await ctx.tx.update(productCategories).set({ ...after, updatedAt: new Date() }).where(eq(productCategories.id, id));
   await audit(ctx, { entity: 'products.category', recordId: id, action: 'update', before, after });
   return ok({ id });
@@ -114,6 +128,7 @@ export async function createCategory(ctx: Ctx, input: CategoryInput): Promise<Re
       companyId: ctx.companyId,
       createdBy: ctx.userId,
       name: input.name,
+      nameAr: input.nameAr,
       code: input.code,
       parentId: input.parentId,
     })

@@ -227,6 +227,7 @@ export async function patchProductRest(ctx: Ctx, id: string, body: z.infer<typeo
 export interface CategoryJson {
   id: string;
   name: string;
+  nameAr: string | null;
   code: string | null;
   parentId: string | null;
 }
@@ -244,6 +245,7 @@ export async function createCategoryRest(ctx: Ctx, body: unknown): Promise<Resul
 export const categoryPatchBody = z
   .object({
     name: z.string().trim().min(1).max(120).optional(),
+    nameAr: z.string().trim().max(120).nullable().optional(),
     code: z.string().trim().max(32).nullable().optional(),
     parentId: z.uuid().nullable().optional(),
   })

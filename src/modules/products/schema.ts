@@ -33,6 +33,8 @@ export const productCategories = pgTable(
     // null for root categories
     parentId: uuid('parent_id').references((): AnyPgColumn => productCategories.id),
     name: text('name').notNull(),
+    // Arabic label, shown on the storefront when the locale is ar. Null falls back to name.
+    nameAr: text('name_ar'),
     // short code for labels
     code: text('code'),
   },

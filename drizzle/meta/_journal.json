@@ -155,6 +155,13 @@
       "when": 1793054208043,
       "tag": "0021_w18_storefront_source_of_truth",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1793123717525,
+      "tag": "0022_w18_category_name_ar",
+      "breakpoints": true
     }
   ]
 }
