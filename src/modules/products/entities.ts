@@ -57,6 +57,19 @@ export const productEntity: EntityDef = {
     { name: 'salePriceCents', type: 'money', label: 'products.fields.salePriceCents', required: true, list: true },
     { name: 'costCents', type: 'money', label: 'products.fields.costCents', required: true },
     { name: 'trackStock', type: 'boolean', label: 'products.fields.trackStock' },
+    // Read-only status: approval is a separate action (approveProduct / rejectProduct), never a form field.
+    {
+      name: 'reviewStatus',
+      type: 'select',
+      label: 'products.fields.reviewStatus',
+      list: true,
+      readonly: true,
+      options: [
+        { value: 'approved', label: 'products.options.reviewStatus.approved' },
+        { value: 'pending', label: 'products.options.reviewStatus.pending' },
+        { value: 'rejected', label: 'products.options.reviewStatus.rejected' },
+      ],
+    },
     {
       name: 'invoicePolicy',
       type: 'select',

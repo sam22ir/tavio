@@ -7,10 +7,13 @@ import { productEntity } from '@/modules/products/entities';
 import { getProduct } from '@/modules/products/service/products';
 import { listCategories } from '@/modules/products/service/categories';
 import { uomOptions } from '@/modules/products/service/uoms';
-import { updateProductFormAction } from '@/modules/products/actions';
+import { reviewProductFormAction, updateProductFormAction } from '@/modules/products/actions';
+import { can } from '@/core/perms';
 import { RecordForm } from '@/ui/views/record-form';
 import { RelatedLinks } from '@/ui/views/related-links';
 import { categoryIdParam, toFormValues } from '../_lib';
+import { buttonVariants } from '@/ui/primitives/button';
+import { cn } from '@/ui/lib/cn';
 import { AddCategoryForm } from '../_components/add-category-form';
 
 export default async function EditProductPage({
@@ -26,16 +29,18 @@ export default async function EditProductPage({
 
   const selectedCategory = categoryIdParam((await searchParams).category);
   const t = await getTranslations('products');
-  const { product, categories, uoms } = await withPageCtx(async (ctx) => {
+  const { product, categories, uoms, canApprove } = await withPageCtx(async (ctx) => {
     const p = await getProduct(ctx, id);
     const c = await listCategories(ctx);
     const u = await uomOptions(ctx);
-    if (!p.ok) return { product: null, categories: [], uoms: [] };
+    const approve = can(ctx.perms, 'products.product.approve');
+    if (!p.ok) return { product: null, categories: [], uoms: [], canApprove: false };
     if (!c.ok) throw new Error(c.error.code);
     if (!u.ok) throw new Error(u.error.code);
-    return { product: p.value, categories: c.value, uoms: u.value };
-  });
+    return { product: p.value, categories: c.value, uoms: u.value, canApprove: approve };
+  }, { allowDealer: true });
   if (!product) notFound();
+  const reviewStatus = String(product.reviewStatus ?? 'approved');
 
   const values = toFormValues(product);
   if (selectedCategory) values.categoryId = selectedCategory;
@@ -44,6 +49,27 @@ export default async function EditProductPage({
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold tracking-tight">{t('product.edit')}</h1>
       <RelatedLinks source="products.product" id={id} />
+      <section className="flex flex-col gap-2 rounded-md border p-4">
+        <p className="text-sm">
+          <span className="font-medium">{t('fields.reviewStatus')}: </span>
+          {t(`options.reviewStatus.${reviewStatus === 'pending' || reviewStatus === 'rejected' ? reviewStatus : 'approved'}`)}
+        </p>
+        {canApprove ? (
+          <div className="flex flex-wrap gap-2">
+            <form action={reviewProductFormAction}>
+              <input type="hidden" name="id" value={id} />
+              <input type="hidden" name="decision" value="approved" />
+              <button type="submit" className={cn(buttonVariants({ size: 'sm' }))}>{t('review.approve')}</button>
+            </form>
+            <form action={reviewProductFormAction}>
+              <input type="hidden" name="id" value={id} />
+              <input type="hidden" name="decision" value="rejected" />
+              <button type="submit" className={cn(buttonVariants({ size: 'sm', variant: 'outline' }))}>{t('review.reject')}</button>
+            </form>
+          </div>
+        ) : null}
+        {product.dealerId ? <p className="text-xs text-muted-foreground">{t('review.hint')}</p> : null}
+      </section>
       <AddCategoryForm />
       <RecordForm
         key={selectedCategory ?? 'saved'}

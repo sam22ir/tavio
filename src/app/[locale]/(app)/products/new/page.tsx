@@ -30,7 +30,7 @@ export default async function NewProductPage({
     if (!c.ok) throw new Error(c.error.code);
     if (!u.ok) throw new Error(u.error.code);
     return { categories: c.value, uoms: u.value };
-  });
+  }, { allowDealer: true });
 
   return (
     <div className="flex flex-col gap-4">

@@ -3,7 +3,7 @@
 import { getLocale } from 'next-intl/server';
 import { defineAction, toFormAction } from '@/core/actions/define-action';
 import type { FormState } from '@/core/entities/types';
-import { archiveProduct, createProduct, productInput, productUpdateInput, updateProduct } from './service/products';
+import { archiveProduct, createProduct, productInput, productUpdateInput, setProductReview, updateProduct } from './service/products';
 import { categoryInput, createCategory } from './service/categories';
 import { z } from 'zod';
 
@@ -23,6 +23,24 @@ export const archiveProductAction = defineAction(
   { perm: 'products.product.write', schema: z.object({ id: z.uuid() }), module: MODULE },
   (ctx, input) => archiveProduct(ctx, input.id),
 );
+
+// Staff review of a dealer product (owner and admin: products.product.approve).
+export const reviewProductAction = defineAction(
+  {
+    perm: 'products.product.approve',
+    schema: z.object({ id: z.uuid(), decision: z.enum(['approved', 'rejected']) }),
+    module: MODULE,
+  },
+  (ctx, input) => setProductReview(ctx, input.id, input.decision),
+);
+
+/** <form action> wrapper for the review buttons on the product page. Errors surface as no change. */
+export async function reviewProductFormAction(formData: FormData): Promise<void> {
+  await reviewProductAction({ id: String(formData.get('id') ?? ''), decision: String(formData.get('decision') ?? '') } as {
+    id: string;
+    decision: 'approved' | 'rejected';
+  });
+}
 
 export const createCategoryAction = defineAction(
   { perm: 'products.category.write', schema: categoryInput, module: MODULE },

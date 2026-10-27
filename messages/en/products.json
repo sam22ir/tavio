@@ -19,12 +19,18 @@
     "active": "Active",
     "description": "Description",
     "code": "Code",
-    "parentId": "Parent category"
+    "parentId": "Parent category",
+    "reviewStatus": "Review status"
   },
   "options": {
     "kind": {
       "goods": "Goods",
       "service": "Service"
+    },
+    "reviewStatus": {
+      "approved": "Approved",
+      "pending": "Pending review",
+      "rejected": "Rejected"
     }
   },
   "product": {
@@ -41,5 +47,10 @@
     "add": "Add category",
     "create": "Create",
     "cancel": "Cancel"
+  },
+  "review": {
+    "approve": "Approve product",
+    "reject": "Reject product",
+    "hint": "A dealer’s edits go back to pending and off the storefront until approved."
   }
 }

@@ -90,7 +90,7 @@ export async function listShopProducts(companyId: string, db: Db = getDb()): Pro
       salePriceCents: products.salePriceCents,
     })
     .from(products)
-    .where(and(eq(products.companyId, companyId), eq(products.active, true)))
+    .where(and(eq(products.companyId, companyId), eq(products.active, true), eq(products.reviewStatus, 'approved')))
     .orderBy(asc(products.name));
   return rows
     .filter((r) => r.salePriceCents > BigInt(0))
@@ -112,7 +112,14 @@ export async function getShopProduct(
       salePriceCents: products.salePriceCents,
     })
     .from(products)
-    .where(and(eq(products.companyId, companyId), eq(products.id, productId), eq(products.active, true)))
+    .where(
+      and(
+        eq(products.companyId, companyId),
+        eq(products.id, productId),
+        eq(products.active, true),
+        eq(products.reviewStatus, 'approved'),
+      ),
+    )
     .limit(1);
   if (!row || row.salePriceCents <= BigInt(0)) return null;
   return { ...row, salePriceCents: row.salePriceCents.toString() };
@@ -177,7 +184,14 @@ export async function placeWebOrder(raw: unknown, db: Db = getDb()): Promise<Res
     const priced = await tx
       .select({ id: products.id, name: products.name, salePriceCents: products.salePriceCents })
       .from(products)
-      .where(and(eq(products.companyId, companyId), eq(products.active, true), inArray(products.id, productIds)));
+      .where(
+        and(
+          eq(products.companyId, companyId),
+          eq(products.active, true),
+          eq(products.reviewStatus, 'approved'),
+          inArray(products.id, productIds),
+        ),
+      );
     const byId = new Map(priced.map((p) => [p.id, p]));
     if (byId.size !== productIds.length) return err('VALIDATION', 'unknown product', { field: 'lines' });
 

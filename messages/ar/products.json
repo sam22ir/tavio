@@ -19,12 +19,18 @@
     "active": "نشط",
     "description": "الوصف",
     "code": "الرمز",
-    "parentId": "الفئة الأم"
+    "parentId": "الفئة الأم",
+    "reviewStatus": "حالة المراجعة"
   },
   "options": {
     "kind": {
       "goods": "سلعة",
       "service": "خدمة"
+    },
+    "reviewStatus": {
+      "approved": "معتمد",
+      "pending": "بانتظار المراجعة",
+      "rejected": "مرفوض"
     }
   },
   "product": {
@@ -41,5 +47,10 @@
     "add": "إضافة فئة",
     "create": "إنشاء",
     "cancel": "إلغاء"
+  },
+  "review": {
+    "approve": "اعتماد المنتج",
+    "reject": "رفض المنتج",
+    "hint": "تعود تعديلات الموزّع إلى الانتظار وتُخفى من المتجر حتى الاعتماد."
   }
 }

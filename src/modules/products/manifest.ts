@@ -14,6 +14,8 @@ export const manifest = defineModule({
     'products.category.read',
     'products.category.write',
     'products.category.delete',
+    // Approves or rejects dealer products. Owner and admin only (they hold *).
+    'products.product.approve',
   ],
   app: { pillar: 'operations', icon: 'Package', label: 'shell.apps.products', order: 2 },
   menus: [{ label: 'products.menu.products', href: '/products', perm: 'products.product.read', order: 20 }],

@@ -84,6 +84,18 @@ export interface ProductSummary {
   active: boolean;
 }
 
+/**
+ * Review state a dealer write is forced to. The products RLS policy requires the same for a dealer scope on every
+ * write path; this sets it explicitly so the service does not depend on the policy to fail.
+ */
+const DEALER_WRITE_REVIEW = { published: false, reviewStatus: 'pending' } as const;
+
+/** True for a unique-index violation (23505), whether drizzle wraps the driver error or not. */
+function isUniqueViolation(e: unknown): boolean {
+  const code = (e as { code?: unknown })?.code ?? (e as { cause?: { code?: unknown } })?.cause?.code;
+  return code === '23505';
+}
+
 function escapeLike(s: string): string {
   return s.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
@@ -176,6 +188,9 @@ export async function listProducts(ctx: Ctx, q: ListQuery): Promise<Result<ListR
       trackStock: products.trackStock,
       invoicePolicy: products.invoicePolicy,
       active: products.active,
+      published: products.published,
+      reviewStatus: products.reviewStatus,
+      dealerId: products.dealerId,
       description: products.description,
     })
     .from(products)
@@ -215,11 +230,16 @@ export async function createProduct(ctx: Ctx, input: ProductInput): Promise<Resu
   const unique = await assertUniqueKeys(ctx, input);
   if (!unique.ok) return unique;
 
-  const [row] = await ctx.tx
+  // A dealer's product is owned by the dealer and waits for approval; staff products are approved on creation.
+  const dealerReview = ctx.dealerId === null ? null : DEALER_WRITE_REVIEW;
+  let row: { id: string } | undefined;
+  try {
+    [row] = await ctx.tx
     .insert(products)
     .values({
       companyId: ctx.companyId,
       createdBy: ctx.userId,
+      dealerId: ctx.dealerId,
       name: input.name,
       nameAr: input.nameAr,
       sku: input.sku,
@@ -233,11 +253,16 @@ export async function createProduct(ctx: Ctx, input: ProductInput): Promise<Resu
       invoicePolicy: input.invoicePolicy ?? (input.kind === 'goods' ? 'delivery' : 'order'),
       active: input.active,
       description: input.description,
-      published: input.published ?? false,
+      published: dealerReview ? false : (input.published ?? false),
+      reviewStatus: dealerReview ? 'pending' : 'approved',
       photos: input.photos ?? [],
       badges: input.badges ?? [],
     })
     .returning({ id: products.id });
+  } catch (e) {
+    if (isUniqueViolation(e)) return err('CONFLICT', 'sku or barcode already used', { field: 'sku' });
+    throw e;
+  }
   if (!row) return err('INTERNAL', 'insert failed');
 
   await audit(ctx, { entity: 'products.product', recordId: row.id, action: 'create', after: input });
@@ -265,28 +290,39 @@ export async function updateProduct(ctx: Ctx, input: ProductUpdateInput): Promis
   const unique = await assertUniqueKeys(ctx, input, input.id);
   if (!unique.ok) return unique;
 
-  await ctx.tx
-    .update(products)
-    .set({
-      name: input.name,
-      nameAr: input.nameAr,
-      sku: input.sku,
-      barcode: input.barcode,
-      categoryId: input.categoryId,
-      kind: input.kind,
-      uomId: input.uomId,
-      salePriceCents: sale.value,
-      costCents: cost.value,
-      trackStock: input.trackStock,
-      invoicePolicy: input.invoicePolicy ?? before.invoicePolicy,
-      active: input.active,
-      description: input.description,
-      ...(input.published !== undefined ? { published: input.published } : {}),
-      ...(input.photos !== undefined ? { photos: input.photos } : {}),
-      ...(input.badges !== undefined ? { badges: input.badges } : {}),
-      updatedAt: new Date(),
-    })
-    .where(eq(products.id, input.id));
+  // A dealer edit goes back to pending and unpublished, whatever the input says (published is not a dealer field).
+  const dealerReview = ctx.dealerId === null ? null : DEALER_WRITE_REVIEW;
+  try {
+    await ctx.tx
+      .update(products)
+      .set({
+        name: input.name,
+        nameAr: input.nameAr,
+        sku: input.sku,
+        barcode: input.barcode,
+        categoryId: input.categoryId,
+        kind: input.kind,
+        uomId: input.uomId,
+        salePriceCents: sale.value,
+        costCents: cost.value,
+        trackStock: input.trackStock,
+        invoicePolicy: input.invoicePolicy ?? before.invoicePolicy,
+        active: input.active,
+        description: input.description,
+        ...(dealerReview
+          ? dealerReview
+          : input.published !== undefined
+            ? { published: input.published }
+            : {}),
+        ...(input.photos !== undefined ? { photos: input.photos } : {}),
+        ...(input.badges !== undefined ? { badges: input.badges } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(products.id, input.id));
+  } catch (e) {
+    if (isUniqueViolation(e)) return err('CONFLICT', 'sku or barcode already used', { field: 'sku' });
+    throw e;
+  }
 
   await audit(ctx, { entity: 'products.product', recordId: input.id, action: 'update', before, after: input });
   return ok({ id: input.id });
@@ -337,7 +373,7 @@ export async function archiveProduct(ctx: Ctx, id: string): Promise<Result<{ id:
 
   await ctx.tx
     .update(products)
-    .set({ active: false, updatedAt: new Date() })
+    .set({ active: false, ...(ctx.dealerId === null ? {} : DEALER_WRITE_REVIEW), updatedAt: new Date() })
     .where(eq(products.id, id));
   await audit(ctx, {
     entity: 'products.product',
@@ -348,6 +384,42 @@ export async function archiveProduct(ctx: Ctx, id: string): Promise<Result<{ id:
   });
   return ok({ id });
 }
+
+/**
+ * Staff decision on a product: approve (it is published) or reject (unpublished). Owner and admin only, through
+ * products.product.approve. A dealer can never decide on its own products.
+ */
+export async function setProductReview(
+  ctx: Ctx,
+  id: string,
+  decision: 'approved' | 'rejected',
+): Promise<Result<{ id: string }>> {
+  const perm = requirePerm(ctx, 'products.product.approve');
+  if (!perm.ok) return perm;
+  if (ctx.dealerId !== null) return err('FORBIDDEN', 'dealers cannot review products');
+  const [before] = await ctx.tx
+    .select({ reviewStatus: products.reviewStatus, published: products.published })
+    .from(products)
+    .where(and(eq(products.id, id), eq(products.companyId, ctx.companyId)))
+    .for('update');
+  if (!before) return err('NOT_FOUND', 'product not found');
+  const published = decision === 'approved';
+  await ctx.tx
+    .update(products)
+    .set({ reviewStatus: decision, published, updatedAt: new Date() })
+    .where(eq(products.id, id));
+  await audit(ctx, {
+    entity: 'products.product',
+    recordId: id,
+    action: decision === 'approved' ? 'approve' : 'reject',
+    before,
+    after: { reviewStatus: decision, published },
+  });
+  return ok({ id });
+}
+
+export const approveProduct = (ctx: Ctx, id: string) => setProductReview(ctx, id, 'approved');
+export const rejectProduct = (ctx: Ctx, id: string) => setProductReview(ctx, id, 'rejected');
 
 export async function productOptions(
   ctx: Ctx,

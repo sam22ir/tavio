@@ -135,7 +135,8 @@ export async function listProductsRest(ctx: Ctx, page: PageQuery, opts: { publis
   const perm = requirePerm(ctx, 'products.product.read');
   if (!perm.ok) return perm;
   const conds = [eq(products.companyId, ctx.companyId)];
-  if (opts.publishedOnly) conds.push(eq(products.active, true), eq(products.published, true));
+  // Storefront visibility: active, published and approved. A pending or rejected dealer product never shows.
+  if (opts.publishedOnly) conds.push(eq(products.active, true), eq(products.published, true), eq(products.reviewStatus, 'approved'));
   const rows = await ctx.tx
     .select({
       id: products.id,

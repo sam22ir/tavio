@@ -25,7 +25,7 @@ export default async function ProductsPage({
 
   const query = parseListQuery(await searchParams, productEntity);
   const t = await getTranslations('products');
-  const result = await withPageCtx((ctx) => listProducts(ctx, query));
+  const result = await withPageCtx((ctx) => listProducts(ctx, query), { allowDealer: true });
   if (!result.ok) throw new Error(result.error.code);
 
   return (

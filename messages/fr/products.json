@@ -19,12 +19,18 @@
     "active": "Actif",
     "description": "Description",
     "code": "Code",
-    "parentId": "Catégorie parente"
+    "parentId": "Catégorie parente",
+    "reviewStatus": "Statut de validation"
   },
   "options": {
     "kind": {
       "goods": "Bien",
       "service": "Service"
+    },
+    "reviewStatus": {
+      "approved": "Validé",
+      "pending": "En attente de validation",
+      "rejected": "Refusé"
     }
   },
   "product": {
@@ -41,5 +47,10 @@
     "add": "Ajouter une catégorie",
     "create": "Créer",
     "cancel": "Annuler"
+  },
+  "review": {
+    "approve": "Valider le produit",
+    "reject": "Refuser le produit",
+    "hint": "Les modifications d’un revendeur repassent en attente et hors vitrine jusqu’à validation."
   }
 }
