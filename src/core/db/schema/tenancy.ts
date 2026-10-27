@@ -2,7 +2,9 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  foreignKey,
   index,
+  integer,
   pgTable,
   smallint,
   text,
@@ -72,6 +74,41 @@ export const companies = pgTable(
   ],
 );
 
+// Dealers (marketplace Phase 1). Tenant table: a dealer is a seller who lists products in this company's storefront.
+// Revora's own rows carry dealer_id null. RLS (see the dealer migration): staff see every dealer, a dealer user
+// sees only its own row.
+export const dealers = pgTable(
+  'dealers',
+  {
+    ...commonColumns(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    name: text('name').notNull(),
+    // short unique code per company
+    code: text('code').notNull(),
+    active: boolean('active').notNull().default(true),
+    // commission in basis points (1/100 of a percent), 0 to 10000
+    commissionBps: integer('commission_bps').notNull().default(0),
+    // paid_from_collected | revora_guarantees
+    missedPaymentRule: text('missed_payment_rule').notNull().default('paid_from_collected'),
+    payoutSchedule: text('payout_schedule').notNull().default('manual'),
+    // Whether the dealer's products may be sold through Facilité
+    faciliteAllowed: boolean('facilite_allowed').notNull().default(true),
+    agreementRef: text('agreement_ref'),
+  },
+  (t) => [
+    uniqueIndex('dealers_company_id_code_key').on(t.companyId, t.code),
+    // Target of the composite (company_id, dealer_id) foreign keys: a dealer can only belong to its own company.
+    uniqueIndex('dealers_company_id_id_key').on(t.companyId, t.id),
+    check('dealers_commission_bps_check', sql`${t.commissionBps} between 0 and 10000`),
+    check(
+      'dealers_missed_payment_rule_check',
+      sql`${t.missedPaymentRule} in ('paid_from_collected', 'revora_guarantees')`,
+    ),
+  ],
+);
+
 // Roles (DATA_MODEL.md 2.4). Tenant table.
 export const roles = pgTable(
   'roles',
@@ -113,8 +150,16 @@ export const memberships = pgTable(
     joinedAt: timestamp('joined_at', { withTimezone: true }),
     // Default record rule for staff (guess in DATA_MODEL.md)
     recordScope: text('record_scope').notNull().default('company'),
+    // Null for Revora's own staff. Set for a dealer user: the membership's role must be `dealer`.
+    dealerId: uuid('dealer_id'),
   },
   (t) => [
+    foreignKey({
+      name: 'memberships_company_id_dealer_id_dealers_fk',
+      columns: [t.companyId, t.dealerId],
+      foreignColumns: [dealers.companyId, dealers.id],
+    }),
+    index('memberships_company_id_dealer_id_idx').on(t.companyId, t.dealerId),
     index('memberships_company_id_status_idx').on(t.companyId, t.status),
     index('memberships_user_id_idx').on(t.userId),
     index('memberships_company_id_role_id_idx').on(t.companyId, t.roleId),
@@ -174,6 +219,8 @@ export type Company = typeof companies.$inferSelect;
 export type NewCompany = typeof companies.$inferInsert;
 export type Role = typeof roles.$inferSelect;
 export type NewRole = typeof roles.$inferInsert;
+export type Dealer = typeof dealers.$inferSelect;
+export type NewDealer = typeof dealers.$inferInsert;
 export type Membership = typeof memberships.$inferSelect;
 export type NewMembership = typeof memberships.$inferInsert;
 export type RolePermission = typeof rolePermissions.$inferSelect;

@@ -4,7 +4,9 @@ import {
   bigint,
   boolean,
   check,
+  foreignKey,
   index,
+  integer,
   numeric,
   pgTable,
   text,
@@ -12,7 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { companies } from '@/core/db/schema/tenancy';
+import { companies, dealers } from '@/core/db/schema/tenancy';
 
 // Common columns (DATA_MODEL.md 0.1). `created_by` references users.id (FK added by integrator).
 const commonColumns = () => ({
@@ -87,8 +89,25 @@ export const products = pgTable(
     // Public image URLs and short badge labels ("Nouveau", "Promo"), read by the storefront through the REST API.
     photos: text('photos').array().notNull().default(sql`'{}'::text[]`),
     badges: text('badges').array().notNull().default(sql`'{}'::text[]`),
+    // Dealer that owns the product. Null = Revora's own. Composite FK: the dealer belongs to the same company.
+    dealerId: uuid('dealer_id'),
+    // Marketplace approval. Dealer edits land pending and unpublished; staff approve them. Existing rows stay approved.
+    reviewStatus: text('review_status').notNull().default('approved'),
+    // Dealer commission override in basis points. Null = the dealer's default.
+    commissionBps: integer('commission_bps'),
   },
   (t) => [
+    foreignKey({
+      name: 'products_company_id_dealer_id_dealers_fk',
+      columns: [t.companyId, t.dealerId],
+      foreignColumns: [dealers.companyId, dealers.id],
+    }),
+    index('products_company_id_dealer_id_idx').on(t.companyId, t.dealerId),
+    check('products_review_status_check', sql`${t.reviewStatus} in ('approved', 'pending', 'rejected')`),
+    check(
+      'products_commission_bps_check',
+      sql`${t.commissionBps} is null or ${t.commissionBps} between 0 and 10000`,
+    ),
     index('products_company_id_category_id_idx').on(t.companyId, t.categoryId),
     index('products_company_id_name_idx').on(t.companyId, t.name),
     index('products_company_id_active_idx').on(t.companyId, t.active),

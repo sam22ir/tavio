@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   integer,
   pgTable,
@@ -13,7 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { companies } from '@/core/db/schema/tenancy';
+import { companies, dealers } from '@/core/db/schema/tenancy';
 
 // Common columns (DATA_MODEL.md 0.1). Tenant tables add company_id (0.2).
 const commonColumns = () => ({
@@ -214,8 +215,16 @@ export const leads = pgTable(
     nextActivityId: uuid('next_activity_id'),
     // sales team of the lead. Defaults to the team of the salesperson at save time
     teamId: uuid('team_id').references(() => salesTeams.id, { onDelete: 'set null' }),
+    // Dealer the lead is attributed to. Null = Revora's own. Nothing sets it yet (Phase 3).
+    dealerId: uuid('dealer_id'),
   },
   (t) => [
+    foreignKey({
+      name: 'leads_company_id_dealer_id_dealers_fk',
+      columns: [t.companyId, t.dealerId],
+      foreignColumns: [dealers.companyId, dealers.id],
+    }),
+    index('leads_company_id_dealer_id_idx').on(t.companyId, t.dealerId),
     index('leads_company_id_pipeline_id_stage_id_idx').on(t.companyId, t.pipelineId, t.stageId),
     index('leads_company_id_status_idx').on(t.companyId, t.status),
     index('leads_company_id_salesperson_id_status_idx').on(

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { bigint, boolean, check, index, numeric, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
-import { companies } from '@/core/db/schema/tenancy';
+import { bigint, boolean, check, foreignKey, index, numeric, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { companies, dealers } from '@/core/db/schema/tenancy';
 import { partners } from '@/modules/contacts/schema';
 import { products } from '@/modules/products/schema';
 import { taxes } from '@/modules/l10n_dz/schema';
@@ -41,8 +41,16 @@ export const saleOrders = pgTable(
     invoiced: boolean('invoiced').notNull().default(false),
     // CRM lead this quotation was made from (crm_leads.id, FK added by integrator). Null for direct quotes.
     leadId: uuid('lead_id'),
+    // Dealer that sold the order. Null = Revora's own. Composite FK: the dealer belongs to the same company.
+    dealerId: uuid('dealer_id'),
   },
   (t) => [
+    foreignKey({
+      name: 'sale_orders_company_id_dealer_id_dealers_fk',
+      columns: [t.companyId, t.dealerId],
+      foreignColumns: [dealers.companyId, dealers.id],
+    }),
+    index('sale_orders_company_id_dealer_id_idx').on(t.companyId, t.dealerId),
     index('sale_orders_company_id_lead_id_idx').on(t.companyId, t.leadId),
     index('sale_orders_company_id_state_idx').on(t.companyId, t.state),
     index('sale_orders_company_id_partner_id_idx').on(t.companyId, t.partnerId),

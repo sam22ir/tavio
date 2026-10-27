@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { companies } from './tenancy';
+import { foreignKey, index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { companies, dealers } from './tenancy';
 
 // Team invitations (W6-B). Tenant table. Only the SHA-256 of the token is stored.
 export const invitations = pgTable(
@@ -24,8 +24,15 @@ export const invitations = pgTable(
     acceptedBy: uuid('accepted_by'),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    // Set when roleKey is `dealer`: the dealer the invited user is bound to.
+    dealerId: uuid('dealer_id'),
   },
   (t) => [
+    foreignKey({
+      name: 'invitations_company_id_dealer_id_dealers_fk',
+      columns: [t.companyId, t.dealerId],
+      foreignColumns: [dealers.companyId, dealers.id],
+    }),
     index('invitations_company_id_idx').on(t.companyId),
     uniqueIndex('invitations_token_hash_key').on(t.tokenHash),
     uniqueIndex('invitations_company_id_email_open_key')
