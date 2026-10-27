@@ -56,7 +56,7 @@ export async function apiTenantArgs(
   db: Db,
   companyId: string,
   scopes: readonly ApiScope[],
-): Promise<Result<{ userId: string; companyId: string; perms: Set<string>; locale: 'fr' }>> {
+): Promise<Result<{ userId: string; companyId: string; dealerId: null; perms: Set<string>; locale: 'fr' }>> {
   const [owner] = await db
     .select({ userId: memberships.userId })
     .from(memberships)
@@ -64,7 +64,9 @@ export async function apiTenantArgs(
     .where(and(eq(memberships.companyId, companyId), eq(roles.key, 'owner')))
     .limit(1);
   if (!owner) return err('FORBIDDEN', 'company has no owner');
-  return ok({ userId: owner.userId, companyId, perms: permsForScopes(scopes), locale: 'fr' });
+  // API keys are company-wide (staff scope). A dealer is never bound to an API key.
+  return ok({ userId: owner.userId, companyId,
+  dealerId: null, perms: permsForScopes(scopes), locale: 'fr' });
 }
 
 

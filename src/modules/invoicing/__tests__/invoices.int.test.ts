@@ -28,7 +28,8 @@ async function fixture(): Promise<{ args: TenantArgs; partnerId: string }> {
     id: partnerId, companyId, kind: 'individual', isCustomer: true, displayName: 'Client Test',
     firstName: 'Client', lastName: 'Test', phone: '+213555000222',
   });
-  return { args: { userId, companyId, perms: new Set(['*']), locale: 'en' }, partnerId };
+  return { args: { userId, companyId,
+  dealerId: null, perms: new Set(['*']), locale: 'en' }, partnerId };
 }
 
 afterAll(async () => {

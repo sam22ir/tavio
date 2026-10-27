@@ -90,7 +90,8 @@ async function activeContract(opts: {
     })),
   );
 
-  const args: TenantArgs = { userId, companyId, perms: new Set<string>(), locale: 'en' };
+  const args: TenantArgs = { userId, companyId,
+  dealerId: null, perms: new Set<string>(), locale: 'en' };
   return { args, contractId, partnerId };
 }
 

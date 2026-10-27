@@ -22,7 +22,8 @@ export async function GET(request: Request): Promise<Response> {
   if (!payload) return html(PAGE('Lien invalide', 'Ce lien de désabonnement n\'est pas valide.'), 400);
 
   await getDb().transaction(async (tx) => {
-    await tx.execute(sql`select set_config('app.company_id', ${payload.c}, true)`);
+    // Public link: no dealer. 'all' is set explicitly so the dealer policies read a defined value.
+    await tx.execute(sql`select set_config('app.company_id', ${payload.c}, true), set_config('app.dealer_id', 'all', true)`);
     await tx.execute(sql`set local role tavio_app`);
     await tx
       .insert(messageOptOuts)

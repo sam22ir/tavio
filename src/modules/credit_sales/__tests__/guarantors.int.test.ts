@@ -31,7 +31,8 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('credit guarantors and activation rule
     'credit_sales.contract.write',
     'credit_sales.contract.activate',
   ]);
-  const argsFor = (companyId: string): TenantArgs => ({ userId, companyId, perms: PERMS, locale: 'en' });
+  const argsFor = (companyId: string): TenantArgs => ({ userId, companyId,
+  dealerId: null, perms: PERMS, locale: 'en' });
   const draftInput: DraftContractInput = {
     partnerId: partnerA,
     lines: [{ description: 'Sofa', quantity: '1', unitPriceCents: BigInt(100000) }],

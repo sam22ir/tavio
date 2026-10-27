@@ -39,7 +39,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('messaging queue to cron send (databas
     created.push(company.id);
 
     const id = await db.transaction(async (tx) => {
-      const ctx: Ctx = { userId: randomUUID(), companyId: company.id, perms: new Set(['*']), locale: 'fr', tx };
+      const ctx: Ctx = { userId: randomUUID(), companyId: company.id, dealerId: null, perms: new Set(['*']), locale: 'fr', tx };
       const res = await queueMessage(ctx, { channel: 'email', to: 'client@example.test', subject: 'S', html: '<p>x</p>', text: 'x' });
       if (!res.ok || !res.value.id) throw new Error('queue failed');
       return res.value.id;

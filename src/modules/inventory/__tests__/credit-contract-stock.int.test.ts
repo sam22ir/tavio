@@ -34,7 +34,8 @@ async function fixture(): Promise<{ args: TenantArgs; goodsId: string; serviceId
     { id: goodsId, companyId, name: 'Fridge', kind: 'goods', trackStock: true, uomId: unitRow.id, salePriceCents: BigInt(0), costCents: BigInt(0) },
     { id: serviceId, companyId, name: 'Installation', kind: 'service', trackStock: false, uomId: unitRow.id, salePriceCents: BigInt(0), costCents: BigInt(0) },
   ]);
-  return { args: { userId, companyId, perms: OWNER_PERMS, locale: 'en' }, goodsId, serviceId };
+  return { args: { userId, companyId,
+  dealerId: null, perms: OWNER_PERMS, locale: 'en' }, goodsId, serviceId };
 }
 
 /** Stock on hand of one product, in units, across internal locations. */

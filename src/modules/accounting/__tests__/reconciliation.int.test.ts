@@ -38,7 +38,8 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('bank reconciliation (integration)', (
     const userId = randomUUID();
     await db.insert(companies).values({ id: companyId, legalName: 'Rapp Test SARL', displayName: 'Rapp Test' });
     await db.insert(users).values({ id: userId, name: 'reconciliation test', email: `rapp-${userId}@test.invalid` });
-    return { userId, companyId, perms: new Set(['*']), locale: 'en' };
+    return { userId, companyId,
+  dealerId: null, perms: new Set(['*']), locale: 'en' };
   }
 
   it('imports a CSV, auto-matches a payment entry, posts a fee and closes the statement', async () => {

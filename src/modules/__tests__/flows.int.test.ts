@@ -33,7 +33,8 @@ loadDevEnv();
 const db = getDb();
 const userId = randomUUID();
 const companyId = randomUUID();
-const args: TenantArgs = { userId, companyId, perms: new Set(['*']), locale: 'en' };
+const args: TenantArgs = { userId, companyId,
+  dealerId: null, perms: new Set(['*']), locale: 'en' };
 let uomId = '';
 const productId = randomUUID();
 

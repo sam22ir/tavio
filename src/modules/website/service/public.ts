@@ -143,7 +143,8 @@ export interface PlacedWebOrder {
 
 // Anonymous context for nextNumber. It has no user, so createdBy stays null.
 function anonymousCtx(tx: Tx, companyId: string, locale: Locale): Ctx {
-  return { userId: '', companyId, perms: new Set<string>(), locale, tx };
+  return { userId: '', companyId,
+  dealerId: null, perms: new Set<string>(), locale, tx };
 }
 
 /**

@@ -14,7 +14,8 @@ import type { PortalSession } from './session';
 export async function portalSessionIsActive(session: PortalSession, now: Date = new Date(), db: Db = getDb()): Promise<boolean> {
   try {
     return await withTenant(
-      { userId: PORTAL_ACTOR_ID, companyId: session.companyId, perms: PORTAL_PERMS, locale: 'fr' },
+      { userId: PORTAL_ACTOR_ID, companyId: session.companyId,
+  dealerId: null, perms: PORTAL_PERMS, locale: 'fr' },
       async ({ tx }) => {
         const [row] = await tx
           .select({ purpose: portalAccessTokens.purpose, expiresAt: portalAccessTokens.expiresAt, revokedAt: portalAccessTokens.revokedAt })

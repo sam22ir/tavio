@@ -33,7 +33,8 @@ export async function consumePortalToken(
   const tokenHash = hashPortalToken(token);
 
   return withTenant(
-    { userId: PORTAL_ACTOR_ID, companyId: parsed.companyId, perms: PORTAL_PERMS, locale },
+    { userId: PORTAL_ACTOR_ID, companyId: parsed.companyId,
+  dealerId: null, perms: PORTAL_PERMS, locale },
     async ({ tx }): Promise<Result<ConsumedLink>> => {
       const [row] = await tx
         .select()

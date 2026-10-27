@@ -22,7 +22,8 @@ beforeAll(async () => {
 async function newCompany(): Promise<TenantArgs> {
   const companyId = randomUUID();
   await getDb().insert(companies).values({ id: companyId, legalName: 'Taxes Test SARL', displayName: 'Taxes Test' });
-  return { userId, companyId, perms: new Set(['l10n_dz.tax.write']), locale: 'fr' };
+  return { userId, companyId,
+  dealerId: null, perms: new Set(['l10n_dz.tax.write']), locale: 'fr' };
 }
 
 describe('l10n_dz taxes', () => {

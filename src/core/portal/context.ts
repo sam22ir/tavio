@@ -25,7 +25,8 @@ export async function portalCtx<T>(
   db: Db = getDb(),
 ): Promise<T> {
   return withTenant(
-    { userId: PORTAL_ACTOR_ID, companyId: session.companyId, perms: PORTAL_PERMS, locale },
+    { userId: PORTAL_ACTOR_ID, companyId: session.companyId,
+  dealerId: null, perms: PORTAL_PERMS, locale },
     (ctx) => fn({ ctx, companyId: session.companyId, partnerId: session.partnerId }),
     db,
   );

@@ -28,7 +28,8 @@ async function fixture(perms: ReadonlySet<string> = PERMS): Promise<TenantArgs> 
   companyIds.push(companyId);
   await db.insert(companies).values({ id: companyId, legalName: 'Test SARL', displayName: 'Test' });
   await db.insert(users).values({ id: userId, name: 'projects test', email: `proj-${userId}@test.invalid` });
-  return { userId, companyId, perms, locale: 'en' };
+  return { userId, companyId,
+  dealerId: null, perms, locale: 'en' };
 }
 
 afterAll(async () => {

@@ -18,7 +18,8 @@ const companyA = randomUUID();
 const companyB = randomUUID();
 
 function argsFor(companyId: string): TenantArgs {
-  return { userId, companyId, perms: new Set(['*']), locale: 'fr' };
+  return { userId, companyId,
+  dealerId: null, perms: new Set(['*']), locale: 'fr' };
 }
 
 const bytes = new TextEncoder().encode('hello pdf');

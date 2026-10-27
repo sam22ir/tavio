@@ -32,7 +32,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('customer portal isolation (database)'
     const [b] = await db.insert(companies).values({ legalName: 'Portal B', displayName: 'Portal B' }).returning({ id: companies.id });
     companyA = a!.id;
     companyB = b!.id;
-    await withTenant({ ...staff, companyId: companyA }, async (ctx) => {
+    await withTenant({ ...staff, companyId: companyA , dealerId: null}, async (ctx) => {
       const [p] = await ctx.tx.insert(partners).values({ companyId: companyA, kind: 'individual', firstName: 'Amel', lastName: 'One', displayName: 'A One', email: 'a1@example.dz', isCustomer: true }).returning({ id: partners.id });
       const [p2] = await ctx.tx.insert(partners).values({ companyId: companyA, kind: 'individual', firstName: 'Amel', lastName: 'Two', displayName: 'A Two', isCustomer: true }).returning({ id: partners.id });
       partnerA = p!.id;
@@ -42,7 +42,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('customer portal isolation (database)'
       invoiceOfA = i!.id;
       invoiceOfA2 = i2!.id;
     });
-    await withTenant({ ...staff, companyId: companyB }, async (ctx) => {
+    await withTenant({ ...staff, companyId: companyB , dealerId: null}, async (ctx) => {
       const [p] = await ctx.tx.insert(partners).values({ companyId: companyB, kind: 'individual', firstName: 'Bilal', lastName: 'One', displayName: 'B One', isCustomer: true }).returning({ id: partners.id });
       const [i] = await ctx.tx.insert(invoices).values({ companyId: companyB, type: 'out_invoice', number: 'FB-1', partnerId: p!.id, state: 'posted', date: '2026-10-01' }).returning({ id: invoices.id });
       invoiceOfB = i!.id;
@@ -62,14 +62,14 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('customer portal isolation (database)'
   });
 
   it('a session for company A sees nothing of company B, even with B invoice id and B partner id', async () => {
-    const someB = await withTenant({ ...staff, companyId: companyB }, async (ctx) => ctx.tx.select({ id: partners.id }).from(partners).limit(1));
+    const someB = await withTenant({ ...staff, companyId: companyB , dealerId: null}, async (ctx) => ctx.tx.select({ id: partners.id }).from(partners).limit(1));
     await portalCtx({ companyId: companyA, partnerId: someB[0]!.id }, 'fr', async (scope) => {
       expect(await partnerOwnsPostedInvoice(scope, invoiceOfB)).toBe(false);
     });
   });
 
   it('refuses an expired login link', async () => {
-    const issued = await withTenant({ ...staff, companyId: companyA }, (ctx) => issuePortalToken(ctx.tx, {
+    const issued = await withTenant({ ...staff, companyId: companyA , dealerId: null}, (ctx) => issuePortalToken(ctx.tx, {
       companyId: companyA, partnerId: partnerA, purpose: 'login', createdBy: null,
       now: new Date(Date.now() - 2 * 60 * 60 * 1000),
     }));
@@ -78,7 +78,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('customer portal isolation (database)'
   });
 
   it('accepts a login link once and refuses the second use', async () => {
-    const issued = await withTenant({ ...staff, companyId: companyA }, (ctx) => issuePortalToken(ctx.tx, {
+    const issued = await withTenant({ ...staff, companyId: companyA , dealerId: null}, (ctx) => issuePortalToken(ctx.tx, {
       companyId: companyA, partnerId: partnerA, purpose: 'login', createdBy: null,
     }));
     const first = await consumePortalToken(issued.token, 'fr');
@@ -88,7 +88,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('customer portal isolation (database)'
   });
 
   it('refuses a token whose company prefix does not match its stored row', async () => {
-    const issued = await withTenant({ ...staff, companyId: companyA }, (ctx) => issuePortalToken(ctx.tx, {
+    const issued = await withTenant({ ...staff, companyId: companyA , dealerId: null}, (ctx) => issuePortalToken(ctx.tx, {
       companyId: companyA, partnerId: partnerA, purpose: 'document', createdBy: null,
     }));
     const forged = `${companyB}.${issued.token.split('.')[1]}`;

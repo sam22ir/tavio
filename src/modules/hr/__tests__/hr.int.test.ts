@@ -20,7 +20,8 @@ const otherUserId = randomUUID();
 const companyId = randomUUID();
 const PERMS = new Set(['hr.employee.read', 'hr.employee.write', 'hr.leave.read', 'hr.leave.write', 'hr.leave.approve', 'hr.attendance.read', 'hr.attendance.write']);
 
-const argsFor = (uid: string): TenantArgs => ({ userId: uid, companyId, perms: PERMS, locale: 'en' });
+const argsFor = (uid: string): TenantArgs => ({ userId: uid, companyId,
+  dealerId: null, perms: PERMS, locale: 'en' });
 const run = <T>(uid: string, fn: (ctx: Ctx) => Promise<T>) => withTenant(argsFor(uid), fn);
 
 describe.skipIf(!process.env.TAVIO_W5_DB)('hr integration', () => {

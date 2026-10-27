@@ -24,7 +24,8 @@ const companyA = randomUUID();
 const companyB = randomUUID();
 let uomId = '';
 
-const argsFor = (companyId: string): TenantArgs => ({ userId, companyId, perms: PERMS, locale: 'en' });
+const argsFor = (companyId: string): TenantArgs => ({ userId, companyId,
+  dealerId: null, perms: PERMS, locale: 'en' });
 
 function input(overrides: Partial<ProductInput> = {}): ProductInput {
   return {

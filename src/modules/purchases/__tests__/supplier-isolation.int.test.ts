@@ -23,6 +23,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('purchase_product_suppliers (integrati
   const argsFor = (companyId: string): TenantArgs => ({
     userId,
     companyId,
+  dealerId: null,
     perms: new Set(['*']),
     locale: 'en',
   });

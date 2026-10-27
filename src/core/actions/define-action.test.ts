@@ -26,7 +26,7 @@ import { defineAction, toFormAction } from './define-action';
 
 const USER = { userId: '11111111-1111-4111-8111-111111111111', email: 'a@b.co' };
 const COMPANY = '22222222-2222-4222-8222-222222222222';
-const TENANT = { userId: USER.userId, companyId: COMPANY, perms: new Set(['contacts.partner.write']), locale: 'fr' as const };
+const TENANT = { userId: USER.userId, companyId: COMPANY, dealerId: null, perms: new Set(['contacts.partner.write']), locale: 'fr' as const };
 
 const schema = z.object({ name: z.string().min(2) });
 

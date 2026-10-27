@@ -27,7 +27,7 @@ const companyId = randomUUID();
 const otherCompanyId = randomUUID();
 const entity = 'contacts.partner';
 const recordId = randomUUID();
-const args = (cid: string): TenantArgs => ({ userId, companyId: cid, perms: new Set<string>(), locale: 'en' });
+const args = (cid: string): TenantArgs => ({ userId, companyId: cid, dealerId: null, perms: new Set<string>(), locale: 'en' });
 
 beforeAll(async () => {
   await db.insert(users).values({ id: userId, name: 'chatter test', email: `chatter-${userId}@test.invalid` });

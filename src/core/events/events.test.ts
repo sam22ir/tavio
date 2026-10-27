@@ -10,6 +10,7 @@ function fakeCtx() {
   const ctx = {
     userId: 'u1',
     companyId: 'c1',
+    dealerId: null,
     perms: new Set<string>(),
     locale: 'en',
     tx: { insert } as unknown as Tx,

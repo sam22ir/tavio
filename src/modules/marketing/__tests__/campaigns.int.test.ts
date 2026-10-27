@@ -26,7 +26,8 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('marketing campaigns (db)', () => {
   const companyA = randomUUID();
   const companyB = randomUUID();
   const PERMS = new Set(['marketing.campaign.read', 'marketing.campaign.write', 'contacts.partner.read']);
-  const argsFor = (companyId: string): TenantArgs => ({ userId, companyId, perms: PERMS, locale: 'fr' });
+  const argsFor = (companyId: string): TenantArgs => ({ userId, companyId,
+  dealerId: null, perms: PERMS, locale: 'fr' });
   const values: CampaignValues = {
     name: 'Test',
     channel: 'whatsapp',

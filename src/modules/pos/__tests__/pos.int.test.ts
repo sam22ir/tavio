@@ -16,7 +16,7 @@ const userId = randomUUID();
 const companyA = randomUUID();
 const PERMS = new Set(['pos.session.read', 'pos.session.write', 'pos.order.read', 'pos.order.post']);
 
-const argsFor = (): TenantArgs => ({ userId, companyId: companyA, perms: PERMS, locale: 'en' });
+const argsFor = (): TenantArgs => ({ userId, companyId: companyA, dealerId: null, perms: PERMS, locale: 'en' });
 
 describe.skipIf(!process.env.TAVIO_W5_DB)('pos service (integration)', () => {
   beforeAll(async () => {

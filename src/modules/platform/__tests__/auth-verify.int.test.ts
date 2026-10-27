@@ -62,7 +62,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('POST /auth/verify (integration)', () 
     await addUser(ownerB, companyB, ownerRoleB!.id);
     await addUser(limited, companyA, ownerRoleA!.id);
 
-    const admin = { userId: ownerA.id, companyId: companyA, perms: new Set(['platform.api_key.write', 'platform.api_key.read']), locale: 'fr' as const };
+    const admin = { userId: ownerA.id, companyId: companyA, dealerId: null, perms: new Set(['platform.api_key.write', 'platform.api_key.read']), locale: 'fr' as const };
     const [withScope, withoutScope] = await Promise.all([
       withTenant(admin, (ctx) => createApiKey(ctx, { name: 'verify', scopes: ['auth:verify'] })),
       withTenant(admin, (ctx) => createApiKey(ctx, { name: 'no-scope', scopes: ['products:read'] })),

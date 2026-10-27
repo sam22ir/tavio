@@ -12,7 +12,7 @@ loadDevEnv();
 const userId = randomUUID();
 const args = (): TenantArgs => ({
   userId,
-  companyId: randomUUID(),
+  companyId: randomUUID(), dealerId: null,
   perms: new Set<string>(),
   locale: 'en',
 });

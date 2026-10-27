@@ -15,7 +15,8 @@ const companies: string[] = [];
 function args(): TenantArgs {
   const companyId = randomUUID();
   companies.push(companyId);
-  return { userId: randomUUID(), companyId, perms: new Set<string>(), locale: 'en' };
+  return { userId: randomUUID(), companyId,
+  dealerId: null, perms: new Set<string>(), locale: 'en' };
 }
 
 afterAll(async () => {

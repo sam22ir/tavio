@@ -4,6 +4,7 @@ import { getDb } from '@/core/db/client';
 import {
   companies,
   companyModules,
+  dealers,
   memberships,
   rolePermissions,
   roles,
@@ -13,6 +14,7 @@ import type { TenantArgs } from '@/core/db/tenant';
 import type { Locale } from '@/core/ctx';
 import { err, ok, type Result } from '@/core/result';
 import { DEFAULT_MODULES, DEFAULT_ROLES } from './default-roles';
+import { membershipScopeError } from './dealer-scope';
 import { activityTypes } from '@/modules/chatter/schema';
 import { ACTIVITY_TYPE_SEED } from '@/modules/chatter/entities';
 
@@ -221,10 +223,12 @@ export async function loadTenantArgs(
   locale: Locale,
   db: Db = getDb(),
 ): Promise<Result<TenantArgs>> {
+  // The single place that reads a membership's role and dealer binding. Everything downstream trusts this result.
   const [membership] = await db
-    .select({ roleId: memberships.roleId })
+    .select({ roleId: memberships.roleId, roleKey: roles.key, dealerId: memberships.dealerId })
     .from(memberships)
     .innerJoin(companies, eq(companies.id, memberships.companyId))
+    .innerJoin(roles, eq(roles.id, memberships.roleId))
     .where(
       and(
         eq(memberships.userId, userId),
@@ -235,6 +239,18 @@ export async function loadTenantArgs(
     );
   if (!membership) return err('FORBIDDEN', 'no active membership in this company');
 
+  const scopeError = membershipScopeError(membership.roleKey, membership.dealerId);
+  if (scopeError) return err('FORBIDDEN', scopeError);
+
+  if (membership.dealerId !== null) {
+    // The dealer must exist in this company and still be active. Its composite FK already ties it to the company.
+    const [dealer] = await db
+      .select({ active: dealers.active })
+      .from(dealers)
+      .where(and(eq(dealers.id, membership.dealerId), eq(dealers.companyId, companyId)));
+    if (!dealer?.active) return err('FORBIDDEN', 'dealer is missing or inactive');
+  }
+
   const perms = await db
     .select({ permission: rolePermissions.permission })
     .from(rolePermissions)
@@ -243,6 +259,7 @@ export async function loadTenantArgs(
   return ok({
     userId,
     companyId,
+    dealerId: membership.dealerId,
     perms: new Set(perms.map((p) => p.permission)),
     locale,
   });

@@ -12,7 +12,7 @@ const userId = randomUUID();
 const companyId = randomUUID();
 const otherCompanyId = randomUUID();
 const PERMS = new Set(['crm.lead.read', 'crm.lead.write']);
-const args = (cid: string): TenantArgs => ({ userId, companyId: cid, perms: PERMS, locale: 'en' });
+const args = (cid: string): TenantArgs => ({ userId, companyId: cid, dealerId: null, perms: PERMS, locale: 'en' });
 
 beforeAll(async () => {
   const db = getDb();

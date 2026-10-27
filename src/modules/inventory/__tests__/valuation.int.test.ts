@@ -39,7 +39,8 @@ async function fixture(): Promise<{ args: TenantArgs; productId: string }> {
     costCents: BigInt(0),
     trackStock: true,
   });
-  return { args: { userId, companyId, perms: OWNER_PERMS, locale: 'en' }, productId };
+  return { args: { userId, companyId,
+  dealerId: null, perms: OWNER_PERMS, locale: 'en' }, productId };
 }
 
 describe.skipIf(!process.env.TAVIO_W5_DB)('stock valuation (database)', () => {

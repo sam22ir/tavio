@@ -30,6 +30,7 @@ const PERMS = new Set(['contacts.partner.read', 'contacts.partner.write']);
 const argsFor = (companyId: string, perms: ReadonlySet<string> = PERMS): TenantArgs => ({
   userId,
   companyId,
+  dealerId: null,
   perms,
   locale: 'en',
 });

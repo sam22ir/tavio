@@ -36,7 +36,8 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('POST /api/v1/leads (route, integratio
     await db.insert(companies).values({ id: companyId, legalName: 'Leads Route', displayName: 'Leads Route' });
     const [ownerRole] = await db.insert(roles).values({ companyId, key: 'owner', name: 'Owner', isSystem: true }).returning({ id: roles.id });
     await db.insert(memberships).values({ companyId, userId, roleId: ownerRole!.id, status: 'active' });
-    const admin = { userId, companyId, perms: new Set(['platform.api_key.write', 'platform.api_key.read']), locale: 'fr' as const };
+    const admin = { userId, companyId,
+  dealerId: null, perms: new Set(['platform.api_key.write', 'platform.api_key.read']), locale: 'fr' as const };
     const w = await withTenant(admin, (ctx) => createApiKey(ctx, { name: 'facilite', scopes: ['leads:write'] }));
     const r = await withTenant(admin, (ctx) => createApiKey(ctx, { name: 'reader', scopes: ['products:read'] }));
     if (!w.ok || !r.ok) throw new Error('key setup failed');

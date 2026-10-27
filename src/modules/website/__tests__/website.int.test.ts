@@ -31,6 +31,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('website (integration)', () => {
   const argsFor = (companyId: string, perms: ReadonlySet<string> = PERMS): TenantArgs => ({
     userId,
     companyId,
+  dealerId: null,
     perms,
     locale: 'en',
   });
@@ -149,7 +150,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('auto sale order setting (integration)
   const companyC = randomUUID();
   const perms = new Set(['website.settings.read', 'website.settings.write']);
   const ownerId = randomUUID();
-  const argsC = (): TenantArgs => ({ userId: ownerId, companyId: companyC, perms, locale: 'en' });
+  const argsC = (): TenantArgs => ({ userId: ownerId, companyId: companyC, dealerId: null, perms, locale: 'en' });
 
   beforeAll(async () => {
     await getDb().insert(users).values({ id: ownerId, name: 'Website owner', email: `owner-${ownerId}@test.invalid` });

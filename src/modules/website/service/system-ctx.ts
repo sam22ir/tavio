@@ -21,5 +21,6 @@ export async function ownerCtx(
     .where(and(eq(memberships.companyId, companyId), eq(memberships.status, 'active'), eq(roles.key, 'owner')))
     .limit(1);
   if (!row) return null;
-  return { userId: row.userId, companyId, perms: new Set(perms), locale, tx };
+  return { userId: row.userId, companyId,
+  dealerId: null, perms: new Set(perms), locale, tx };
 }

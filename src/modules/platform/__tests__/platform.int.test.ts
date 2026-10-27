@@ -23,6 +23,7 @@ const PERMS = new Set(['platform.custom_field.read', 'platform.custom_field.writ
 const argsFor = (companyId: string, perms: ReadonlySet<string> = PERMS): TenantArgs => ({
   userId,
   companyId,
+  dealerId: null,
   perms,
   locale: 'en',
 });

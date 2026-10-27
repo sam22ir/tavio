@@ -29,7 +29,8 @@ async function withRollback(fn: (tx: Tx) => Promise<void>): Promise<void> {
 async function ctxFor(tx: Tx, companyId: string): Promise<Ctx> {
   const userId = randomUUID();
   await tx.insert(users).values({ id: userId, name: 'Outbox Test', email: `outbox-${userId}@example.test` });
-  return { userId, companyId, perms: new Set<string>(), locale: 'en', tx };
+  return { userId, companyId,
+  dealerId: null, perms: new Set<string>(), locale: 'en', tx };
 }
 
 async function rowFor(tx: Tx, companyId: string) {

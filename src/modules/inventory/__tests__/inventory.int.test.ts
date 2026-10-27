@@ -40,7 +40,8 @@ async function fixture(): Promise<{ args: TenantArgs; productId: string; uomId: 
     salePriceCents: BigInt(0),
     costCents: BigInt(0),
   });
-  return { args: { userId, companyId, perms: OWNER_PERMS, locale: 'en' }, productId, uomId };
+  return { args: { userId, companyId,
+  dealerId: null, perms: OWNER_PERMS, locale: 'en' }, productId, uomId };
 }
 
 afterAll(async () => {

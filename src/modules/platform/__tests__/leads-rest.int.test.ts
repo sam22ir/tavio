@@ -35,7 +35,8 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('POST /api/v1/leads service (integrati
 
   it('creates a lead with its financing note using only the leads:write permission', async () => {
     const perms = permsForScopes(['leads:write']);
-    const created = await withTenant({ userId, companyId, perms, locale: 'fr' }, (ctx) => createLeadRest(ctx, body));
+    const created = await withTenant({ userId, companyId,
+  dealerId: null, perms, locale: 'fr' }, (ctx) => createLeadRest(ctx, body));
     expect(created.ok).toBe(true);
     if (!created.ok) return;
     const [lead] = await db.select().from(leads).where(eq(leads.id, created.value.id));
@@ -46,7 +47,8 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('POST /api/v1/leads service (integrati
   });
 
   it('is refused without the permission', async () => {
-    const result = await withTenant({ userId, companyId, perms: new Set(), locale: 'fr' }, (ctx) => createLeadRest(ctx, body));
+    const result = await withTenant({ userId, companyId,
+  dealerId: null, perms: new Set(), locale: 'fr' }, (ctx) => createLeadRest(ctx, body));
     expect(result.ok).toBe(false);
   });
 });

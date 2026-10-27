@@ -18,7 +18,8 @@ const ruleB = randomUUID();
 const runB = randomUUID();
 const recordId = randomUUID();
 const PERMS = new Set<string>();
-const argsFor = (companyId: string): TenantArgs => ({ userId, companyId, perms: PERMS, locale: 'en' });
+const argsFor = (companyId: string): TenantArgs => ({ userId, companyId,
+  dealerId: null, perms: PERMS, locale: 'en' });
 
 beforeAll(async () => {
   await db.insert(users).values({ id: userId, name: 'automation test', email: `automation-${userId}@test.invalid` });

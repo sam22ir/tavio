@@ -52,7 +52,8 @@ export async function requestPortalLogin(input: PortalLoginRequest): Promise<voi
   const id = normalizeIdentifier(input.identifier);
   try {
     await withTenant(
-      { userId: PORTAL_ACTOR_ID, companyId: input.companyId, perms: PORTAL_PERMS, locale: input.locale },
+      { userId: PORTAL_ACTOR_ID, companyId: input.companyId,
+  dealerId: null, perms: PORTAL_PERMS, locale: input.locale },
       async ({ tx }) => {
         const since = new Date(now.getTime() - LOGIN_WINDOW_MS);
         const idKey = id ? loginKeyHash('id', `${id.kind}:${id.value}`) : loginKeyHash('id', `raw:${input.identifier.trim().toLowerCase()}`);

@@ -12,7 +12,7 @@ loadDevEnv();
 
 const args = (): TenantArgs => ({
   userId: randomUUID(),
-  companyId: randomUUID(),
+  companyId: randomUUID(), dealerId: null,
   perms: new Set<string>(),
   locale: 'en',
 });
@@ -41,6 +41,17 @@ describe('withTenant', () => {
       return rows.rows[0]?.v;
     }, getDb());
     expect(seen).toBe(a.companyId);
+  });
+
+  it("sets app.dealer_id to 'all' for staff and to the lowercase dealer uuid for a dealer", async () => {
+    const readDealer = (t: Parameters<typeof withTenant>[0]) =>
+      withTenant(t, async (ctx) => {
+        const rows = await ctx.tx.execute(sql`select current_setting('app.dealer_id', true) as v`);
+        return rows.rows[0]?.v;
+      }, getDb());
+    expect(await readDealer({ ...args(), dealerId: null })).toBe('all');
+    const dealer = '3F2504E0-4F89-41D3-9A0C-0305E82C3301';
+    expect(await readDealer({ ...args(), dealerId: dealer })).toBe(dealer.toLowerCase());
   });
 
   it('does not leak the tenant setting after the transaction', async () => {

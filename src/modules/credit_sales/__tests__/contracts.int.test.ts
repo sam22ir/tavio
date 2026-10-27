@@ -37,7 +37,8 @@ const PERMS = new Set([
   'credit_sales.contract.activate',
   'credit_sales.contract.cancel',
 ]);
-const argsFor = (companyId: string): TenantArgs => ({ userId, companyId, perms: PERMS, locale: 'en' });
+const argsFor = (companyId: string): TenantArgs => ({ userId, companyId,
+  dealerId: null, perms: PERMS, locale: 'en' });
 const partnerA = randomUUID();
 const partnerB = randomUUID();
 const PARTNER_NAME = `Client ${randomUUID().slice(0, 8)}`;

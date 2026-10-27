@@ -13,7 +13,8 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('sales orders (integration)', () => {
     const { createSaleOrder } = await import('@/modules/sales/service/orders');
     const companyId = randomUUID();
     const result = await withTenant(
-      { userId: randomUUID(), companyId, perms, locale: 'en' },
+      { userId: randomUUID(), companyId,
+  dealerId: null, perms, locale: 'en' },
       (ctx) =>
         createSaleOrder(ctx, {
           partnerId: randomUUID(),
@@ -29,7 +30,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('sales orders (integration)', () => {
     const { withTenant } = await import('@/core/db/tenant');
     const { createSaleOrder } = await import('@/modules/sales/service/orders');
     const result = await withTenant(
-      { userId: randomUUID(), companyId: randomUUID(), perms: new Set(['sales.order.read']), locale: 'en' },
+      { userId: randomUUID(), companyId: randomUUID(), dealerId: null, perms: new Set(['sales.order.read']), locale: 'en' },
       (ctx) =>
         createSaleOrder(ctx, {
           partnerId: randomUUID(),

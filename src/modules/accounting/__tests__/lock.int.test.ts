@@ -20,7 +20,8 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('accounting period lock (integration)'
     const userId = randomUUID();
     await db.insert(companies).values({ id: companyId, legalName: 'Lock Test SARL', displayName: 'Lock Test' });
     await db.insert(users).values({ id: userId, name: 'lock test', email: `lock-${userId}@test.invalid` });
-    return { userId, companyId, perms: new Set<string>(), locale: 'en' };
+    return { userId, companyId,
+  dealerId: null, perms: new Set<string>(), locale: 'en' };
   }
 
   const lines = [

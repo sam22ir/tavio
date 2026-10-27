@@ -12,7 +12,7 @@ loadDevEnv();
 async function asOwner<T>(companyId: string, fn: (db: Db) => Promise<T>): Promise<T> {
   const db = getDb();
   return db.transaction(async (tx) => {
-    await tx.execute(sql`select set_config('app.company_id', ${companyId}, true)`);
+    await tx.execute(sql`select set_config('app.company_id', ${companyId}, true), set_config('app.dealer_id', 'all', true)`);
     return fn(tx as unknown as Db);
   });
 }
@@ -20,6 +20,7 @@ async function asOwner<T>(companyId: string, fn: (db: Db) => Promise<T>): Promis
 const argsFor = (companyId: string): TenantArgs => ({
   userId: randomUUID(),
   companyId,
+  dealerId: null,
   perms: new Set<string>(),
   locale: 'en',
 });

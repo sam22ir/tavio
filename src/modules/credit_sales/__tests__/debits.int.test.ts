@@ -59,7 +59,8 @@ async function activeContract(amounts: bigint[], opts: { state?: string } = {}):
   await db.insert(creditInstallments).values(
     amounts.map((amountCents, i) => ({ companyId, contractId, seq: i + 1, dueDate: addMonths(start, i), amountCents })),
   );
-  const args: TenantArgs = { userId, companyId, perms: new Set<string>(), locale: 'en' };
+  const args: TenantArgs = { userId, companyId,
+  dealerId: null, perms: new Set<string>(), locale: 'en' };
   return { args, contractId };
 }
 

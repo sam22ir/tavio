@@ -10,7 +10,8 @@ loadDevEnv();
 
 const userId = randomUUID();
 const companyId = randomUUID();
-const args = (): TenantArgs => ({ userId, companyId, perms: new Set<string>(), locale: 'en' });
+const args = (): TenantArgs => ({ userId, companyId,
+  dealerId: null, perms: new Set<string>(), locale: 'en' });
 
 beforeAll(async () => {
   await getDb()
@@ -34,7 +35,7 @@ describe('client scoring (integration)', () => {
   });
 
   it('a second company cannot see scores of the first', async () => {
-    const other: TenantArgs = { userId, companyId: randomUUID(), perms: new Set(), locale: 'en' };
+    const other: TenantArgs = { userId, companyId: randomUUID(), dealerId: null, perms: new Set(), locale: 'en' };
     const partnerId = randomUUID();
     const latest = await withTenant(other, (ctx) => latestScore(ctx, partnerId));
     expect(latest).toBeNull();

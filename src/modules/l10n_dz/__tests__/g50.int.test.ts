@@ -33,7 +33,8 @@ beforeAll(async () => {
 async function newCompany(): Promise<TenantArgs> {
   const companyId = randomUUID();
   await getDb().insert(companies).values({ id: companyId, legalName: 'G50 Test SARL', displayName: 'G50 Test' });
-  return { userId, companyId, perms: PERMS, locale: 'fr' };
+  return { userId, companyId,
+  dealerId: null, perms: PERMS, locale: 'fr' };
 }
 
 describe.skipIf(!process.env.TAVIO_W5_DB)('G50 from posted entries and the validated-month lock (database)', () => {

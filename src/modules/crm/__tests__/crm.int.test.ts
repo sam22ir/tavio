@@ -43,7 +43,7 @@ const userId = randomUUID();
 const companyId = randomUUID();
 const otherCompanyId = randomUUID();
 const PERMS = new Set(['crm.lead.read', 'crm.lead.write']);
-const args = (cid = companyId): TenantArgs => ({ userId, companyId: cid, perms: PERMS, locale: 'en' });
+const args = (cid = companyId): TenantArgs => ({ userId, companyId: cid, dealerId: null, perms: PERMS, locale: 'en' });
 const query = (over: Partial<ListQuery> = {}): ListQuery => ({ page: 1, pageSize: 25, filters: {}, ...over });
 
 beforeAll(async () => {
@@ -242,8 +242,10 @@ describe('lead visibility setting', () => {
   // The writer owns one lead; the reader is a different user with read-only, and a second user with read and write but no view permission.
   const writerArgs = args();
   const readerId = randomUUID();
-  const readOnly: TenantArgs = { userId: readerId, companyId, perms: new Set(['crm.lead.read']), locale: 'en' };
-  const readWriteOwn: TenantArgs = { userId: readerId, companyId, perms: new Set(['crm.lead.read', 'crm.lead.write']), locale: 'en' };
+  const readOnly: TenantArgs = { userId: readerId, companyId,
+  dealerId: null, perms: new Set(['crm.lead.read']), locale: 'en' };
+  const readWriteOwn: TenantArgs = { userId: readerId, companyId,
+  dealerId: null, perms: new Set(['crm.lead.read', 'crm.lead.write']), locale: 'en' };
   let writerLead: string;
   let ownLead: string;
 
@@ -300,7 +302,8 @@ describe('lead visibility setting', () => {
 // Lead to quote, quote confirmation and the website lead path. Gated like the other integration tests.
 describe.skipIf(!process.env.TAVIO_W5_DB)('lead quote and website lead (integration)', () => {
   const QUOTE_PERMS = new Set(['crm.lead.read', 'crm.lead.write', 'sales.order.read', 'sales.order.write']);
-  const quoteArgs = (): TenantArgs => ({ userId, companyId, perms: QUOTE_PERMS, locale: 'en' });
+  const quoteArgs = (): TenantArgs => ({ userId, companyId,
+  dealerId: null, perms: QUOTE_PERMS, locale: 'en' });
 
   it('creates the partner and a linked draft quote from a lead', async () => {
     const { createQuoteFromLead } = await import('../service/leads');

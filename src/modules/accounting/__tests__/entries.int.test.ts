@@ -24,7 +24,8 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('accounting entries (integration)', ()
     companyIds.push(companyId);
     await db.insert(companies).values({ id: companyId, legalName: 'Acc Test SARL', displayName: 'Acc Test' });
     await db.insert(users).values({ id: userId, name: 'accounting test', email: `acc-${userId}@test.invalid` });
-    return { userId, companyId, perms: new Set<string>(), locale: 'en' };
+    return { userId, companyId,
+  dealerId: null, perms: new Set<string>(), locale: 'en' };
   }
 
   it('posts a balanced entry with a per-journal number and is idempotent by source', async () => {

@@ -27,7 +27,8 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('purchase orders (integration)', () =>
   const userId = randomUUID();
   const companyId = randomUUID();
   const perms = new Set(['*']);
-  const args: TenantArgs = { userId, companyId, perms, locale: 'en' };
+  const args: TenantArgs = { userId, companyId,
+  dealerId: null, perms, locale: 'en' };
   let partnerId = '';
 
   const orderInput = (): OrderInput => ({

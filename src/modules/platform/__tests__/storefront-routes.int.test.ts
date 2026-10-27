@@ -73,6 +73,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('storefront API routes (integration)',
     const admin = {
       userId,
       companyId,
+      dealerId: null,
       perms: new Set(['platform.api_key.write', 'platform.api_key.read']),
       locale: 'fr' as const,
     };
