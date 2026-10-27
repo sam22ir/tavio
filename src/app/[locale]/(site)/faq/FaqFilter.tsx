@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Faq } from '@/site/components';
+import { Faq } from '@/site/components/Faq';
 import { cn } from '@/ui/lib/cn';
 
 type Group = { title: string; items: { question: string; answer: string }[] };
@@ -15,8 +15,8 @@ export function FaqFilter({ groups, allLabel }: { groups: Group[]; allLabel: str
   const visible = active === null ? groups : groups.filter((_, i) => i === active);
 
   return (
-    <div className="flex flex-col gap-12">
-      <div role="group" aria-label={allLabel} className="flex flex-wrap gap-2">
+    <div className="flex flex-col gap-16">
+      <div role="group" aria-label={allLabel} className="flex flex-wrap gap-1.5">
         {[{ label: allLabel, index: null as number | null }, ...groups.map((g, i) => ({ label: g.title, index: i as number | null }))].map(
           (chip) => {
             const pressed = chip.index === active;
@@ -26,7 +26,7 @@ export function FaqFilter({ groups, allLabel }: { groups: Group[]; allLabel: str
                 type="button"
                 aria-pressed={pressed}
                 onClick={() => setActive(chip.index)}
-                className={cn('s-btn rounded-full px-5 py-2.5 text-sm font-medium', pressed ? 's-btn-dark' : 's-btn-light')}
+                className={cn('s-btn', pressed ? 's-btn-dark' : 's-btn-solid s-btn-light')}
               >
                 {chip.label}
               </button>
@@ -36,8 +36,8 @@ export function FaqFilter({ groups, allLabel }: { groups: Group[]; allLabel: str
       </div>
 
       {visible.map((group) => (
-        <div key={group.title} className="flex flex-col gap-5">
-          <h2 className="text-xl font-semibold tracking-tight md:text-2xl">{group.title}</h2>
+        <div key={group.title} className="flex flex-col gap-10">
+          <h2 className="s-h3">{group.title}</h2>
           <Faq items={group.items} />
         </div>
       ))}

@@ -2,21 +2,11 @@ import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { Check, Banknote, ClipboardCheck, GraduationCap, Landmark, LifeBuoy, Mailbox, Minus, Settings2 } from 'lucide-react';
-import Link from 'next/link';
 import { SAAS_PLAN_SEED, type SaasPlanSeed } from '@/modules/subscriptions/plans';
 import { routing } from '@/i18n/routing';
 import { buildMetadata } from '@/site/seo';
 import { localeHref } from '@/site/content/nav';
-import {
-  PageHero,
-  CtaBand,
-  Emphasis,
-  Faq,
-  Reveal,
-  Section,
-  type PricingPlan,
-} from '@/site/components';
+import { PageHero, CtaBand, CtaLink, Faq, RevealItem, RevealList, ScreenStrip, Section, type PricingPlan } from '@/site/components';
 import type { SolutionModuleKey } from '@/site/content/solutions';
 import { PricingToggle } from './PricingToggle';
 
@@ -33,12 +23,6 @@ const ROWS: { key: SolutionModuleKey; moduleId: string }[] = [
   { key: 'website', moduleId: 'website' },
   { key: 'platform', moduleId: 'platform' },
 ];
-
-/** Payment method icons, in the order of `pricing.payment.items`. */
-const PAYMENT_ICONS = [Mailbox, Landmark, Banknote];
-
-/** Icons for the services on quote band, in `pricing.services.items` order. */
-const SERVICE_ICONS = [ClipboardCheck, Settings2, GraduationCap, LifeBuoy];
 
 /** Formats a whole-DZD amount with space thousands separators. */
 function formatDzd(amount: number): string {
@@ -86,164 +70,147 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   const faq = t.raw('pricing.faq.items') as { question: string; answer: string }[];
   const serviceItems = t.raw('pricing.services.items') as { title: string; body: string }[];
 
+  const seatPlans = SAAS_PLAN_SEED.map((p) => ({
+    code: p.code,
+    name: tHome(`pricing.planNames.${p.code}`),
+    monthlyDzd: Number(p.pricePerUserCents / 100n),
+    maxUsers: p.maxUsers,
+  }));
+
   return (
     <>
-<PageHero eyebrow={t('pricing.eyebrow')} title={t('pricing.title')} subtitle={t('pricing.body')} />
+      <PageHero title={t('pricing.title')} subtitle={t('pricing.body')} />
 
-      {/* Plans: monthly / yearly toggle and the plan cards. */}
-      <Section className="pt-10 md:pt-14">
+      {/* Plans, then the seat calculator that reads the same prices. */}
+      <Section className="pt-12 md:pt-20">
         <PricingToggle
           monthly={monthly}
           yearly={yearly}
-          labels={{ monthly: t('pricing.monthly'), yearly: t('pricing.yearly'), badge: t('pricing.yearlyBadge'), save: t('pricing.yearlySave') }}
+          seatPlans={seatPlans}
+          labels={{
+            monthly: t('pricing.monthly'),
+            yearly: t('pricing.yearly'),
+            badge: t('pricing.yearlyBadge'),
+            save: t('pricing.yearlySave'),
+            seats: t('pricing.compareUsers'),
+            free: t('pricing.free'),
+            perUserMonth: t('pricing.perUserMonth'),
+            perUserYear: t('pricing.perUserYear'),
+          }}
         />
-        <p className="mt-8 text-center text-sm text-[color:var(--s-muted)]">{t('pricing.indicative')}</p>
+        <p className="s-body mt-8">{t('pricing.indicative')}</p>
       </Section>
 
-      {/* Comparison: a white panel with hairline rows and soft green ticks. */}
-      <Reveal>
-        <Section tone="muted">
-          <div className="flex flex-col gap-10">
-            <h2 className="s-h2 !text-[2.25rem] md:!text-[2.75rem]">
-              <Emphasis text={t('pricing.compareTitle')} />
-            </h2>
-            <div className="s-panel overflow-x-auto">
-              <table className="w-full min-w-[560px] border-collapse text-start text-[15px]">
-                <caption className="sr-only">{t('pricing.compareCaption')}</caption>
-                <thead>
-                  <tr className="border-b border-[rgba(15,26,23,0.08)]">
-                    <th scope="col" className="p-5 text-start text-sm font-medium text-[color:var(--s-muted)]">
-                      {t('pricing.compareFeature')}
+      {/* Comparison: a real table, tone steps between rows. */}
+      <Section tone="muted">
+        <div className="flex flex-col gap-12">
+          <h2 className="s-h2">{t('pricing.compareTitle')}</h2>
+          <div>
+            <table className="w-full border-collapse text-start text-[1rem] md:text-[1.125rem]">
+              <caption className="sr-only">{t('pricing.compareCaption')}</caption>
+              <thead>
+                <tr className="bg-[var(--s-ink)] text-white">
+                  <th scope="col" className="p-3 text-start font-semibold md:p-5">
+                    {t('pricing.compareFeature')}
+                  </th>
+                  {SAAS_PLAN_SEED.map((plan) => (
+                    <th key={plan.code} scope="col" className="p-3 text-start font-semibold last:text-end md:p-5">
+                      {tHome(`pricing.planNames.${plan.code}`)}
                     </th>
-                    {SAAS_PLAN_SEED.map((plan) => (
-                      <th key={plan.code} scope="col" className="p-5 text-start text-base font-semibold">
-                        {tHome(`pricing.planNames.${plan.code}`)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b border-[rgba(15,26,23,0.08)]">
-                    <th scope="row" className="p-5 text-start font-medium">
-                      {t('pricing.compareUsers')}
-                    </th>
-                    {SAAS_PLAN_SEED.map((plan) => (
-                      <td key={plan.code} className="p-5 tabular-nums text-[color:var(--s-muted)]">
-                        {t('pricing.usersLimit', { count: plan.maxUsers })}
-                      </td>
-                    ))}
-                  </tr>
-                  {ROWS.map((row) => (
-                    <tr key={row.key} className="border-b border-[rgba(15,26,23,0.08)] last:border-0">
-                      <th scope="row" className="p-5 text-start font-medium">
-                        {moduleLabel(row.key)}
-                      </th>
-                      {SAAS_PLAN_SEED.map((plan) => {
-                        const has = plan.modules.includes(row.moduleId);
-                        return (
-                          <td key={plan.code} className="p-5">
-                            {has ? (
-                              <span className="inline-flex size-7 items-center justify-center rounded-full bg-[#E8EFFC] text-[#08409D]">
-                                <Check className="size-4" strokeWidth={2} aria-label={t('pricing.yes')} />
-                              </span>
-                            ) : (
-                              <Minus className="size-4 text-[color:var(--s-muted)]" aria-label={t('pricing.no')} />
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="bg-white">
+                  <th scope="row" className="p-3 text-start font-semibold md:p-5">
+                    {t('pricing.compareUsers')}
+                  </th>
+                  {SAAS_PLAN_SEED.map((plan) => (
+                    <td key={plan.code} className="p-3 tabular-nums last:text-end md:p-5">
+                      {t('pricing.usersLimit', { count: plan.maxUsers })}
+                    </td>
+                  ))}
+                </tr>
+                {ROWS.map((row, ri) => (
+                  <tr key={row.key} className={ri % 2 === 0 ? 'bg-[var(--background)]' : 'bg-white'}>
+                    <th scope="row" className="p-3 text-start font-semibold md:p-5">
+                      {moduleLabel(row.key)}
+                    </th>
+                    {SAAS_PLAN_SEED.map((plan) => {
+                      const has = plan.modules.includes(row.moduleId);
+                      return (
+                        <td key={plan.code} className="p-3 font-semibold last:text-end md:p-5">
+                          {has ? (
+                            <span className="text-[color:var(--s-accent)]">{t('pricing.yes')}</span>
+                          ) : (
+                            <span className="text-[color:var(--s-muted)]">{t('pricing.no')}</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </Section>
-      </Reveal>
+        </div>
+      </Section>
 
-      {/* Services on quote: audit, setup, training and support, linked to the services page. */}
-      <Reveal>
-        <Section tone="muted">
-          <div className="flex flex-col gap-12">
-            <div className="flex max-w-2xl flex-col gap-5">
-              <h2 className="s-h2 !text-[2.25rem] md:!text-[2.75rem]">
-                <Emphasis text={t('pricing.services.title')} />
-              </h2>
-              <p className="text-[17px] leading-relaxed text-[color:var(--s-muted)]">{t('pricing.services.body')}</p>
-            </div>
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {serviceItems.map((item, i) => {
-                const Icon = SERVICE_ICONS[i] ?? ClipboardCheck;
-                return (
-                  <li key={item.title} className="s-panel flex flex-col gap-5 p-7">
-                    <span className="inline-flex size-11 items-center justify-center rounded-full bg-[var(--s-accent-soft)] text-[color:var(--s-accent)]">
-                      <Icon size={20} strokeWidth={1.75} aria-hidden />
-                    </span>
-                    <div className="flex flex-col gap-2">
-                      <h3 className="text-xl">{item.title}</h3>
-                      <p className="leading-relaxed text-[color:var(--s-muted)]">{item.body}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-            <Link href={localeHref(locale, '/services')} className="s-btn s-btn-dark w-fit rounded-full px-6 py-3 text-sm font-medium">
-              {t('pricing.services.cta')}
-            </Link>
+      <section className="s-wrap pb-20 md:pb-36">
+        <ScreenStrip locale={locale} />
+      </section>
+
+      {/* Services on quote. */}
+      <Section tone="muted">
+        <div className="flex flex-col gap-14">
+          <div className="grid gap-6 md:grid-cols-12 md:gap-10">
+            <h2 className="s-h2 md:col-span-6">{t('pricing.services.title')}</h2>
+            <p className="s-body max-w-[46ch] md:col-span-4 md:col-start-7">{t('pricing.services.body')}</p>
           </div>
-        </Section>
-      </Reveal>
-
-      {/* Payment methods as icon chips. */}
-      <Reveal>
-        <Section>
-          <div className="flex flex-col gap-12">
-            <div className="flex max-w-2xl flex-col gap-5">
-              <h2 className="s-h2 !text-[2.25rem] md:!text-[2.75rem]">
-                <Emphasis text={t('pricing.payment.title')} />
-              </h2>
-              <p className="text-[17px] leading-relaxed text-[color:var(--s-muted)]">{t('pricing.payment.body')}</p>
-            </div>
-            <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {payment.map((item, i) => {
-                const Icon = PAYMENT_ICONS[i] ?? Banknote;
-                return (
-                  <li key={item.title} className="s-panel flex flex-col gap-5 p-7 md:p-8">
-                    <span className="inline-flex size-11 items-center justify-center rounded-full bg-[var(--s-accent-soft)] text-[color:var(--s-accent)]">
-                      <Icon size={20} strokeWidth={1.75} aria-hidden />
-                    </span>
-                    <div className="flex flex-col gap-2">
-                      <h3 className="text-xl">{item.title}</h3>
-                      <p className="leading-relaxed text-[color:var(--s-muted)]">{item.body}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+          <RevealList className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
+            {serviceItems.map((item) => (
+              <RevealItem key={item.title} className="s-tone flex min-h-[16rem] flex-col gap-4 p-6">
+                <h3 className="s-h3">{item.title}</h3>
+                <p className="s-body mt-auto">{item.body}</p>
+              </RevealItem>
+            ))}
+          </RevealList>
+          <div>
+            <CtaLink href={localeHref(locale, '/services')} label={t('pricing.services.cta')} variant="dark" />
           </div>
-        </Section>
-      </Reveal>
+        </div>
+      </Section>
 
-      <Reveal>
-        <Section tone="muted">
-          <div className="grid gap-12 md:grid-cols-[1fr_1.4fr] md:gap-20">
-            <h2 className="s-h2 !text-[2.25rem] md:!text-[2.75rem]">
-              <Emphasis text={t('pricing.faq.title')} />
-            </h2>
-            <Faq items={faq} />
+      {/* Payment methods. */}
+      <Section>
+        <div className="flex flex-col gap-14">
+          <div className="grid gap-6 md:grid-cols-12 md:gap-10">
+            <h2 className="s-h2 md:col-span-6">{t('pricing.payment.title')}</h2>
+            <p className="s-body max-w-[46ch] md:col-span-4 md:col-start-7">{t('pricing.payment.body')}</p>
           </div>
-        </Section>
-      </Reveal>
+          <RevealList className="grid grid-cols-1 gap-1.5 md:grid-cols-3">
+            {payment.map((item) => (
+              <RevealItem key={item.title} className="s-panel flex min-h-[14rem] flex-col gap-4 p-6 md:p-8">
+                <h3 className="s-h3">{item.title}</h3>
+                <p className="s-body mt-auto">{item.body}</p>
+              </RevealItem>
+            ))}
+          </RevealList>
+        </div>
+      </Section>
 
-      <Reveal>
-        <Section className="pt-0">
-          <CtaBand
-            title={t('pricing.bottomCta.title')}
-            body={t('pricing.bottomCta.body')}
-            primary={{ label: t('pricing.cta'), href: signupHref }}
-          />
-        </Section>
-      </Reveal>
+      <Section tone="muted">
+        <div className="flex flex-col gap-16 md:gap-24">
+          <h2 className="s-h2">{t('pricing.faq.title')}</h2>
+          <Faq items={faq} />
+        </div>
+      </Section>
+
+      <CtaBand
+        title={t('pricing.bottomCta.title')}
+        body={t('pricing.bottomCta.body')}
+        primary={{ label: t('pricing.cta'), href: signupHref }}
+      />
     </>
   );
 }

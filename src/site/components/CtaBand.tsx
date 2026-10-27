@@ -3,8 +3,8 @@ import { Emphasis } from './Emphasis';
 import type { SiteAction } from './types';
 
 /**
- * Closing call to action on a deep green band.
- * Mobile: stacked. Desktop: text and buttons side by side.
+ * Full-bleed closing section (do not wrap in Section): the page flips to the Revora blue field. Headline up top on the start side,
+ * the supporting sentence and the action level at the bottom.
  */
 export function CtaBand({ title, body, primary, secondary }: {
   title: string;
@@ -13,17 +13,19 @@ export function CtaBand({ title, body, primary, secondary }: {
   secondary?: SiteAction;
 }) {
   return (
-    <div className="s-cta-band flex flex-col items-start justify-between gap-8 px-6 py-14 md:flex-row md:items-center md:px-14">
-      <div className="flex max-w-2xl flex-col gap-3">
-        <h2 className="s-h2 text-balance">
-          <Emphasis text={title} />
-        </h2>
-        {body ? <p className="text-[17px] leading-relaxed text-white/80">{body}</p> : null}
+    <section className="s-blue">
+     <div className="s-wrap flex min-h-[70svh] flex-col justify-between gap-16 py-16 md:py-24">
+      <h2 className="s-h2">
+        <Emphasis text={title} />
+      </h2>
+      <div className="grid items-end gap-8 md:grid-cols-12">
+        {body ? <p className="s-lead max-w-[36ch] md:col-span-6">{body}</p> : null}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 md:col-span-5 md:col-start-7 md:justify-end">
+          <CtaLink href={primary.href} label={primary.label} variant="accent" />
+          {secondary ? <CtaLink href={secondary.href} label={secondary.label} variant="light" arrow={false} className="!text-white" /> : null}
+        </div>
       </div>
-      <div className="flex flex-wrap gap-3">
-        <CtaLink href={primary.href} label={primary.label} variant="light" />
-        {secondary ? <CtaLink href={secondary.href} label={secondary.label} variant="accent" arrow={false} /> : null}
-      </div>
-    </div>
+     </div>
+    </section>
   );
 }

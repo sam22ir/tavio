@@ -10,7 +10,7 @@ export function screenSrc(name: string, locale: string): string {
 }
 
 /**
- * Real app screenshot inside a double-bezel frame.
+ * Real app screenshot, square and unframed.
  * `badge` floats over one corner (start edge, mirrored in RTL). Mobile: full width of its column.
  */
 export function DeviceFrame({
@@ -33,26 +33,15 @@ export function DeviceFrame({
   const { w, h } = SIZE[device];
   return (
     <div className={cn('relative', className)}>
-      <div className="s-shell shadow-[0_28px_60px_-30px_rgba(15,26,23,0.35)]">
-        <div className="s-core">
-          {device === 'laptop' ? (
-            <div aria-hidden className="flex h-7 items-center gap-1.5 border-b border-[rgba(15,26,23,0.06)] bg-[#ebe6da] px-3">
-              <span className="size-2.5 rounded-full bg-[#e0a58a]" />
-              <span className="size-2.5 rounded-full bg-[#e6d7a0]" />
-              <span className="size-2.5 rounded-full bg-[#A9C4FF]" />
-            </div>
-          ) : null}
-          <Image
-            src={screenSrc(name, locale)}
-            alt={alt}
-            width={w}
-            height={h}
-            priority={priority}
-            sizes={device === 'phone' ? '(min-width: 768px) 260px, 60vw' : '(min-width: 1024px) 760px, 92vw'}
-            className="block h-auto w-full bg-[#f6f1e7]"
-          />
-        </div>
-      </div>
+      <Image
+        src={screenSrc(name, locale)}
+        alt={alt}
+        width={w}
+        height={h}
+        priority={priority}
+        sizes={device === 'phone' ? '(min-width: 768px) 25vw, 60vw' : '(min-width: 1024px) 70vw, 100vw'}
+        className="block h-auto w-full bg-[var(--s-tone)]"
+      />
       {badge ? <div className="absolute -bottom-6 end-4 md:-end-6">{badge}</div> : null}
     </div>
   );

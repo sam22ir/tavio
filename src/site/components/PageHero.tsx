@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react';
 import { Emphasis } from './Emphasis';
-import { PillLabel } from './PillLabel';
 
 /**
- * Page-top hero in the approved cream style: pill label, sentence-case headline with one `*accent*` word,
- * subtext, then optional actions. Left-aligned on desktop and start-aligned under RTL.
+ * Page-top title block: the h1 at poster size on the left, the supporting sentence and actions answering
+ * on the far side of the grid. The old small label (`eyebrow`) is dropped.
  */
 export function PageHero({
-  eyebrow,
   title,
   subtitle,
   actions,
@@ -18,14 +16,17 @@ export function PageHero({
   actions?: ReactNode;
 }) {
   return (
-    <section className="px-4 pt-10 md:pt-16">
-      <div className="mx-auto flex max-w-4xl flex-col items-start gap-6">
-        {eyebrow ? <PillLabel>{eyebrow}</PillLabel> : null}
-        <h1 className="s-h1 text-balance">
+    <section className="pb-4 pt-12 md:pt-20">
+      <div className="s-wrap flex flex-col gap-10">
+        <h1 className="s-h1 s-load">
           <Emphasis text={title} />
         </h1>
-        {subtitle ? <p className="max-w-[56ch] text-[17px] leading-relaxed text-[color:var(--s-muted)] md:text-lg">{subtitle}</p> : null}
-        {actions ? <div className="flex flex-wrap items-center gap-3">{actions}</div> : null}
+        {subtitle || actions ? (
+          <div className="grid items-start gap-8 md:grid-cols-12">
+            {subtitle ? <p className="s-lead s-load max-w-[40ch] md:col-span-6 md:col-start-1" style={{ '--s-delay': '0.12s' } as React.CSSProperties}>{subtitle}</p> : null}
+            {actions ? <div className="s-load flex flex-wrap items-center gap-x-6 gap-y-3 md:col-span-5 md:col-start-7 md:justify-end" style={{ '--s-delay': '0.24s' } as React.CSSProperties}>{actions}</div> : null}
+          </div>
+        ) : null}
       </div>
     </section>
   );

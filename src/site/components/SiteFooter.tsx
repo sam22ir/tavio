@@ -5,9 +5,8 @@ import { LocaleSwitcher } from './LocaleSwitcher';
 import { RevoraLogo } from './brand/RevoraLogo';
 
 /**
- * Marketing footer: a white panel on cream with link columns, WhatsApp contact (hidden when
- * NEXT_PUBLIC_CONTACT_WHATSAPP is unset), language switcher and rights line.
- * Mobile: 2 columns. Desktop: 6-column grid with the brand block.
+ * Designed close on the night field: the tagline and link columns on top, then the Revora name
+ * returning at full width. WhatsApp contact stays hidden when NEXT_PUBLIC_CONTACT_WHATSAPP is unset.
  */
 export async function SiteFooter({ locale }: { locale: string }) {
   const t = await getTranslations('site');
@@ -15,36 +14,37 @@ export async function SiteFooter({ locale }: { locale: string }) {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="px-4 pb-6 pt-16 md:pt-24">
-      <div className="s-panel mx-auto w-full max-w-6xl px-6 py-12 md:px-12">
-        <div className="grid w-full grid-cols-2 gap-10 md:grid-cols-6">
-          <div className="col-span-2 flex flex-col gap-4">
-            <RevoraLogo className="w-[140px]" />
-            <p className="max-w-xs text-[15px] leading-relaxed text-[color:var(--s-muted)]">{t('footer.tagline')}</p>
-            <LocaleSwitcher />
+    <footer className="s-night">
+      <div className="s-wrap flex flex-col gap-20 pb-8 pt-20 md:pt-28">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-12">
+          <div className="col-span-2 flex flex-col items-start gap-5 md:col-span-3">
+            <p className="s-lead max-w-[22ch]">{t('footer.tagline')}</p>
+            <LocaleSwitcher className="!bg-white !text-[color:var(--s-night)] !rounded-none" />
             {whatsapp ? (
-              <a
-                href={`https://wa.me/${whatsapp}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[15px] font-medium text-[color:var(--s-accent)] underline-offset-4 hover:underline"
-              >
+              <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-[1.125rem] font-semibold underline underline-offset-4">
                 {t('footer.whatsapp')}
               </a>
             ) : null}
           </div>
+          <div className="col-span-2 grid grid-cols-2 gap-x-6 gap-y-12 md:col-span-9 md:grid-cols-5">
           {FOOTER_COLUMNS.map((col) => (
-            <nav key={col.titleKey} aria-label={t(`footer.${col.titleKey}`)} className="flex flex-col gap-3 text-[15px]">
+            <nav
+              key={col.titleKey}
+              aria-label={t(`footer.${col.titleKey}`)}
+              className="flex flex-col gap-3 text-[1.125rem]"
+            >
               <p className="font-semibold">{t(`footer.${col.titleKey}`)}</p>
               {col.links.map((link) => (
-                <Link key={link.href} href={localeHref(locale, link.href)} className="text-[color:var(--s-muted)] transition-colors hover:text-[color:var(--s-ink)]">
+                <Link key={link.href} href={localeHref(locale, link.href)} className="s-muted transition-colors hover:text-white">
                   {t(`footer.links.${link.key}`)}
                 </Link>
               ))}
             </nav>
           ))}
+          </div>
         </div>
-        <p className="mt-12 w-full border-t border-[rgba(15,26,23,0.08)] pt-6 text-xs text-[color:var(--s-muted)]">
+        <RevoraLogo tone="white" className="w-full" />
+        <p className="text-[1rem] s-muted">
           © {year} {t('brand.name')}. {t('footer.rights')}
         </p>
       </div>
