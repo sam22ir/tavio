@@ -18,7 +18,7 @@ export function PageHero({
   return (
     <section className="pb-4 pt-12 md:pt-20">
       <div className="s-wrap flex flex-col gap-10">
-        <h1 className="s-h1 s-load">
+        <h1 className={`${title.length > 34 ? 's-h2' : 's-h1'} s-load`}>
           <Emphasis text={title} />
         </h1>
         {subtitle || actions ? (

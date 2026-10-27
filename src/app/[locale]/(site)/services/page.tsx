@@ -67,8 +67,8 @@ export default async function ServicesPage({ params }: { params: Promise<{ local
       <Section tone="muted">
         <div className="flex flex-col gap-12">
           <div className="grid gap-6 md:grid-cols-12 md:gap-10">
-            <h2 className="s-h2 md:col-span-6">{t('audience.title')}</h2>
-            <p className="s-body max-w-[46ch] md:col-span-4 md:col-start-7">{t('audience.body')}</p>
+            <h2 className="s-h2 md:col-span-7">{t('audience.title')}</h2>
+            <p className="s-body max-w-[46ch] md:col-span-5 md:col-start-8">{t('audience.body')}</p>
           </div>
           <ul className="flex flex-wrap gap-x-8 gap-y-3 s-big">
             {chips.map((chip) => (
@@ -82,8 +82,8 @@ export default async function ServicesPage({ params }: { params: Promise<{ local
       <Section>
         <div className="flex flex-col gap-16">
           <div className="grid gap-6 md:grid-cols-12 md:gap-10">
-            <h2 className="s-h2 md:col-span-6">{t('process.title')}</h2>
-            <p className="s-body max-w-[46ch] md:col-span-4 md:col-start-7">{t('process.body')}</p>
+            <h2 className="s-h2 md:col-span-7">{t('process.title')}</h2>
+            <p className="s-body max-w-[46ch] md:col-span-5 md:col-start-8">{t('process.body')}</p>
           </div>
           <StageBar steps={steps} />
         </div>

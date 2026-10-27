@@ -54,8 +54,8 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       <Section tone="muted">
         <div className="flex flex-col gap-16">
           <div className="grid gap-6 md:grid-cols-12 md:gap-10">
-            <h2 className="s-h2 md:col-span-6">{t('roadmap.title')}</h2>
-            <p className="s-body max-w-[46ch] md:col-span-4 md:col-start-7">{t('roadmap.body')}</p>
+            <h2 className="s-h2 md:col-span-7">{t('roadmap.title')}</h2>
+            <p className="s-body max-w-[46ch] md:col-span-5 md:col-start-8">{t('roadmap.body')}</p>
           </div>
           <StageBar steps={steps} />
         </div>

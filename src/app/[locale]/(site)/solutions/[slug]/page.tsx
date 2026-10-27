@@ -66,8 +66,8 @@ export default async function SolutionPage({ params }: { params: Params }) {
       <Section className="mt-12 md:mt-20" tone="muted">
         <div className="flex flex-col gap-14">
           <div className="grid gap-6 md:grid-cols-12 md:gap-10">
-            <h2 className="s-h2 md:col-span-6">{t('problemTitle')}</h2>
-            <p className="s-body max-w-[46ch] md:col-span-4 md:col-start-7">{item('problem')}</p>
+            <h2 className="s-h2 md:col-span-7">{t('problemTitle')}</h2>
+            <p className="s-body max-w-[46ch] md:col-span-5 md:col-start-8">{item('problem')}</p>
           </div>
           <ContrastFields beforeLabel={t('beforeLabel')} afterLabel={t('afterLabel')} before={before} after={after} />
         </div>
@@ -106,7 +106,8 @@ export default async function SolutionPage({ params }: { params: Params }) {
           <ul className="grid grid-cols-1 gap-1.5 md:grid-cols-2 lg:grid-cols-4">
             {related.map((s) => (
               <li key={s}>
-                <Link href={localeHref(locale, `/solutions/${s}`)} className="s-tone s-lift flex h-full min-h-[14rem] flex-col justify-between gap-6 p-6">
+                <Link href={localeHref(locale, `/solutions/${s}`)} className="s-tone s-lift flex h-full flex-col gap-6 p-6">
+                  <DeviceFrame name={SOLUTION_SEEDS[s].screen} locale={locale} alt="" className="aspect-[16/10] overflow-hidden [&_img]:h-full [&_img]:object-cover [&_img]:object-left-top" />
                   <span className="s-h3">{t(`items.${s}.title`)}</span>
                   <span className="s-body">{t(`items.${s}.problemLine`)}</span>
                 </Link>

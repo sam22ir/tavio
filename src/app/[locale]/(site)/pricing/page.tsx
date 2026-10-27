@@ -164,8 +164,8 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
       <Section tone="muted">
         <div className="flex flex-col gap-14">
           <div className="grid gap-6 md:grid-cols-12 md:gap-10">
-            <h2 className="s-h2 md:col-span-6">{t('pricing.services.title')}</h2>
-            <p className="s-body max-w-[46ch] md:col-span-4 md:col-start-7">{t('pricing.services.body')}</p>
+            <h2 className="s-h2 md:col-span-7">{t('pricing.services.title')}</h2>
+            <p className="s-body max-w-[46ch] md:col-span-5 md:col-start-8">{t('pricing.services.body')}</p>
           </div>
           <RevealList className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
             {serviceItems.map((item) => (
@@ -185,8 +185,8 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
       <Section>
         <div className="flex flex-col gap-14">
           <div className="grid gap-6 md:grid-cols-12 md:gap-10">
-            <h2 className="s-h2 md:col-span-6">{t('pricing.payment.title')}</h2>
-            <p className="s-body max-w-[46ch] md:col-span-4 md:col-start-7">{t('pricing.payment.body')}</p>
+            <h2 className="s-h2 md:col-span-7">{t('pricing.payment.title')}</h2>
+            <p className="s-body max-w-[46ch] md:col-span-5 md:col-start-8">{t('pricing.payment.body')}</p>
           </div>
           <RevealList className="grid grid-cols-1 gap-1.5 md:grid-cols-3">
             {payment.map((item) => (

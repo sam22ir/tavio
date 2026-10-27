@@ -34,7 +34,7 @@ export async function LegalDocument({ namespace }: { namespace: 'site_company.le
               {t('review')}
             </p>
             {sections.map((section, i) => (
-              <section key={section.title} id={`section-${i + 1}`} className="flex max-w-[70ch] scroll-mt-28 flex-col gap-4">
+              <section key={section.title} id={`section-${i + 1}`} className="s-rise flex max-w-[58ch] scroll-mt-28 flex-col gap-4">
                 <h2 className="s-h3">{section.title}</h2>
                 {section.body.map((paragraph) => (
                   <p key={paragraph} className="s-body">

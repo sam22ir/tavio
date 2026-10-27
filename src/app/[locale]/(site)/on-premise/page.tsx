@@ -83,7 +83,7 @@ export default async function OnPremisePage({ params }: { params: Promise<{ loca
           </div>
           <div className="s-tone flex flex-col gap-4 p-6 md:p-8">
             <h2 className="s-h3">{t('legalTitle')}</h2>
-            <p className="s-body max-w-[46ch]">{t('legal')}</p>
+            <p className="s-body max-w-[46ch]">{t('legal').replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '')}</p>
           </div>
         </div>
       </Section>

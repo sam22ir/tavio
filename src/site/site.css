@@ -178,3 +178,6 @@
 @media (max-width: 767px) {
   .s-slot { display: block; width: 100%; height: 34vw; margin: 0.12em 0; transform: none; }
 }
+
+/* Form controls on the site: flat, no resting shadow. */
+.site input, .site textarea, .site select { box-shadow: none !important; }
