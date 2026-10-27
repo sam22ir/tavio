@@ -176,6 +176,13 @@
       "when": 1793127365695,
       "tag": "0024_w19_dealers",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1793134359676,
+      "tag": "0025_w20_finance_installments",
+      "breakpoints": true
     }
   ]
 }

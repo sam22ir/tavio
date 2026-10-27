@@ -44,6 +44,11 @@ export function buildOpenApiDocument(baseUrl: string): Record<string, unknown> {
             marginPercentPerYear: { type: 'string', description: 'Percent per year, up to 4 decimals' },
             minMonths: { type: 'integer' }, maxMonths: { type: 'integer' }, stepMonths: { type: 'integer' },
             minBasketCents: { type: 'string', description: 'Centimes, decimal string' }, maxSalaryRatioPercent: { type: 'integer' },
+            installmentMultipliers: {
+              type: ['object', 'null'],
+              description: 'Optional instalment table: one key per allowed duration (minMonths..maxMonths by stepMonths), value a decimal string 0.x (up to 12 decimals, in (0, 1]). Null uses the margin formula. Monthly = round half up(cash x multiplier) to whole DA; the first instalment is paid at signing.',
+              additionalProperties: { type: 'string' },
+            },
           },
         },
       },
@@ -104,7 +109,7 @@ export function buildOpenApiDocument(baseUrl: string): Record<string, unknown> {
             { name: 'cashCents', in: 'query', required: true, schema: { type: 'string', pattern: '^[0-9]{1,15}$' } },
             { name: 'months', in: 'query', required: true, schema: { type: 'integer', minimum: 1, maximum: 120 } },
           ],
-          responses: { '200': { description: 'Quote: { data: { cashCents, totalCents, monthlyCents, months, marginPercent } } (money as centime strings)' }, '400': { description: 'Validation error' } },
+          responses: { '200': { description: 'Quote: { data: { cashCents, totalCents, monthlyCents, months, marginPercent } } (money as centime strings). When an instalment table is set, also firstPaymentCents (equals monthlyCents) and installmentMultiplier (string); these two fields are optional and absent on the margin formula.' }, '400': { description: 'Validation error' } },
         },
       },
       '/api/v1/invoices': {

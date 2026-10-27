@@ -236,6 +236,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('storefront API routes (integration)',
         stepMonths: 12,
         minBasketCents: '4000000',
         maxSalaryRatioPercent: 30,
+        installmentMultipliers: null,
       });
     });
 
@@ -307,6 +308,63 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('storefront API routes (integration)',
     it('a key without products:read gets 403, and a missing key gets 401', async () => {
       expect((await call('GET', 'quote?cashCents=20800000&months=36', contactsOnlyKey)).status).toBe(403);
       expect((await call('GET', 'quote?cashCents=20800000&months=36', null)).status).toBe(401);
+    });
+  });
+
+  describe('instalment table', () => {
+    const supplierTable = {
+      '12': '0.0975578424',
+      '24': '0.0495073667',
+      '36': '0.0344774149',
+      '48': '0.0271752889',
+      '60': '0.0228852796',
+    };
+
+    it('PUT stores the table, GET returns it, and the quote uses it', async () => {
+      const put = await call('PUT', 'finance-settings', fullKey, { installmentMultipliers: supplierTable });
+      expect(put.status).toBe(200);
+      expect(put.json.data).toMatchObject({ installmentMultipliers: supplierTable });
+
+      const get = await call('GET', 'finance-settings', settingsReadKey);
+      expect(get.json.data).toEqual(put.json.data);
+
+      const quote = await call('GET', 'quote?cashCents=20800000&months=36', readOnlyKey);
+      expect(quote.status).toBe(200);
+      expect(quote.json.data).toEqual({
+        cashCents: '20800000',
+        totalCents: '25815600',
+        monthlyCents: '717100',
+        months: 36,
+        marginPercent: '8',
+        firstPaymentCents: '717100',
+        installmentMultiplier: '0.0344774149',
+      });
+    });
+
+    it('PUT with a missing duration key gets 400 VALIDATION and changes nothing', async () => {
+      const partial: Record<string, string> = { ...supplierTable };
+      delete partial['60'];
+      const res = await call('PUT', 'finance-settings', fullKey, { installmentMultipliers: partial });
+      expect(res.status).toBe(400);
+      expect(res.json.error?.code).toBe('VALIDATION');
+      const after = await call('GET', 'finance-settings', settingsReadKey);
+      expect(after.json.data.installmentMultipliers).toBeNull();
+    });
+
+    it('PUT null clears the table and the quote returns to the legacy shape', async () => {
+      await call('PUT', 'finance-settings', fullKey, { installmentMultipliers: supplierTable });
+      const cleared = await call('PUT', 'finance-settings', fullKey, { installmentMultipliers: null });
+      expect(cleared.status).toBe(200);
+      expect(cleared.json.data.installmentMultipliers).toBeNull();
+
+      const quote = await call('GET', 'quote?cashCents=20800000&months=36', readOnlyKey);
+      expect(quote.json.data).toEqual({
+        cashCents: '20800000',
+        totalCents: '25792000',
+        monthlyCents: '716444',
+        months: 36,
+        marginPercent: '8',
+      });
     });
   });
 

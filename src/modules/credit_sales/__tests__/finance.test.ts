@@ -4,8 +4,23 @@ import {
   allowedMonths,
   financeSettingsError,
   parseMarginScaled,
+  parseMultiplier,
   quoteFinancing,
+  type FinanceSettingsValues,
 } from '../service/finance';
+
+// Supplier file multipliers (DISPONIBILITE (3).xlsx), keyed by months.
+const SUPPLIER_TABLE: Record<string, string> = {
+  '12': '0.0975578424',
+  '24': '0.0495073667',
+  '36': '0.0344774149',
+  '48': '0.0271752889',
+  '60': '0.0228852796',
+};
+const withTable = (table: Record<string, string> | null): FinanceSettingsValues => ({
+  ...DEFAULT_FINANCE_SETTINGS,
+  installmentMultipliers: table,
+});
 
 // Values pinned to Revora Facilité's src/lib/finance.test.ts (total(), monthly() at 8 % per year).
 function quote(cashDa: number, months: number, margin = '8') {
@@ -71,5 +86,95 @@ describe('finance settings', () => {
     expect(financeSettingsError({ ...DEFAULT_FINANCE_SETTINGS, stepMonths: 7 })).not.toBeNull();
     expect(financeSettingsError({ ...DEFAULT_FINANCE_SETTINGS, marginPercentPerYear: '150' })).not.toBeNull();
     expect(financeSettingsError({ ...DEFAULT_FINANCE_SETTINGS, maxSalaryRatioPercent: 0 })).not.toBeNull();
+  });
+});
+
+describe('instalment table (supplier multipliers)', () => {
+  const cash = BigInt(20800000); // 208 000 DA
+
+  it('208 000 DA over 36 months is 7 171 DA a month and 258 156 DA in total', () => {
+    const r = quoteFinancing(cash, 36, '8', SUPPLIER_TABLE);
+    if (!r.ok) throw new Error(r.error.message);
+    expect(r.value.monthlyCents).toBe(BigInt(717100));
+    expect(r.value.totalCents).toBe(BigInt(25815600));
+    expect(r.value.firstPaymentCents).toBe(BigInt(717100));
+    expect(r.value.installmentMultiplier).toBe('0.0344774149');
+  });
+
+  it('all five durations match the independent reference', () => {
+    const expected: Record<number, [bigint, bigint]> = {
+      12: [BigInt(2029200), BigInt(24350400)],
+      24: [BigInt(1029800), BigInt(24715200)],
+      36: [BigInt(717100), BigInt(25815600)],
+      48: [BigInt(565200), BigInt(27129600)],
+      60: [BigInt(476000), BigInt(28560000)],
+    };
+    for (const [months, [monthly, total]] of Object.entries(expected)) {
+      const r = quoteFinancing(cash, Number(months), '8', SUPPLIER_TABLE);
+      if (!r.ok) throw new Error(r.error.message);
+      expect(r.value.monthlyCents).toBe(monthly);
+      expect(r.value.totalCents).toBe(total);
+    }
+  });
+
+  it('rounds half up on exact .5 dinar boundaries', () => {
+    const table = { '12': '0.1' };
+    const at = (cashCents: number) => {
+      const r = quoteFinancing(BigInt(cashCents), 12, '8', table);
+      if (!r.ok) throw new Error(r.error.message);
+      return r.value.monthlyCents;
+    };
+    expect(at(1500)).toBe(BigInt(200)); // 1.5 DA -> 2 DA
+    expect(at(2500)).toBe(BigInt(300)); // 2.5 DA -> 3 DA
+    expect(at(1499)).toBe(BigInt(100)); // 1.499 DA -> 1 DA
+  });
+
+  it('a duration missing from the table is VALIDATION', () => {
+    const r = quoteFinancing(cash, 30, '8', SUPPLIER_TABLE);
+    expect(r.ok).toBe(false);
+  });
+
+  it('a malformed multiplier stored in the table is VALIDATION', () => {
+    expect(quoteFinancing(cash, 12, '8', { '12': '1.0' }).ok).toBe(false);
+  });
+
+  it('without a table the legacy result has no instalment fields', () => {
+    const r = quoteFinancing(cash, 36, '8', null);
+    if (!r.ok) throw new Error(r.error.message);
+    expect(Object.keys(r.value).sort()).toEqual(['cashCents', 'marginPercent', 'monthlyCents', 'months', 'totalCents']);
+    expect(r.value.totalCents).toBe(BigInt(25792000));
+    expect(r.value.monthlyCents).toBe(BigInt(716444));
+  });
+
+  it('parseMultiplier accepts 0 < x <= 1 with up to 12 decimals and rejects the rest', () => {
+    expect(parseMultiplier('0.0344774149')).toEqual({ num: BigInt(344774149), den: BigInt(10_000_000_000) });
+    expect(parseMultiplier('0.000000000001')).not.toBeNull();
+    expect(parseMultiplier('0.0000000000000')).toBeNull(); // 13 decimals
+    expect(parseMultiplier('0')).toBeNull();
+    expect(parseMultiplier('0.0')).toBeNull();
+    expect(parseMultiplier('1')).toBeNull();
+    expect(parseMultiplier('1.0')).toBeNull();
+    expect(parseMultiplier('0,03')).toBeNull();
+    expect(parseMultiplier('.03')).toBeNull();
+    expect(parseMultiplier('abc')).toBeNull();
+  });
+
+  it('a complete table validates', () => {
+    expect(financeSettingsError(withTable(SUPPLIER_TABLE))).toBeNull();
+  });
+
+  it('rejects a missing key, an extra key, a value >= 1 and a non-decimal value', () => {
+    const missing = { ...SUPPLIER_TABLE };
+    delete missing['60'];
+    expect(financeSettingsError(withTable(missing))).not.toBeNull();
+    expect(financeSettingsError(withTable({ ...SUPPLIER_TABLE, '72': '0.02' }))).not.toBeNull();
+    expect(financeSettingsError(withTable({ ...SUPPLIER_TABLE, '12': '1' }))).not.toBeNull();
+    expect(financeSettingsError(withTable({ ...SUPPLIER_TABLE, '12': '1.5' }))).not.toBeNull();
+    expect(financeSettingsError(withTable({ ...SUPPLIER_TABLE, '12': '0,0975' }))).not.toBeNull();
+    expect(financeSettingsError(withTable({ ...SUPPLIER_TABLE, '12': '0.0' }))).not.toBeNull();
+  });
+
+  it('a table no longer matching min/max/step is rejected', () => {
+    expect(financeSettingsError({ ...withTable(SUPPLIER_TABLE), maxMonths: 36 })).not.toBeNull();
   });
 });

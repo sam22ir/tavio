@@ -284,6 +284,7 @@ export const quoteQuery = z.object({
   months: z.coerce.number().int().min(1).max(120),
 });
 
+/** Legacy quotes keep their exact shape. The instalment fields appear only when an instalment table is set. */
 export function quoteJson(q: FinanceQuote) {
   return {
     cashCents: q.cashCents.toString(),
@@ -291,6 +292,9 @@ export function quoteJson(q: FinanceQuote) {
     monthlyCents: q.monthlyCents.toString(),
     months: q.months,
     marginPercent: q.marginPercent,
+    ...(q.firstPaymentCents !== undefined && q.installmentMultiplier !== undefined
+      ? { firstPaymentCents: q.firstPaymentCents.toString(), installmentMultiplier: q.installmentMultiplier }
+      : {}),
   };
 }
 

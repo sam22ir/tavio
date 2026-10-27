@@ -13,6 +13,9 @@ const ENTITY = 'credit_sales.finance_settings';
 /** Denominator of the 12-month year at the margin scale: 12 x 10^6 (margin is scaled by 10^6 as a fraction). */
 const YEAR_DENOM = BigInt(12_000_000);
 
+/** Instalment multiplier as written by the supplier file: "0." followed by 1 to 12 decimals. */
+const MULTIPLIER_RE = /^0\.\d{1,12}$/;
+
 export interface FinanceSettingsValues {
   marginPercentPerYear: string;
   minMonths: number;
@@ -20,6 +23,8 @@ export interface FinanceSettingsValues {
   stepMonths: number;
   minBasketCents: bigint;
   maxSalaryRatioPercent: number;
+  /** Month key -> decimal multiplier (instalment = cash x multiplier). Null keeps the margin formula. */
+  installmentMultipliers: Record<string, string> | null;
 }
 
 export const DEFAULT_FINANCE_SETTINGS: FinanceSettingsValues = {
@@ -29,6 +34,7 @@ export const DEFAULT_FINANCE_SETTINGS: FinanceSettingsValues = {
   stepMonths: 12,
   minBasketCents: BigInt(4_000_000),
   maxSalaryRatioPercent: 30,
+  installmentMultipliers: null,
 };
 
 export interface FinanceQuote {
@@ -37,6 +43,23 @@ export interface FinanceQuote {
   monthlyCents: bigint;
   months: number;
   marginPercent: string;
+  /** Set only on the instalment-table path: the first instalment is paid at signing and equals the monthly amount. */
+  firstPaymentCents?: bigint;
+  /** Set only on the instalment-table path: the multiplier string used for this duration. */
+  installmentMultiplier?: string;
+}
+
+/**
+ * Parses a supplier multiplier such as "0.0344774149" into an exact fraction num / den (den = 10^decimals).
+ * No floats. Null unless the string matches MULTIPLIER_RE and the value is in (0, 1].
+ */
+export function parseMultiplier(multiplier: string): { num: bigint; den: bigint } | null {
+  if (!MULTIPLIER_RE.test(multiplier)) return null;
+  const digits = multiplier.slice(2);
+  const num = BigInt(digits);
+  const den = BigInt(`1${'0'.repeat(digits.length)}`);
+  if (num <= BigInt(0) || num > den) return null;
+  return { num, den };
 }
 
 /** Parses a margin percent such as "8", "8.5" or "8.0000" into an integer: percent x 10^4 (no floats). Null when invalid. */
@@ -56,19 +79,48 @@ export function allowedMonths(s: Pick<FinanceSettingsValues, 'minMonths' | 'maxM
 }
 
 /**
- * Pure: Facilité's formula, financed total = cash x (1 + margin% x months / 12), monthly = total / months.
- * Computed in one integer expression, so no float and no truncation of margin x months / 12.
+ * Pure: quote for a cash basket and a duration.
+ * Without an instalment table: Facilité's margin formula, financed total = cash x (1 + margin% x months / 12),
+ * monthly = total / months, computed in one integer expression (no float, no truncation of margin x months / 12).
  *   total   = round(cash x (D + M x months) / D)
  *   monthly = round(cash x (D + M x months) / (D x months))    (from the unrounded total, as Facilité does)
  * where D = 12 x 10^6 and M = margin percent x 10^4 (see parseMarginScaled).
- * Example: 208 000 DA, 36 months, 8 % gives total 257 920 DA and monthly 716 444 centimes = 7 164.44 DA
- * (Facilité shows 7 164 DA after rounding to whole DA).
+ * Example: 208 000 DA, 36 months, 8 % gives total 257 920 DA and monthly 716 444 centimes = 7 164.44 DA.
+ *
+ * With an instalment table (installmentMultipliers) and the duration present in it:
+ *   monthly = round_half_up(cash x multiplier / 100) x 100 (whole dinars), total = monthly x months,
+ *   firstPaymentCents = monthly. Example: 208 000 DA, 36 months, multiplier 0.0344774149 gives 7 171 DA a month.
  */
-export function quoteFinancing(cashCents: bigint, months: number, marginPercent: string): Result<FinanceQuote> {
+export function quoteFinancing(
+  cashCents: bigint,
+  months: number,
+  marginPercent: string,
+  installmentMultipliers: Record<string, string> | null = null,
+): Result<FinanceQuote> {
   const marginScaled = parseMarginScaled(marginPercent);
   if (marginScaled === null) return err('VALIDATION', 'invalid margin', { field: 'marginPercent' });
   if (cashCents <= BigInt(0)) return err('VALIDATION', 'cash must be positive', { field: 'cashCents' });
   if (!Number.isInteger(months) || months < 1) return err('VALIDATION', 'invalid months', { field: 'months' });
+  if (installmentMultipliers !== null) {
+    const raw = Object.prototype.hasOwnProperty.call(installmentMultipliers, String(months))
+      ? installmentMultipliers[String(months)]
+      : undefined;
+    if (raw === undefined) return err('VALIDATION', 'duration not in the instalment table', { field: 'months' });
+    const multiplier = parseMultiplier(raw);
+    if (multiplier === null) return err('VALIDATION', 'invalid instalment multiplier', { field: 'installmentMultipliers' });
+    const hundred = BigInt(100);
+    // cash (centimes) x num / den / 100 = whole dinars; round half up, then back to centimes.
+    const monthlyCents = roundHalfUp(cashCents * multiplier.num, multiplier.den * hundred) * hundred;
+    return ok({
+      cashCents,
+      totalCents: monthlyCents * BigInt(months),
+      monthlyCents,
+      months,
+      marginPercent: marginPercent.trim(),
+      firstPaymentCents: monthlyCents,
+      installmentMultiplier: raw,
+    });
+  }
   const m = BigInt(months);
   // marginScaled = percent x 10^4, so percent / 100 x months / 12 = marginScaled x months / (12 x 10^6) = marginScaled x months / D
   const numerator = cashCents * (YEAR_DENOM + marginScaled * m);
@@ -92,6 +144,20 @@ export function financeSettingsError(s: FinanceSettingsValues): string | null {
   if (!Number.isInteger(s.maxSalaryRatioPercent) || s.maxSalaryRatioPercent < 1 || s.maxSalaryRatioPercent > 100) {
     return 'maxSalaryRatioPercent must be 1 to 100';
   }
+  // Checked last: allowedMonths needs the step checks above to pass.
+  if (s.installmentMultipliers !== null) {
+    const expected = allowedMonths(s).map(String).sort();
+    const keys = Object.keys(s.installmentMultipliers).sort();
+    if (keys.length !== expected.length || keys.some((k, i) => k !== expected[i])) {
+      return 'installmentMultipliers must have exactly one key per allowed duration';
+    }
+    for (const k of keys) {
+      const value = s.installmentMultipliers[k];
+      if (typeof value !== 'string' || parseMultiplier(value) === null) {
+        return `installmentMultipliers["${k}"] must be a decimal string 0.x with up to 12 decimals, in (0, 1]`;
+      }
+    }
+  }
   return null;
 }
 
@@ -104,6 +170,7 @@ export const financeSettingsPatch = z
     stepMonths: z.number().int().min(1).max(120).optional(),
     minBasketCents: z.string().regex(/^\d{1,15}$/).optional(),
     maxSalaryRatioPercent: z.number().int().min(1).max(100).optional(),
+    installmentMultipliers: z.record(z.string(), z.string()).nullable().optional(),
   })
   .strict();
 export type FinanceSettingsPatch = z.infer<typeof financeSettingsPatch>;
@@ -118,6 +185,7 @@ export async function loadFinanceSettings(ctx: Ctx): Promise<FinanceSettingsValu
       stepMonths: creditFinanceSettings.stepMonths,
       minBasketCents: creditFinanceSettings.minBasketCents,
       maxSalaryRatioPercent: creditFinanceSettings.maxSalaryRatioPercent,
+      installmentMultipliers: creditFinanceSettings.installmentMultipliers,
     })
     .from(creditFinanceSettings)
     .where(eq(creditFinanceSettings.companyId, ctx.companyId))
@@ -143,6 +211,8 @@ export async function saveFinanceSettings(ctx: Ctx, patch: FinanceSettingsPatch)
     stepMonths: patch.stepMonths ?? current.stepMonths,
     minBasketCents: patch.minBasketCents !== undefined ? BigInt(patch.minBasketCents) : current.minBasketCents,
     maxSalaryRatioPercent: patch.maxSalaryRatioPercent ?? current.maxSalaryRatioPercent,
+    // null clears the table; undefined keeps the stored one.
+    installmentMultipliers: patch.installmentMultipliers !== undefined ? patch.installmentMultipliers : current.installmentMultipliers,
   };
   const problem = financeSettingsError(next);
   if (problem) return err('VALIDATION', problem, { field: 'finance' });
@@ -176,5 +246,5 @@ export async function quoteForCompany(ctx: Ctx, cashCents: bigint, months: numbe
   if (!allowedMonths(settings).includes(months)) {
     return err('VALIDATION', 'duration not allowed', { field: 'months' });
   }
-  return quoteFinancing(cashCents, months, settings.marginPercentPerYear);
+  return quoteFinancing(cashCents, months, settings.marginPercentPerYear, settings.installmentMultipliers);
 }

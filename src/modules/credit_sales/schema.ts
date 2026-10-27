@@ -397,6 +397,9 @@ export const creditFinanceSettings = pgTable(
     minBasketCents: bigint('min_basket_cents', { mode: 'bigint' }).notNull().default(sql`4000000`),
     // Maximum monthly payment as a percent of the declared net salary.
     maxSalaryRatioPercent: integer('max_salary_ratio_percent').notNull().default(30),
+    // Optional instalment table from the supplier file: month key -> decimal multiplier, e.g. {"36":"0.0344774149"}.
+    // Null keeps the margin formula. Maintained by financeSettingsError (keys = allowed months).
+    installmentMultipliers: jsonb('installment_multipliers').$type<Record<string, string> | null>(),
   },
   (t) => [
     uniqueIndex('credit_sales_finance_settings_company_key').on(t.companyId),
