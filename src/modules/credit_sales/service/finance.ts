@@ -13,8 +13,8 @@ const ENTITY = 'credit_sales.finance_settings';
 /** Denominator of the 12-month year at the margin scale: 12 x 10^6 (margin is scaled by 10^6 as a fraction). */
 const YEAR_DENOM = BigInt(12_000_000);
 
-/** Instalment multiplier as written by the supplier file: "0." followed by 1 to 12 decimals. */
-const MULTIPLIER_RE = /^0\.\d{1,12}$/;
+/** Instalment multiplier as written by the supplier file: "0." followed by 1 to 10 decimals. */
+const MULTIPLIER_RE = /^0\.\d{1,10}$/;
 
 export interface FinanceSettingsValues {
   marginPercentPerYear: string;
@@ -154,7 +154,7 @@ export function financeSettingsError(s: FinanceSettingsValues): string | null {
     for (const k of keys) {
       const value = s.installmentMultipliers[k];
       if (typeof value !== 'string' || parseMultiplier(value) === null) {
-        return `installmentMultipliers["${k}"] must be a decimal string 0.x with up to 12 decimals, in (0, 1]`;
+        return `installmentMultipliers["${k}"] must be a decimal string 0.x with up to 10 decimals, in (0, 1]`;
       }
     }
   }

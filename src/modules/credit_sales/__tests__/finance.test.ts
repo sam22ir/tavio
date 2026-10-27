@@ -146,10 +146,10 @@ describe('instalment table (supplier multipliers)', () => {
     expect(r.value.monthlyCents).toBe(BigInt(716444));
   });
 
-  it('parseMultiplier accepts 0 < x <= 1 with up to 12 decimals and rejects the rest', () => {
+  it('parseMultiplier accepts 0 < x <= 1 with up to 10 decimals and rejects the rest', () => {
     expect(parseMultiplier('0.0344774149')).toEqual({ num: BigInt(344774149), den: BigInt(10_000_000_000) });
-    expect(parseMultiplier('0.000000000001')).not.toBeNull();
-    expect(parseMultiplier('0.0000000000000')).toBeNull(); // 13 decimals
+    expect(parseMultiplier('0.0000000001')).not.toBeNull(); // 10 decimals
+    expect(parseMultiplier('0.00000000001')).toBeNull(); // 11 decimals
     expect(parseMultiplier('0')).toBeNull();
     expect(parseMultiplier('0.0')).toBeNull();
     expect(parseMultiplier('1')).toBeNull();

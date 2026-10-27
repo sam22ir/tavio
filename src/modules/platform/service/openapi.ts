@@ -46,7 +46,7 @@ export function buildOpenApiDocument(baseUrl: string): Record<string, unknown> {
             minBasketCents: { type: 'string', description: 'Centimes, decimal string' }, maxSalaryRatioPercent: { type: 'integer' },
             installmentMultipliers: {
               type: ['object', 'null'],
-              description: 'Optional instalment table: one key per allowed duration (minMonths..maxMonths by stepMonths), value a decimal string 0.x (up to 12 decimals, in (0, 1]). Null uses the margin formula. Monthly = round half up(cash x multiplier) to whole DA; the first instalment is paid at signing.',
+              description: 'Optional instalment table: one key per allowed duration (minMonths..maxMonths by stepMonths), value a decimal string 0.x (up to 10 decimals, in (0, 1]). Null uses the margin formula. Monthly = round half up(cash x multiplier) to whole DA; the first instalment is paid at signing.',
               additionalProperties: { type: 'string' },
             },
           },
