@@ -1,5 +1,5 @@
 // Seeded roles for every new company (DATA_MODEL.md 2.4, task W2-E).
-export type DefaultRoleKey = 'owner' | 'admin' | 'manager' | 'staff';
+export type DefaultRoleKey = 'owner' | 'admin' | 'manager' | 'staff' | 'dealer';
 
 export interface DefaultRole {
   readonly key: DefaultRoleKey;
@@ -13,7 +13,19 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
   {
     key: 'manager',
     name: 'Manager',
-    permissions: ['contacts.*', 'products.*', 'credit_sales.*', 'crm.*', 'settings.read'],
+    // No products.* wildcard: it would match products.product.approve. Only owner and admin (*) approve.
+    permissions: [
+      'contacts.*',
+      'products.product.read',
+      'products.product.write',
+      'products.product.delete',
+      'products.category.read',
+      'products.category.write',
+      'products.category.delete',
+      'credit_sales.*',
+      'crm.*',
+      'settings.read',
+    ],
   },
   {
     key: 'staff',
@@ -26,6 +38,13 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
       'credit_sales.payment.write',
       'crm.lead.*',
     ],
+  },
+  // Dealer users (marketplace). Scoped to their dealer by memberships.dealer_id and the dealer RLS policies.
+  // No crm or customer data: leads and partners are not granted in Phase 1.
+  {
+    key: 'dealer',
+    name: 'Dealer',
+    permissions: ['products.product.read', 'products.product.write', 'products.category.read', 'sales.order.read'],
   },
 ];
 

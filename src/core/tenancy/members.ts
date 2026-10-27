@@ -4,8 +4,9 @@ import { getDb } from '@/core/db/client';
 import { memberships, roles, users } from '@/core/db/schema';
 import type { Db } from '@/core/db/types';
 import { err, ok, type Result } from '@/core/result';
+import { DEALER_ROLE_KEY } from './dealer-scope';
 
-export const MEMBER_ROLE_KEYS = ['owner', 'admin', 'manager', 'staff'] as const;
+export const MEMBER_ROLE_KEYS = ['owner', 'admin', 'manager', 'staff', 'dealer'] as const;
 export type MemberRoleKey = (typeof MEMBER_ROLE_KEYS)[number];
 
 export interface MemberRow {
@@ -73,6 +74,8 @@ export async function changeRole(
   db: Db = getDb(),
 ): Promise<Result<void>> {
   if (!isMemberRoleKey(roleKey)) return err('VALIDATION', 'unknown role');
+  // A dealer membership is bound to a dealer at invitation time. Changing a role never creates one.
+  if (roleKey === DEALER_ROLE_KEY) return err('VALIDATION', 'the dealer role is set by invitation', { field: 'roleKey' });
   const actorRole = await getMemberRole(actorUserId, companyId, db);
   const manager = await assertManager(actorUserId, companyId, db);
   if (!manager.ok) return manager;
@@ -95,7 +98,8 @@ export async function changeRole(
       .from(roles)
       .where(and(eq(roles.companyId, companyId), eq(roles.key, roleKey)));
     if (!role) return err('NOT_FOUND', 'role not found');
-    await tx.update(memberships).set({ roleId: role.id }).where(eq(memberships.id, membershipId));
+    // A change of role drops any dealer binding: only the dealer role may carry one.
+    await tx.update(memberships).set({ roleId: role.id, dealerId: null }).where(eq(memberships.id, membershipId));
     return ok(undefined);
   });
 }

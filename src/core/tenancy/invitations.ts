@@ -2,18 +2,19 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { and, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import { getDb } from '@/core/db/client';
-import { companies, invitations, memberships, roles, users } from '@/core/db/schema';
+import { companies, dealers, invitations, memberships, roles, users } from '@/core/db/schema';
 import type { Db } from '@/core/db/types';
 import type { Locale } from '@/core/ctx';
 import { err, ok, type Result } from '@/core/result';
 import { emailConfigured, sendEmail } from '@/core/adapters/email';
 import { invitationEmail } from '@/core/auth/emails';
 import { canManageTeam, getMemberRole, isMemberRoleKey } from './members';
+import { DEALER_ROLE_KEY, membershipScopeError } from './dealer-scope';
 
 export const INVITE_TTL_DAYS = 7;
 /** Invitations a company may create per rolling hour. Resends count. */
 export const INVITE_HOURLY_LIMIT = 30;
-export const INVITABLE_ROLE_KEYS = ['admin', 'manager', 'staff'] as const;
+export const INVITABLE_ROLE_KEYS = ['admin', 'manager', 'staff', 'dealer'] as const;
 export type InvitableRoleKey = (typeof INVITABLE_ROLE_KEYS)[number];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -27,6 +28,8 @@ export interface CreateInvitationInput {
   baseUrl?: string;
   /** Open invitation this one replaces (resend). It is revoked when the new one is created. */
   replaces?: string;
+  /** Required when roleKey is `dealer`, and must be null otherwise. The dealer the invited user is bound to. */
+  dealerId?: string | null;
 }
 
 export interface CreatedInvitation {
@@ -123,6 +126,17 @@ export async function createInvitation(
   if (!EMAIL_RE.test(email)) return err('VALIDATION', 'invalid email');
   if (!isInvitableRole(input.roleKey)) return err('VALIDATION', 'role cannot be invited');
   const roleKey = input.roleKey;
+  const dealerId = input.dealerId ?? null;
+  if (membershipScopeError(roleKey, dealerId)) {
+    return err('VALIDATION', 'a dealer invitation needs a dealer; other roles take none', { field: 'dealerId' });
+  }
+  if (dealerId !== null) {
+    const [dealer] = await db
+      .select({ active: dealers.active })
+      .from(dealers)
+      .where(and(eq(dealers.id, dealerId), eq(dealers.companyId, companyId)));
+    if (!dealer?.active) return err('VALIDATION', 'dealer not found or inactive', { field: 'dealerId' });
+  }
 
   const inviterRole = await getMemberRole(userId, companyId, db);
   if (!canManageTeam(inviterRole)) return err('FORBIDDEN', 'only owners and admins can invite');
@@ -208,6 +222,7 @@ export async function createInvitation(
         companyId,
         email,
         roleKey,
+        dealerId,
         tokenHash: hashInviteToken(token),
         expiresAt,
         invitedBy: userId,
@@ -294,7 +309,7 @@ export async function resendInvitation(
   const role = await getMemberRole(userId, companyId, db);
   if (!canManageTeam(role)) return err('FORBIDDEN', 'only owners and admins can resend invitations');
   const [inv] = await db
-    .select({ email: invitations.email, roleKey: invitations.roleKey })
+    .select({ email: invitations.email, roleKey: invitations.roleKey, dealerId: invitations.dealerId })
     .from(invitations)
     .where(
       and(
@@ -305,7 +320,12 @@ export async function resendInvitation(
       ),
     );
   if (!inv) return err('NOT_FOUND', 'invitation not found');
-  return createInvitation(userId, companyId, { ...options, email: inv.email, roleKey: inv.roleKey, replaces: invitationId }, db);
+  return createInvitation(
+    userId,
+    companyId,
+    { ...options, email: inv.email, roleKey: inv.roleKey, dealerId: inv.dealerId, replaces: invitationId },
+    db,
+  );
 }
 
 function stateOf(row: { acceptedAt: Date | null; revokedAt: Date | null; expiresAt: Date }): InvitationState {
@@ -370,7 +390,17 @@ export async function acceptInvitation(
       .select({ id: roles.id, key: roles.key })
       .from(roles)
       .where(and(eq(roles.companyId, inv.companyId), eq(roles.key, inv.roleKey)));
-    if (!role || !isMemberRoleKey(role.key)) return err('NOT_FOUND', 'role not found');
+    if (!role || !(isMemberRoleKey(role.key) || role.key === DEALER_ROLE_KEY)) return err('NOT_FOUND', 'role not found');
+    // A dealer invitation binds the user to the dealer it was made for. Every other role binds to none.
+    const dealerId = inv.dealerId ?? null;
+    if (membershipScopeError(role.key, dealerId)) return err('STATE', 'invitation has no valid dealer', { reason: 'invalid_dealer' });
+    if (dealerId !== null) {
+      const [dealer] = await tx
+        .select({ active: dealers.active })
+        .from(dealers)
+        .where(and(eq(dealers.id, dealerId), eq(dealers.companyId, inv.companyId)));
+      if (!dealer?.active) return err('STATE', 'dealer is missing or inactive', { reason: 'invalid_dealer' });
+    }
 
     const now = new Date();
     const [existing] = await tx
@@ -382,13 +412,14 @@ export async function acceptInvitation(
     if (existing) {
       await tx
         .update(memberships)
-        .set({ roleId: role.id, status: 'active', joinedAt: now, invitedEmail: null, inviteTokenHash: null, inviteExpiresAt: null })
+        .set({ roleId: role.id, dealerId, status: 'active', joinedAt: now, invitedEmail: null, inviteTokenHash: null, inviteExpiresAt: null })
         .where(eq(memberships.id, existing.id));
     } else {
       await tx.insert(memberships).values({
         companyId: inv.companyId,
         userId,
         roleId: role.id,
+        dealerId,
         status: 'active',
         joinedAt: now,
         createdBy: userId,
