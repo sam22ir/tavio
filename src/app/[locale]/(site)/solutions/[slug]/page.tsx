@@ -1,10 +1,8 @@
-import { RevoraLogo } from '@/site/components/brand/RevoraLogo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
 import { routing } from '@/i18n/routing';
 import { buildMetadata, SOLUTION_SLUGS } from '@/site/seo';
 import { localeHref } from '@/site/content/nav';
@@ -14,18 +12,7 @@ import {
   type SolutionModuleKey,
   type SolutionSlug,
 } from '@/site/content/solutions';
-import {
-  ConnectorDiagram,
-  PageHero,
-  CtaBand,
-  CtaLink,
-  DeviceFrame,
-  Emphasis,
-  FeatureList,
-  PillLabel,
-  Reveal,
-  Section,
-} from '@/site/components';
+import { ContrastFields, PageHero, CtaBand, CtaLink, DeviceFrame, FeatureList, Section } from '@/site/components';
 
 /** Only the listed slugs exist; anything else is a 404 at build time. */
 export const dynamicParams = false;
@@ -64,107 +51,77 @@ export default async function SolutionPage({ params }: { params: Params }) {
 
   return (
     <>
-<PageHero
-          eyebrow={t('indexEyebrow')}
-          title={item('headline')}
-          subtitle={item('short')}
-          actions={
-            <>
-              <CtaLink href={signupHref} label={t('cta')} variant="light" />
-              <CtaLink href={localeHref(locale, '/solutions')} label={t('seeAll')} variant="light" arrow={false} />
-            </>
-          }
-        />
+      <PageHero
+        title={item('headline')}
+        subtitle={item('short')}
+        actions={
+          <>
+            <CtaLink href={signupHref} label={t('cta')} variant="accent" />
+            <CtaLink href={localeHref(locale, '/solutions')} label={t('seeAll')} variant="light" arrow={false} />
+          </>
+        }
+      />
 
       {/* Before and after: the paper-and-notebook version against the Revora version. */}
-      <Reveal>
-        <Section tone="muted">
-          <div className="flex flex-col gap-12">
-            <div className="flex max-w-2xl flex-col gap-5">
-              <h2 className="s-h2">
-                <Emphasis text={t('problemTitle')} />
-              </h2>
-              <p className="text-[17px] leading-relaxed text-[color:var(--s-muted)]">{item('problem')}</p>
-            </div>
-            <ConnectorDiagram
-              beforeLabel={t('beforeLabel')}
-              afterLabel={t('afterLabel')}
-              before={before}
-              after={after}
-              center={<span className="inline-flex size-16 items-center justify-center rounded-2xl bg-white shadow-md"><RevoraLogo variant="mark" className="h-8 w-8" /></span>}
-            />
+      <Section className="mt-12 md:mt-20" tone="muted">
+        <div className="flex flex-col gap-14">
+          <div className="grid gap-6 md:grid-cols-12 md:gap-10">
+            <h2 className="s-h2 md:col-span-7">{t('problemTitle')}</h2>
+            <p className="s-body max-w-[46ch] md:col-span-5 md:col-start-8">{item('problem')}</p>
           </div>
-        </Section>
-      </Reveal>
+          <ContrastFields beforeLabel={t('beforeLabel')} afterLabel={t('afterLabel')} before={before} after={after} />
+        </div>
+      </Section>
+
+      {/* The screen this business works in, with the modules it uses. */}
+      <Section>
+        <div className="grid items-start gap-12 md:grid-cols-12 md:gap-10">
+          <div className="flex flex-col gap-6 md:col-span-5">
+            <h2 className="s-h2">{t('solutionTitle')}</h2>
+            <p className="s-body max-w-[44ch]">{item('solution')}</p>
+            <FeatureList items={features} />
+          </div>
+          <div className="min-w-0 md:col-span-6">
+            <DeviceFrame name={seed.screen} locale={locale} alt={item('title')} />
+          </div>
+        </div>
+      </Section>
 
       {/* Revora platform and services: the method behind the software. */}
-      <Reveal>
-        <Section className="pt-0">
-          <div className="s-panel grid gap-6 p-7 md:grid-cols-[1fr_auto] md:items-center md:p-10">
-            <div className="flex flex-col gap-3">
-              <h2 className="text-xl">{t('services.title')}</h2>
-              <p className="leading-relaxed text-[color:var(--s-muted)]">{t('services.body')}</p>
-            </div>
-            <CtaLink href={localeHref(locale, '/services')} label={t('services.cta')} />
+      <Section tone="muted">
+        <div className="grid gap-8 md:grid-cols-12 md:items-end">
+          <div className="flex flex-col gap-5 md:col-span-6">
+            <h2 className="s-h2">{t('services.title')}</h2>
+            <p className="s-body max-w-[50ch]">{t('services.body')}</p>
           </div>
-        </Section>
-      </Reveal>
-
-      {/* Screenshot of the most relevant screen, with the modules this business uses. */}
-      <Reveal>
-        <Section>
-          <div className="grid items-center gap-12 md:grid-cols-2 md:gap-20">
-            <div className="flex flex-col gap-6">
-              <PillLabel>{t('modulesTitle')}</PillLabel>
-              <h2 className="s-h2 !text-[2.25rem] md:!text-[2.75rem]">
-                <Emphasis text={t('solutionTitle')} />
-              </h2>
-              <p className="text-[17px] leading-relaxed text-[color:var(--s-muted)]">{item('solution')}</p>
-              <FeatureList items={features} />
-            </div>
-            <div className="min-w-0">
-              <DeviceFrame name={seed.screen} locale={locale} alt={item('title')} />
-            </div>
+          <div className="md:col-span-4 md:col-start-7 md:justify-self-end">
+            <CtaLink href={localeHref(locale, '/services')} label={t('services.cta')} variant="dark" />
           </div>
-        </Section>
-      </Reveal>
+        </div>
+      </Section>
 
-      <Reveal>
-        <Section tone="muted">
-          <div className="flex flex-col gap-10">
-            <h2 className="s-h2 !text-[2rem] md:!text-[2.5rem]">
-              <Emphasis text={t('related')} />
-            </h2>
-            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-              {related.map((s) => (
-                <li key={s} className="h-full">
-                  <Link
-                    href={localeHref(locale, `/solutions/${s}`)}
-                    className="s-panel group flex h-full flex-col gap-3 p-6 transition-transform duration-500 hover:-translate-y-1"
-                  >
-                    <span className="font-semibold">{t(`items.${s}.title`)}</span>
-                    <span className="text-sm leading-relaxed text-[color:var(--s-muted)]">{t(`items.${s}.problemLine`)}</span>
-                    <span className="mt-auto inline-flex items-center gap-2 pt-2 text-sm font-semibold text-[color:var(--s-accent)]">
-                      {t('open')}
-                      <ArrowRight size={16} strokeWidth={1.75} className="s-flip-rtl" aria-hidden />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Section>
-      </Reveal>
+      <Section>
+        <div className="flex flex-col gap-12">
+          <h2 className="s-h2">{t('related')}</h2>
+          <ul className="grid grid-cols-1 gap-1.5 md:grid-cols-2 lg:grid-cols-4">
+            {related.map((s) => (
+              <li key={s}>
+                <Link href={localeHref(locale, `/solutions/${s}`)} className="s-tone s-lift flex h-full flex-col gap-6 p-6">
+                  <DeviceFrame name={SOLUTION_SEEDS[s].screen} locale={locale} alt="" className="aspect-[16/10] overflow-hidden [&_img]:h-full [&_img]:object-cover [&_img]:object-left-top" />
+                  <span className="s-h3">{t(`items.${s}.title`)}</span>
+                  <span className="s-body">{t(`items.${s}.problemLine`)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Section>
 
-      <Reveal>
-        <Section className="pt-0">
-          <CtaBand
-            title={t('ctaTitle')}
-            body={t('ctaBody')}
-            primary={{ label: t('cta'), href: signupHref }}
-          />
-        </Section>
-      </Reveal>
+      <CtaBand
+        title={t('ctaTitle')}
+        body={t('ctaBody')}
+        primary={{ label: t('cta'), href: signupHref }}
+      />
     </>
   );
 }

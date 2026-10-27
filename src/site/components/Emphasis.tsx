@@ -1,14 +1,4 @@
-import { Fragment } from 'react';
-
-/** Renders `*word*` segments in the accent style (Instrument Serif italic, or Aref Ruqaa for Arabic). */
+/** Titles may carry `*word*` markers from the message files; the markers are dropped and the words stay plain. */
 export function Emphasis({ text }: { text: string }) {
-  return text.split('*').map((part, i) =>
-    i % 2 === 1 ? (
-      <span key={i} className="s-accent">
-        {part}
-      </span>
-    ) : (
-      <Fragment key={i}>{part}</Fragment>
-    ),
-  );
+  return <>{text.replace(/\*/g, '')}</>;
 }

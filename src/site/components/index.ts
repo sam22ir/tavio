@@ -1,22 +1,12 @@
 // Shared marketing-site building blocks. Import from '@/site/components'.
 export { Section, SectionHeading } from './Section';
-export { Badge } from './Badge';
-export { Hero } from './Hero';
-export { FeatureGrid, type FeatureGridItem } from './FeatureGrid';
-export { FeatureRow } from './FeatureRow';
+
 export { CtaBand } from './CtaBand';
 export { CtaLink } from './CtaLink';
 export { Faq } from './Faq';
 export { PricingCards, type PricingPlan } from './PricingCards';
-export { Steps } from './Steps';
-export { MockScreen, type MockVariant } from './MockScreen';
 export { DeviceFrame } from './DeviceFrame';
-export { ConnectorDiagram } from './ConnectorDiagram';
-export { ModulesOrbit } from './ModulesOrbit';
-export { CurvedTimeline } from './CurvedTimeline';
-export { FloatingBadges } from './FloatingBadges';
 export { FeatureList } from './FeatureList';
-export { PillLabel } from './PillLabel';
 export { PageHero } from './PageHero';
 export { Emphasis } from './Emphasis';
 export { SiteHeader } from './SiteHeader';
@@ -25,3 +15,8 @@ export { LocaleSwitcher } from './LocaleSwitcher';
 export type { SiteAction } from './types';
 export { Reveal, RevealList, RevealItem } from './motion/Reveal';
 export { Parallax } from './motion/Parallax';
+export { ContrastFields } from './ContrastFields';
+export { ModuleWall } from './ModuleWall';
+export { StageBar } from './StageBar';
+export { PillarBar } from './PillarBar';
+export { ScreenStrip } from './ScreenStrip';

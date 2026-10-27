@@ -31,9 +31,9 @@ export function ContactForm() {
 
   if (state.status === 'sent') {
     return (
-      <div role="status" className="s-panel flex flex-col gap-3 p-6 md:p-8">
-        <h2 className="text-xl font-semibold tracking-tight">{t('success.title')}</h2>
-        <p className="leading-relaxed text-muted-foreground">{t('success.body')}</p>
+      <div role="status" className="s-tone flex flex-col gap-3 p-6 md:p-10">
+        <h2 className="s-h3">{t('success.title')}</h2>
+        <p className="s-body">{t('success.body')}</p>
       </div>
     );
   }
@@ -42,10 +42,10 @@ export function ContactForm() {
   const invalid = (name: string) => Boolean(errs[name]);
 
   return (
-    <form action={formAction} className="s-panel flex min-w-0 flex-col gap-5 p-6 md:p-8" noValidate>
+    <form action={formAction} className="s-panel flex min-w-0 flex-col gap-5 p-6 md:p-10" noValidate>
       <div className="grid min-w-0 gap-5 sm:grid-cols-2">
         <label className="flex min-w-0 flex-col gap-2 sm:col-span-2">
-          <span className="text-sm font-medium">{t('type.label')}</span>
+          <span className="text-[1rem] font-semibold">{t('type.label')}</span>
           <select
             name="type"
             value={type}
@@ -108,11 +108,11 @@ export function ContactForm() {
         <button
           type="submit"
           disabled={pending}
-          className="s-btn s-btn-dark inline-flex h-12 w-full items-center justify-center rounded-full px-7 text-base font-medium disabled:opacity-60 md:w-auto"
+          className="s-btn s-btn-accent w-full disabled:opacity-60 md:w-auto"
         >
           {pending ? t('form.sending') : t('form.submit')}
         </button>
-        <p className="min-w-0 break-words text-sm text-muted-foreground">{t('form.hint')}</p>
+        <p className="min-w-0 break-words text-[1rem]">{t('form.hint')}</p>
       </div>
     </form>
   );

@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { routing, type Locale } from '@/i18n/routing';
 import { localeHref } from '@/site/content/nav';
 import { buildMetadata } from '@/site/seo';
-import { PageHero, CtaBand, Reveal, Section } from '@/site/components';
+import { PageHero, CtaBand, ScreenStrip, Section } from '@/site/components';
 import { FaqFilter } from './FaqFilter';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -25,25 +25,21 @@ export default async function FaqPage({ params }: { params: Promise<{ locale: st
 
   return (
     <>
-<PageHero eyebrow={t('eyebrow')} title={t('title')} subtitle={t('body')} />
+      <PageHero title={t('title')} subtitle={t('body')} />
 
-      <Reveal>
-        <Section className="pt-8">
-          <div className="mx-auto max-w-3xl">
-            <FaqFilter groups={groups} allLabel={t('all')} />
-          </div>
-        </Section>
-      </Reveal>
+      <Section className="pt-12 md:pt-20">
+        <FaqFilter groups={groups} allLabel={t('all')} />
+      </Section>
 
-      <Reveal>
-        <Section className="pt-0">
-          <CtaBand
-            title={t('cta.title')}
-            body={t('cta.body')}
-            primary={{ label: t('cta.primary'), href: localeHref(locale, '/contact') }}
-          />
-        </Section>
-      </Reveal>
+      <section className="s-wrap pb-20 md:pb-36">
+        <ScreenStrip locale={locale} />
+      </section>
+
+      <CtaBand
+        title={t('cta.title')}
+        body={t('cta.body')}
+        primary={{ label: t('cta.primary'), href: localeHref(locale, '/contact') }}
+      />
     </>
   );
 }

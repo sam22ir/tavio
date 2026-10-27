@@ -3,22 +3,12 @@ import Link from 'next/link';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { ArrowRight, Briefcase, Car, Factory, GraduationCap, HeartPulse, Refrigerator, ShoppingCart, type LucideIcon } from 'lucide-react';
 import { routing } from '@/i18n/routing';
 import { buildMetadata, SOLUTION_SLUGS } from '@/site/seo';
+import { SOLUTION_SEEDS } from '@/site/content/solutions';
 import { localeHref } from '@/site/content/nav';
-import { SOLUTION_SEEDS, type SolutionSlug } from '@/site/content/solutions';
-import { PageHero, CtaBand, CtaLink, Reveal, RevealItem, RevealList, Section } from '@/site/components';
+import { PageHero, CtaBand, CtaLink, DeviceFrame, RevealItem, RevealList, Section } from '@/site/components';
 
-const ICONS: Record<(typeof SOLUTION_SEEDS)[SolutionSlug]['icon'], LucideIcon> = {
-  appliance: Refrigerator,
-  car: Car,
-  clinic: HeartPulse,
-  training: GraduationCap,
-  store: ShoppingCart,
-  services: Briefcase,
-  industry: Factory,
-};
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -35,60 +25,47 @@ export default async function SolutionsIndexPage({ params }: { params: Promise<{
 
   return (
     <>
-<PageHero eyebrow={t('indexEyebrow')} title={t('indexTitle')} subtitle={t('indexBody')} />
+      <PageHero title={t('indexTitle')} subtitle={t('indexBody')} />
 
-      {/* One card per business type: icon, the problem in one line, and a link. */}
-      <Reveal>
-        <Section className="pt-6">
-          <RevealList className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {SOLUTION_SLUGS.map((slug) => {
-              const Icon = ICONS[SOLUTION_SEEDS[slug].icon];
-              return (
-                <RevealItem key={slug} className="h-full">
-                  <Link
-                    href={localeHref(locale, `/solutions/${slug}`)}
-                    className="s-panel group flex h-full flex-col gap-6 p-7 transition-transform duration-500 hover:-translate-y-1 md:p-8"
-                  >
-                    <span className="inline-flex size-12 items-center justify-center rounded-full bg-[var(--s-accent-soft)] text-[color:var(--s-accent)]">
-                      <Icon size={22} strokeWidth={1.75} aria-hidden />
-                    </span>
-                    <div className="flex flex-1 flex-col gap-3">
-                      <h2 className="text-xl">{t(`items.${slug}.title`)}</h2>
-                      <p className="leading-relaxed text-[color:var(--s-muted)]">{t(`items.${slug}.problemLine`)}</p>
-                    </div>
-                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-[color:var(--s-accent)]">
-                      {t('open')}
-                      <ArrowRight size={16} strokeWidth={1.75} className="s-flip-rtl transition-transform duration-500 group-hover:translate-x-1" aria-hidden />
-                    </span>
-                  </Link>
-                </RevealItem>
-              );
-            })}
-          </RevealList>
-        </Section>
-      </Reveal>
+      {/* One row per business type: the title large, the problem in one line, a link. */}
+      <Section className="pt-12 md:pt-20">
+        <RevealList className="grid grid-cols-1 gap-1.5 md:grid-cols-2 lg:grid-cols-3">
+          {SOLUTION_SLUGS.map((slug) => (
+            <RevealItem key={slug} className="h-full">
+              <Link href={localeHref(locale, `/solutions/${slug}`)} className="s-tone s-lift group flex h-full min-h-[18rem] flex-col justify-between gap-8 p-6 md:p-8">
+                <div className="-mx-6 -mt-6 aspect-[16/10] overflow-hidden md:-mx-8 md:-mt-8">
+                  <DeviceFrame name={SOLUTION_SEEDS[slug].screen} locale={locale} alt="" className="h-full [&_img]:h-full [&_img]:object-cover [&_img]:object-left-top" />
+                </div>
+                <h2 className="s-h3">{t(`items.${slug}.title`)}</h2>
+                <div className="flex flex-col gap-4">
+                  <p className="s-body">{t(`items.${slug}.problemLine`)}</p>
+                  <span className="s-link">
+                    {t('open')} <span aria-hidden className="s-flip-rtl inline-block">&rarr;</span>
+                  </span>
+                </div>
+              </Link>
+            </RevealItem>
+          ))}
+        </RevealList>
+      </Section>
 
-      <Reveal>
-        <Section className="pt-0">
-          <div className="s-panel grid gap-6 p-7 md:grid-cols-[1fr_auto] md:items-center md:p-10">
-            <div className="flex flex-col gap-3">
-              <h2 className="text-xl">{t('services.title')}</h2>
-              <p className="leading-relaxed text-[color:var(--s-muted)]">{t('services.body')}</p>
-            </div>
-            <CtaLink href={localeHref(locale, '/services')} label={t('services.cta')} />
+      <Section tone="muted">
+        <div className="grid gap-8 md:grid-cols-12 md:items-end">
+          <div className="flex flex-col gap-5 md:col-span-6">
+            <h2 className="s-h2">{t('services.title')}</h2>
+            <p className="s-body max-w-[50ch]">{t('services.body')}</p>
           </div>
-        </Section>
-      </Reveal>
+          <div className="md:col-span-4 md:col-start-7 md:justify-self-end">
+            <CtaLink href={localeHref(locale, '/services')} label={t('services.cta')} variant="dark" />
+          </div>
+        </div>
+      </Section>
 
-      <Reveal>
-        <Section className="pt-0">
-          <CtaBand
-            title={t('ctaTitle')}
-            body={t('ctaBody')}
-            primary={{ label: t('cta'), href: localeHref(locale, '/signup') }}
-          />
-        </Section>
-      </Reveal>
+      <CtaBand
+        title={t('ctaTitle')}
+        body={t('ctaBody')}
+        primary={{ label: t('cta'), href: localeHref(locale, '/signup') }}
+      />
     </>
   );
 }

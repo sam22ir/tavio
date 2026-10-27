@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -8,7 +7,7 @@ import { routing } from '@/i18n/routing';
 import { getFeature } from '@/site/content/features';
 import { localeHref } from '@/site/content/nav';
 import { buildMetadata, FEATURE_SLUGS } from '@/site/seo';
-import { PageHero, CtaBand, CtaLink, DeviceFrame, FeatureList, PillLabel, Reveal, Section } from '@/site/components';
+import { PageHero, CtaBand, CtaLink, DeviceFrame, FeatureList, Section } from '@/site/components';
 
 interface FeatureCopy {
   title: string;
@@ -48,73 +47,61 @@ export default async function FeatureDetailPage({ params }: { params: Params }) 
 
   return (
     <>
-<PageHero
-          eyebrow={item.title}
-          title={item.headline}
-          subtitle={item.tagline}
-          actions={
-            <>
-              <CtaLink href={localeHref(locale, '/signup')} label={t('detail.cta')} variant="light" />
-              <CtaLink href={localeHref(locale, '/pricing')} label={t('detail.secondary')} variant="light" arrow={false} />
-            </>
-          }
-        />
+      <PageHero
+        title={item.headline}
+        subtitle={`${item.title}. ${item.tagline}`}
+        actions={
+          <>
+            <CtaLink href={localeHref(locale, '/signup')} label={t('detail.cta')} variant="accent" />
+            <CtaLink href={localeHref(locale, '/pricing')} label={t('detail.secondary')} variant="light" arrow={false} />
+          </>
+        }
+      />
 
       {/* Large real screenshot. */}
-      <section className="px-4 pb-8">
-        <div className="mx-auto max-w-5xl">
+      <section className="pt-12 md:pt-16">
+        <div className="s-wrap">
           <DeviceFrame name={feature.screen} locale={locale} alt={item.title} priority className="w-full" />
         </div>
       </section>
 
-      {/* Capabilities: body on the left, title/subline list on the right. */}
-      <Reveal>
-        <Section tone="muted" className="mt-12">
-          <div className="grid gap-12 md:grid-cols-[1fr_1.1fr] md:gap-20">
-            <div className="flex flex-col gap-6">
-              <PillLabel>{t('detail.capabilitiesTitle')}</PillLabel>
-              <p className="text-[17px] leading-relaxed text-[color:var(--s-muted)] md:text-lg">{item.body}</p>
-            </div>
+      {/* Capabilities: body on the left, the list on the right. */}
+      <Section className="mt-12 md:mt-20" tone="muted">
+        <div className="grid gap-12 md:grid-cols-12 md:gap-10">
+          <div className="flex flex-col gap-6 md:col-span-5">
+            <h2 className="s-h2">{t('detail.capabilitiesTitle')}</h2>
+            <p className="s-body max-w-[44ch]">{item.body}</p>
+          </div>
+          <div className="md:col-span-6 md:col-start-7">
             <FeatureList items={item.capabilities.map((title) => ({ title, body: '' }))} />
           </div>
-        </Section>
-      </Reveal>
+        </div>
+      </Section>
 
-      {/* How it connects: related modules as linked cards. */}
-      <Reveal>
-        <Section>
-          <div className="flex flex-col gap-10">
-            <PillLabel>{t('detail.relatedTitle')}</PillLabel>
-            <ul className="grid list-none grid-cols-1 gap-4 md:grid-cols-3">
-              {related.map((rel) => (
-                <li key={rel.slug}>
-                  <Link
-                    href={localeHref(locale, `/features/${rel.slug}`)}
-                    className="s-panel group flex items-center justify-between gap-4 p-6 transition-transform duration-300 hover:-translate-y-0.5"
-                  >
-                    <span className="flex flex-col gap-1">
-                      <span className="text-[17px] font-semibold">{t(`items.${rel.slug}.title`)}</span>
-                      <span className="text-[14px] leading-relaxed text-[color:var(--s-muted)]">{t(`items.${rel.slug}.tagline`)}</span>
-                    </span>
-                    <ArrowUpRight size={18} strokeWidth={1.75} aria-hidden className="s-flip-rtl shrink-0 text-[color:var(--s-muted)] group-hover:text-[color:var(--s-accent)]" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Section>
-      </Reveal>
+      {/* How it connects: related modules. */}
+      <Section>
+        <div className="flex flex-col gap-12">
+          <h2 className="s-h2">{t('detail.relatedTitle')}</h2>
+          <ul className="grid grid-cols-1 gap-1.5 md:grid-cols-3">
+            {related.map((rel) => (
+              <li key={rel.slug}>
+                <Link href={localeHref(locale, `/features/${rel.slug}`)} className="s-tone s-lift group flex h-full flex-col gap-6 p-6">
+                  <DeviceFrame name={rel.screen} locale={locale} alt="" className="aspect-[16/10] overflow-hidden [&_img]:h-full [&_img]:object-cover [&_img]:object-left-top" />
+                  <span className="s-h3">{t(`items.${rel.slug}.title`)}</span>
+                  <span className="s-body">{t(`items.${rel.slug}.tagline`)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Section>
 
-      <Reveal>
-        <Section className="pt-0">
-          <CtaBand
-            title={t('detail.ctaTitle')}
-            body={t('detail.ctaBody')}
-            primary={{ label: t('detail.ctaPrimary'), href: localeHref(locale, '/signup') }}
-            secondary={{ label: t('detail.secondary'), href: localeHref(locale, '/pricing') }}
-          />
-        </Section>
-      </Reveal>
+      <CtaBand
+        title={t('detail.ctaTitle')}
+        body={t('detail.ctaBody')}
+        primary={{ label: t('detail.ctaPrimary'), href: localeHref(locale, '/signup') }}
+        secondary={{ label: t('detail.secondary'), href: localeHref(locale, '/pricing') }}
+      />
     </>
   );
 }

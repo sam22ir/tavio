@@ -1,13 +1,13 @@
 import { RevealItem, RevealList } from './motion/Reveal';
 
-/** Title + subline rows with hairline dividers, shown beside a DeviceFrame. Rows stagger in on scroll. */
+/** Title and sub-line rows, separated by space only. Rows stagger in on scroll. */
 export function FeatureList({ items, tone = 'light' }: { items: { title: string; body: string }[]; tone?: 'light' | 'dark' }) {
   return (
-    <RevealList className={`s-feature-list ${tone === 'dark' ? 's-dark' : ''}`}>
+    <RevealList className={`s-feature-list ${tone === 'dark' ? 's-night' : ''}`}>
       {items.map((item) => (
         <RevealItem key={item.title}>
-          <h3 className="text-[17px]">{item.title}</h3>
-          <p className={`text-[15px] leading-relaxed ${tone === 'dark' ? 's-muted' : 'text-[color:var(--s-muted)]'}`}>{item.body}</p>
+          <h3 className="text-[1.125rem] font-semibold">{item.title}</h3>
+          {item.body ? <p className="s-body">{item.body}</p> : null}
         </RevealItem>
       ))}
     </RevealList>

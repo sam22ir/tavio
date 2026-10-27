@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/ui/lib/cn';
 import { Emphasis } from './Emphasis';
-import { PillLabel } from './PillLabel';
+import { Reveal } from './motion/Reveal';
 
 /**
- * Page section wrapper: generous vertical rhythm, page-width container.
- * Mobile: single column with a 16px gutter (px-4). Sections fade up on scroll (see site.css).
+ * Page section wrapper on the site frame: one pair of outer margins, 120px+ between sections on desktop.
+ * `muted` is a flat step in tone; `night` is the deep blue field.
  */
 export function Section({
   id,
@@ -13,42 +13,36 @@ export function Section({
   className,
   children,
 }: {
-  /** Anchor id, for in-page links. */
   id?: string;
-  /** `muted` adds a slightly darker cream band. */
-  tone?: 'default' | 'muted';
+  tone?: 'default' | 'muted' | 'night';
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={cn('overflow-x-clip px-4 py-20 md:py-32', tone === 'muted' && 'bg-muted/60', className)}>
-      <div className="mx-auto w-full min-w-0 max-w-6xl">{children}</div>
+    <section
+      id={id}
+      className={cn(
+        'overflow-x-clip py-20 md:py-36',
+        tone === 'muted' && 's-tone',
+        tone === 'night' && 's-night',
+        className,
+      )}
+    >
+      <div className="s-wrap min-w-0">
+        <Reveal>{children}</Reveal>
+      </div>
     </section>
   );
 }
 
-/**
- * Section headline with optional pill label and body. Left aligned.
- * `*word*` in title renders in the accent style.
- */
-export function SectionHeading({
-  title,
-  body,
-  eyebrow,
-  as: Tag = 'h2',
-}: {
-  title: string;
-  body?: string;
-  eyebrow?: string;
-  as?: 'h1' | 'h2';
-}) {
+/** Section headline with an optional supporting sentence. Left aligned, never above a label. */
+export function SectionHeading({ title, body, as: Tag = 'h2' }: { title: string; body?: string; as?: 'h1' | 'h2' }) {
   return (
-    <div className="flex max-w-2xl flex-col gap-5">
-      {eyebrow ? <PillLabel>{eyebrow}</PillLabel> : null}
+    <div className="flex max-w-4xl flex-col gap-6">
       <Tag className="s-h2">
         <Emphasis text={title} />
       </Tag>
-      {body ? <p className="text-[17px] leading-relaxed text-[color:var(--s-muted)] md:text-lg">{body}</p> : null}
+      {body ? <p className="s-body max-w-[60ch]">{body}</p> : null}
     </div>
   );
 }

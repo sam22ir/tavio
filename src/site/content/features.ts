@@ -1,4 +1,4 @@
-import type { MockVariant } from '@/site/components/MockScreen';
+type MockVariant = 'installments' | 'kanban' | 'invoice' | 'pos' | 'dashboard';
 import { FEATURE_SLUGS } from '@/site/seo';
 
 export type ScreenName = 'dashboard' | 'contract-detail' | 'overdue' | 'crm-kanban' | 'invoice' | 'pos' | 'phone-dashboard';
