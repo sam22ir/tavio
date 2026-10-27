@@ -95,7 +95,7 @@ describe('products service', () => {
 
   it('creates categories and keeps them isolated per company', async () => {
     const name = `Cat ${randomUUID().slice(0, 6)}`;
-    const cat = await withTenant(argsFor(companyA), (ctx) => createCategory(ctx, { name, code: null, parentId: null }));
+    const cat = await withTenant(argsFor(companyA), (ctx) => createCategory(ctx, { name, nameAr: null, code: null, parentId: null }));
     expect(cat.ok).toBe(true);
     if (!cat.ok) return;
     const created = await withTenant(argsFor(companyA), (ctx) =>
