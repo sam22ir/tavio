@@ -59,4 +59,4 @@
 **Owns:** `src/app/sitemap.ts`, `src/app/robots.ts`, `src/app/[locale]/(site)/opengraph-image.tsx` (generated OG image with "Tavio" plus the tagline; check Next 16 docs and Workers compatibility, and skip if `next/og` doesn't work on Workers, using a static SVG in `public/` instead), `public/favicon.svg`, `src/app/icon.svg` (simple T mark in teal), `src/site/seo.ts` (helper building metadata + hreflang alternates)
 - The sitemap lists all marketing routes for fr/ar/en with alternates (import slugs from `src/site/content/features.ts` and `solutions.ts` **if present**; otherwise hard-code the slug lists from WAVE-7.md).
 - robots allows everything except `/api/`, the app routes (`/*/dashboard`, `/*/settings`, …), `/*/invite/`, and `/*/shop/` checkout.
-- `metadataBase` from env `NEXT_PUBLIC_SITE_URL`, default `https://tavio.nafaa-store.workers.dev`.
+- `metadataBase` from env `NEXT_PUBLIC_SITE_URL`, default `https://revora.nafaa-store.workers.dev`.

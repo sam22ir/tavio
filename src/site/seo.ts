@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { locales, routing, type Locale } from '@/i18n/routing';
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://tavio.nafaa-store.workers.dev').replace(/\/$/, '');
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://revora.nafaa-store.workers.dev').replace(/\/$/, '');
 
 export const SITE_LOCALES: readonly Locale[] = locales;
 

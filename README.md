@@ -7,7 +7,7 @@ A modular business suite for Algerian SMEs, in French, Arabic (RTL) and English.
 - **Online:** website and shop, marketing (WhatsApp campaigns)
 - **Platform:** custom fields, REST API (`/api/v1`), webhooks, automation, SaaS subscriptions, on-prem Docker packaging
 
-- **Live:** https://tavio.nafaa-store.workers.dev
+- **Live:** https://revora.nafaa-store.workers.dev
 - **Plan and architecture:** [docs/plan/](docs/plan/) (ARCHITECTURE, DATA_MODEL, ROADMAP, CONVENTIONS, task waves)
 - **Research:** [docs/research/](docs/research/)
 
