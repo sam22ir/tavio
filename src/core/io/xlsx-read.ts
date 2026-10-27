@@ -149,6 +149,8 @@ function readCentralDirectory(bytes: Uint8Array): Map<string, ZipItem> {
       throw new XlsxError('xlsx_invalid', 'bad central directory entry');
     }
     const flags = u16(view, p + 8);
+    const sizes = [u32(view, p + 20), u32(view, p + 24), u32(view, p + 42)];
+    if (sizes.includes(0xffffffff)) throw new XlsxError('xlsx_invalid', 'zip64 archives are not supported');
     const nameLength = u16(view, p + 28);
     const extraLength = u16(view, p + 30);
     const commentLength = u16(view, p + 32);
@@ -220,14 +222,14 @@ async function forEachText(
 ): Promise<void> {
   let source = sliceStream(entryBytes(bytes, item));
   if (item.method === 8) {
-    source = source.pipeThrough(new DecompressionStream('deflate-raw'));
+    // Typing: the DOM lib declares these streams with BufferSource input, which is the same bytes.
+    const inflater = new DecompressionStream('deflate-raw') as unknown as TransformStream<Uint8Array, Uint8Array>;
+    source = source.pipeThrough(inflater);
   } else if (item.method !== 0) {
     throw new XlsxError('xlsx_invalid', `unsupported compression method ${item.method}`);
   }
-  const reader = source
-    .pipeThrough(countBytes(limit))
-    .pipeThrough(new TextDecoderStream())
-    .getReader();
+  const decoder = new TextDecoderStream() as unknown as TransformStream<Uint8Array, string>;
+  const reader = source.pipeThrough(countBytes(limit)).pipeThrough(decoder).getReader();
   try {
     for (;;) {
       const next = await reader.read();
@@ -311,8 +313,10 @@ function parseRow(xml: string, shared: readonly string[]): ParsedRow {
     }
     previous = index;
     const value = cellValue(attrs.t, m[2] ?? '', shared);
-    if (value.trim() !== '') filled = true;
-    if (value !== '') values.set(index, value);
+    // Only non-blank cells count, so styled empty cells far to the right do not widen the row.
+    if (value.trim() === '') continue;
+    filled = true;
+    values.set(index, value);
     if (index > width) width = index;
   }
   return { values, filled, width };

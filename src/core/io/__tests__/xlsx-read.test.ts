@@ -227,6 +227,12 @@ describe.each([0, 8] as const)('readXlsx with method %i', (method) => {
     expect(table.rows).toEqual([['a &lt; b 😀 é � � � "\'']]);
   });
 
+  it('ignores styled empty cells at the column limit', async () => {
+    const xml = sheetXml(`<row r="1">${inline('A1', 'H')}<c r="XFD1" s="1"/></row>`);
+    const table = await readXlsx(book([xml], { method }));
+    expect(table.rows).toEqual([['H']]);
+  });
+
   it('stops after maxRows non-empty rows', async () => {
     const rows = Array.from({ length: 10 }, (_, i) => `<row r="${i + 1}">${inline(`A${i + 1}`, `v${i}`)}</row>`).join('');
     const table = await readXlsx(book([sheetXml(rows)], { method }), { maxRows: 3 });
