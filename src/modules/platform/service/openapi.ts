@@ -93,6 +93,9 @@ export function buildOpenApiDocument(baseUrl: string): Record<string, unknown> {
         get: { summary: 'Read the Facilité financing rules', 'x-scope': 'settings:read', responses: { '200': { description: 'Settings: { data: FinanceSettings }' } } },
         put: { summary: 'Update the Facilité financing rules (partial)', 'x-scope': 'settings:write', requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/FinanceSettings' } } } }, responses: { '200': { description: 'Saved: { data: FinanceSettings }' }, '400': { description: 'Validation error' } } },
       },
+      '/api/v1/auth/verify': {
+        post: { summary: 'Check a CRM user password (owner role only). No session is created.', 'x-scope': 'auth:verify', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string' }, password: { type: 'string' } } } } } }, responses: { '200': { description: 'Verified: { userId, name, role, dealerId: null }' }, '401': { description: 'Invalid credentials (every failure, generic)' }, '429': { description: 'Rate limited' } } },
+      },
       '/api/v1/quote': {
         get: {
           summary: 'Financed quote for a cash basket and a duration',

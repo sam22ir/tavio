@@ -36,6 +36,8 @@ export const SCOPE_PERMS: Record<ApiScope, readonly string[]> = {
   // Finance settings are the credit contract rules; the quote itself only reads them (see quoteRest).
   'settings:read': ['credit_sales.contract.read'],
   'settings:write': ['credit_sales.contract.write', 'credit_sales.contract.read'],
+  // POST /auth/verify checks credentials directly and needs no permission beyond the key scope.
+  'auth:verify': [],
 };
 
 export function permsForScopes(scopes: readonly ApiScope[]): Set<string> {

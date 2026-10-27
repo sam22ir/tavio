@@ -16,6 +16,7 @@ export const API_SCOPES = [
   'leads:write',
   'settings:read',
   'settings:write',
+  'auth:verify',
 ] as const;
 export type ApiScope = (typeof API_SCOPES)[number];
 

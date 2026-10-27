@@ -24,6 +24,7 @@ describe('openapi document', () => {
     const doc = buildOpenApiDocument('https://tavio.example');
     const paths = doc.paths as Record<string, Record<string, { 'x-scope'?: string }>>;
     expect(Object.keys(paths).sort()).toEqual([
+      '/api/v1/auth/verify',
       '/api/v1/categories',
       '/api/v1/categories/{id}',
       '/api/v1/contacts',
