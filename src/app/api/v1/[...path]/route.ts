@@ -3,6 +3,7 @@ import { getDb } from '@/core/db/client';
 import { withTenant } from '@/core/db/tenant';
 import { err, type AppError, type Result } from '@/core/result';
 import { authenticateApiKey } from '@/modules/platform/service/api-keys';
+import { authVerifyDeps, clientIp, runAuthVerify } from '@/modules/platform/service/auth-verify';
 import { parseBearer, hasScope, type ApiScope } from '@/modules/platform/service/api-keys-crypto';
 import { buildOpenApiDocument } from '@/modules/platform/service/openapi';
 import {
@@ -49,6 +50,7 @@ const ROUTES: readonly Route[] = [
   { method: 'GET', path: 'finance-settings', scope: 'settings:read' },
   { method: 'PUT', path: 'finance-settings', scope: 'settings:write' },
   { method: 'GET', path: 'quote', scope: 'products:read' },
+  { method: 'POST', path: 'auth/verify', scope: 'auth:verify' },
 ];
 
 /** Matches a request path against the table. Returns the route and the uuid path parameter, if any. */
@@ -120,6 +122,13 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
     return json(403, { error: { code: 'FORBIDDEN', message: `Key lacks scope ${spec.scope}` } });
   }
   if (id !== null && !z.uuid().safeParse(id).success) return fail({ code: 'NOT_FOUND', message: 'Unknown endpoint' });
+
+  // Credential check: its own response codes (200, generic 401, 429), no tenant context, no session.
+  if (spec.method === 'POST' && spec.path === 'auth/verify') {
+    const body = await request.json().catch(() => null);
+    const outcome = await runAuthVerify({ companyId: key.companyId, body, ip: clientIp(request.headers) }, authVerifyDeps(db));
+    return json(outcome.status, outcome.body);
+  }
 
   const args = await apiTenantArgs(db, key.companyId, key.scopes);
   if (!args.ok) return fail(args.error);
