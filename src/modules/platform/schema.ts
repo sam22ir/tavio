@@ -50,6 +50,14 @@ export const customFieldDefs = pgTable(
   ],
 );
 
+// Fixed-window counters for POST /auth/verify, keyed by `email:<sha-256 of lowercased email>` and `ip:<address>`.
+// Global table (no company_id, no RLS): the counters must be shared by every Worker instance.
+export const authRateLimits = pgTable('auth_rate_limits', {
+  key: text('key').primaryKey(),
+  windowStart: timestamp('window_start', { withTimezone: true }).notNull().defaultNow(),
+  count: integer('count').notNull().default(0),
+});
+
 // API keys (W5-K). Only the sha-256 hash is stored; the token is shown once at creation.
 export const apiKeys = pgTable(
   'api_keys',
