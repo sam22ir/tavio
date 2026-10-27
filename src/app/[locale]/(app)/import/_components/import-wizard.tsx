@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
-  autoMapColumns, decodeText, missingRequired, parseCsv, toCsv,
-  type ImportField, type ImportMapping, type IoColumn,
+  autoMapColumns, decodeText, missingRequired, parseCsv, readXlsxTable, toCsv, xlsxMessageKey,
+  type ImportField, type ImportMapping, type IoColumn, type XlsxImportTable,
 } from '@/core/io';
 import { buttonVariants } from '@/ui/primitives/button';
 import { cn } from '@/ui/lib/cn';
@@ -13,6 +13,15 @@ import { importBatch, importWhole, previewImport, type BatchError, type PreviewR
 const BATCH_ROWS = 200;
 const MAX_ROWS = 10000;
 const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_XLSX_MB = 60;
+const MAX_XLSX_BYTES = MAX_XLSX_MB * 1024 * 1024;
+// Header row plus one overflow row: the reader stops there, and the table check below reports too_many.
+const XLSX_READ_ROWS = MAX_ROWS + 2;
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+function isXlsxFile(file: File): boolean {
+  return /\.xlsx$/i.test(file.name) || file.type === XLSX_MIME;
+}
 
 type Stage = 'pick' | 'map' | 'preview' | 'running' | 'done';
 
@@ -45,6 +54,9 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
   const [preview, setPreview] = useState<PreviewRow[]>([]);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [totals, setTotals] = useState<Totals>({ created: 0, skipped: 0, errors: [] });
+  // Excel only: the workbook bytes (kept to re-read another sheet) and the sheet list.
+  const xlsxBytes = useRef<Uint8Array | null>(null);
+  const [workbook, setWorkbook] = useState<{ sheets: string[]; sheet: string } | null>(null);
 
   const reset = () => {
     setStage('pick');
@@ -54,13 +66,21 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
     setMapping({});
     setPreview([]);
     setTotals({ created: 0, skipped: 0, errors: [] });
+    xlsxBytes.current = null;
+    setWorkbook(null);
   };
 
   async function onFile(file: File | undefined) {
     if (!file) return;
     setError(null);
-    if (/\.(xlsx|xls)$/i.test(file.name)) {
-      setError(t('excel_unsupported'));
+    xlsxBytes.current = null;
+    setWorkbook(null);
+    if (isXlsxFile(file)) {
+      await onXlsx(file);
+      return;
+    }
+    if (/\.xls$/i.test(file.name)) {
+      setError(t('xls_unsupported'));
       return;
     }
     if (file.size > MAX_BYTES) {
@@ -84,6 +104,46 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
     setRows(dataRows);
     setMapping(autoMapColumns(head, fields));
     setStage('map');
+  }
+
+  /** Reads one sheet of the workbook. On success the table and mapping are replaced; on failure the message is shown. */
+  async function loadXlsx(bytes: Uint8Array, sheet?: string): Promise<void> {
+    setError(null);
+    let table: XlsxImportTable;
+    try {
+      table = await readXlsxTable(bytes, { sheet, maxRows: XLSX_READ_ROWS });
+    } catch (e) {
+      setError(t(xlsxMessageKey(e)));
+      return;
+    }
+    if (table.rows.length > MAX_ROWS) {
+      setError(t('too_many', { max: MAX_ROWS }));
+      return;
+    }
+    if (table.rows.length === 0) {
+      setError(t('parse_error'));
+      return;
+    }
+    xlsxBytes.current = bytes;
+    setWorkbook({ sheets: table.sheets, sheet: table.sheet });
+    setSeparator(',');
+    setHeaders(table.headers);
+    setRows(table.rows);
+    setMapping(autoMapColumns(table.headers, fields));
+    setStage('map');
+  }
+
+  async function onXlsx(file: File) {
+    if (file.size > MAX_XLSX_BYTES) {
+      setError(t('file_too_large', { max: MAX_XLSX_MB }));
+      return;
+    }
+    await loadXlsx(new Uint8Array(await file.arrayBuffer()));
+  }
+
+  async function onSheetChange(name: string) {
+    const bytes = xlsxBytes.current;
+    if (bytes) await loadXlsx(bytes, name);
   }
 
   const missing = missingRequired(mapping, fields);
@@ -182,7 +242,7 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
             <span className="font-medium">{t('pick')}</span>
             <input
               type="file"
-              accept=".csv,text/csv"
+              accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={(e) => onFile(e.target.files?.[0])}
               className="file:me-3 file:rounded-md file:border file:px-3 file:py-2"
             />
@@ -196,8 +256,23 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
       {stage === 'map' && (
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted">
-            {t('rows_count', { count: rows.length })} · {t('detected_separator', { sep: separator === '\t' ? 'TAB' : separator })}
+            {t('rows_count', { count: rows.length })}
+            {workbook === null ? (
+              <> · {t('detected_separator', { sep: separator === '\t' ? 'TAB' : separator })}</>
+            ) : null}
           </p>
+          {workbook !== null && workbook.sheets.length > 1 ? (
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="font-medium">{t('sheet')}</span>
+              <select value={workbook.sheet} onChange={(e) => onSheetChange(e.target.value)}>
+                {workbook.sheets.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
             {fields.map((f) => (
               <label key={f.key} className="flex flex-col gap-1 text-sm">
