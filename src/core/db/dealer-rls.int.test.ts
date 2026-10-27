@@ -1,5 +1,6 @@
 // Dealer scope against the database. Runs once the dealer migration (0024) is applied (TAVIO_W5_DB set).
 // Fail-closed contract: app.dealer_id 'all' sees every row, a dealer uuid sees its own rows, anything else sees none.
+import { deleteTestCompanies } from '@/testing/db-cleanup';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -82,6 +83,9 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('dealer scope (database)', () => {
   beforeAll(async () => {
     const db = getDb();
     await db.execute(sql`insert into companies (id, legal_name, display_name) values (${companyA}, 'Dealer A', 'Dealer A')`);
+    for (const [id, tag] of [[userStaff, 'staff'], [userDealer1, 'd1'], [userDealer2, 'd2'], [userNoDealer, 'nodealer'], [userStaffBound, 'staffbound'], [userInactiveDealer, 'inactive']] as const) {
+      await db.execute(sql`insert into users (id, email, name) values (${id}, ${`dealer-rls-${tag}-${id}@test.invalid`}, ${`Dealer RLS ${tag}`})`);
+    }
     const [uom] = (await db.execute(sql`select id from uoms where code = 'unit' limit 1`)).rows as { id: string }[];
     uomId = uom?.id ?? '';
     await asOwner(companyA, async (tx) => {
@@ -102,7 +106,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('dealer scope (database)', () => {
       await tx.execute(sql`insert into pipelines (id, company_id, name) values (${pipelineId}, ${companyA}, 'Test')`);
       await tx.execute(sql`insert into stages (id, company_id, pipeline_id, name, position, probability) values
         (${stageId}, ${companyA}, ${pipelineId}, 'New', 1, 10)`);
-      await tx.execute(sql`insert into partners (id, company_id, kind, display_name) values (${partnerId}, ${companyA}, 'individual', 'Client')`);
+      await tx.execute(sql`insert into partners (id, company_id, kind, first_name, last_name, display_name, is_customer) values (${partnerId}, ${companyA}, 'individual', 'Test', 'Client', 'Test Client', true)`);
       await tx.execute(sql`insert into products (id, company_id, dealer_id, name, kind, uom_id, sale_price_cents, cost_cents, published, review_status) values
         (${products.staff}, ${companyA}, null, 'Staff item', 'goods', ${uomId}, 1000, 500, true, 'approved'),
         (${products.a1Pending}, ${companyA}, ${dealerA1}, 'A1 pending', 'goods', ${uomId}, 1000, 500, false, 'pending'),
@@ -132,7 +136,8 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('dealer scope (database)', () => {
       await tx.execute(sql`delete from roles where company_id = ${companyA}`);
       await tx.execute(sql`delete from dealers where company_id = ${companyA}`);
     });
-    await db.execute(sql`delete from companies where id = ${companyA}`);
+    await deleteTestCompanies(db, [companyA]);
+    await db.execute(sql`delete from users where id in (${userStaff}, ${userDealer1}, ${userDealer2}, ${userNoDealer}, ${userStaffBound}, ${userInactiveDealer})`);
   });
 
   const idsOf = (rows: unknown[]) => (rows as { id: string }[]).map((r) => r.id).sort();
