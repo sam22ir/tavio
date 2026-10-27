@@ -248,9 +248,10 @@ describe('defineAction dealer scope', () => {
   });
 
   it('passes the dealer id through to the ctx', async () => {
-    const fn = vi.fn(async (_ctx: Ctx, _input: { name: string }) => ({ ok: true as const, value: 1 }));
-    const action = defineAction({ perm: 'products.product.write', schema, module: 'products' }, fn);
-    await action({ name: 'Ali' });
-    expect(fn.mock.calls[0]?.[0]).toMatchObject({ dealerId: DEALER });
+    const action = defineAction({ perm: 'products.product.write', schema, module: 'products' }, async (ctx) => ({
+      ok: true as const,
+      value: ctx.dealerId,
+    }));
+    expect(await action({ name: 'Ali' })).toEqual({ ok: true, value: DEALER });
   });
 });
