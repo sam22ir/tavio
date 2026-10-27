@@ -17,7 +17,11 @@ const ICONS: Record<string, LucideIcon> = {
 export async function RelatedLinks({ source, id }: { source: string; id: string }) {
   const locale = await getLocale();
   const t = await getTranslations();
-  const rows = await withPageCtx((ctx) => relations.countRelations(ctx, source, id));
+  // Counts are company-wide and link into other modules, so a dealer sees none of them.
+  const rows = await withPageCtx(
+    (ctx) => (ctx.dealerId === null ? relations.countRelations(ctx, source, id) : Promise.resolve([])),
+    { allowDealer: true },
+  );
   const visible = rows.filter((row) => row.count > 0);
   if (visible.length === 0) return null;
 

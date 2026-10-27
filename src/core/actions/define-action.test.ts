@@ -201,3 +201,56 @@ describe('toFormAction', () => {
     expect(state.fieldErrors).toBeUndefined();
   });
 });
+
+describe('defineAction dealer scope', () => {
+  const DEALER = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+  const DEALER_TENANT = {
+    userId: USER.userId,
+    companyId: COMPANY,
+    dealerId: DEALER,
+    perms: new Set(['products.product.write', 'contacts.partner.write']),
+    locale: 'fr' as const,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setHappyPath();
+    m.loadTenantArgs.mockResolvedValue({ ok: true, value: DEALER_TENANT });
+    m.enabledModules.mockResolvedValue(['products', 'contacts']);
+    m.withTenant.mockImplementation(async (_args: unknown, fn: (ctx: Ctx) => Promise<unknown>) =>
+      fn({ ...DEALER_TENANT, tx: {} as Ctx['tx'] }),
+    );
+  });
+
+  it('refuses a dealer an action that names no module, without calling fn', async () => {
+    const fn = vi.fn();
+    const action = defineAction({ perm: 'products.product.write', schema }, fn);
+    const res = await action({ name: 'Ali' });
+    expect(res).toEqual({ ok: false, error: { code: 'FORBIDDEN', message: 'DEALER_SCOPE' } });
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('refuses a dealer a non-products module even with the permission', async () => {
+    const fn = vi.fn();
+    const action = defineAction({ perm: 'contacts.partner.write', schema, module: 'contacts' }, fn);
+    const res = await action({ name: 'Ali' });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error.code).toBe('FORBIDDEN');
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('runs a products action for a dealer with the permission', async () => {
+    const action = defineAction({ perm: 'products.product.write', schema, module: 'products' }, async () => ({
+      ok: true as const,
+      value: 'done',
+    }));
+    expect(await action({ name: 'Ali' })).toEqual({ ok: true, value: 'done' });
+  });
+
+  it('passes the dealer id through to the ctx', async () => {
+    const fn = vi.fn(async (_ctx: Ctx, _input: { name: string }) => ({ ok: true as const, value: 1 }));
+    const action = defineAction({ perm: 'products.product.write', schema, module: 'products' }, fn);
+    await action({ name: 'Ali' });
+    expect(fn.mock.calls[0]?.[0]).toMatchObject({ dealerId: DEALER });
+  });
+});

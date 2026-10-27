@@ -7,6 +7,7 @@ import { modules } from '@/core/modules/registry.generated';
 import { can } from '@/core/perms';
 import { getActiveCompanyId } from '@/core/tenancy/active';
 import { enabledModules, listMyCompanies, loadTenantArgs } from '@/core/tenancy/service';
+import { dealerMayRenderPage, dealerMayShowApp, DEALER_HOME_PATH } from '@/core/tenancy/dealer-guard';
 
 export interface ShellCompany {
   id: string;
@@ -39,9 +40,10 @@ export interface ShellData {
 
 /**
  * Resolves session, companies, active company, tenant args and module menus for the (app) layout and pages.
- * Redirects to login without a session, and to onboarding without companies.
+ * Redirects to login without a session, and to onboarding without companies. A dealer tenant is sent to the products
+ * list unless the caller passes allowDealer (the layout does, so it can render; each page decides for itself).
  */
-export async function loadShell(locale: Locale): Promise<ShellData> {
+export async function loadShell(locale: Locale, opts: { allowDealer?: boolean } = {}): Promise<ShellData> {
   const user = await getSession();
   if (!user) redirect(`/${locale}/login`);
 
@@ -55,11 +57,13 @@ export async function loadShell(locale: Locale): Promise<ShellData> {
   const tenantResult = await loadTenantArgs(user.userId, active.id, locale);
   if (!tenantResult.ok) throw new Error(tenantResult.error.message);
   const tenant = tenantResult.value;
+  if (!dealerMayRenderPage(tenant.dealerId, opts.allowDealer === true)) redirect(`/${locale}${DEALER_HOME_PATH}`);
 
   const enabled = new Set(await enabledModules(active.id));
   const apps: ShellApp[] = [];
   for (const m of modules) {
     if (!enabled.has(m.id) || !m.app) continue;
+    if (!dealerMayShowApp(tenant.dealerId, m.id)) continue;
     const tabs = m.menus
       .map((menu) => ({ menu, order: menu.order ?? 0 }))
       .filter(({ menu }) => !menu.perm || can(tenant.perms, menu.perm))

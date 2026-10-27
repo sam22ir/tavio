@@ -23,7 +23,8 @@ export default async function AppLayout({
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
 
-  const shell = await loadShell(locale as Locale);
+  // allowDealer: the layout renders for dealers; each page decides whether a dealer may see it (see loadShell).
+  const shell = await loadShell(locale as Locale, { allowDealer: true });
 
   return (
     <div className="app-shell min-h-dvh p-1.5 sm:p-3 md:p-4 print:p-0">

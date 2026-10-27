@@ -9,12 +9,13 @@ import { enabledModules, listMyCompanies, loadTenantArgs } from '@/core/tenancy/
 import { withTenant } from '@/core/db/tenant';
 import { requirePerm } from '@/core/perms';
 import { err, type AppError, type Result } from '@/core/result';
+import { dealerMayRunAction } from '@/core/tenancy/dealer-guard';
 import type { FormState } from '@/core/entities/types';
 
 export interface ActionOptions<S extends z.ZodType> {
   perm: string;          // required permission, checked with requirePerm
   schema: S;             // validates input
-  module?: string;       // if set, returns MODULE_DISABLED when the module is off for the company
+  module?: string;       // if set, returns MODULE_DISABLED when the module is off for the company. Dealers need 'products'.
 }
 
 /** Thrown inside the transaction when fn returns an error result, so the tx rolls back. */
@@ -53,6 +54,9 @@ export function defineAction<S extends z.ZodType, T>(
 
       const args = await loadTenantArgs(user.value.userId, companyId, locale);
       if (!args.ok) return args;
+
+      // Dealers run only products actions. An action that names no module is denied to them.
+      if (!dealerMayRunAction(args.value.dealerId, opts.module)) return err('FORBIDDEN', 'DEALER_SCOPE');
 
       if (opts.module) {
         const modules = await enabledModules(companyId);
