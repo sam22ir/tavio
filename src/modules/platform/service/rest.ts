@@ -21,7 +21,7 @@ import {
   type FinanceSettingsPatch,
   type FinanceSettingsValues,
 } from '@/modules/credit_sales/service/finance';
-import { leads, stages } from '@/modules/crm/schema';
+import { leadItems, leads, stages } from '@/modules/crm/schema';
 import type { ApiScope } from './api-keys-crypto';
 
 /** Maps a key's scopes to the permissions the services check. */
@@ -454,5 +454,15 @@ export async function createLeadRest(ctx: Ctx, body: LeadBody): Promise<Result<{
   const posted = await postMessage(ctx, { entity: 'crm.lead', recordId: created.value.id, kind: 'note', body: note });
   // withTenant only rolls back on a throw. A lead without its financing details is useless, and a retry would duplicate it.
   if (!posted.ok) throw new Error('lead note failed');
+  await ctx.tx.insert(leadItems).values(
+    body.items.map((i, position) => ({
+      companyId: ctx.companyId,
+      leadId: created.value.id,
+      name: i.name,
+      quantity: 1,
+      unitPriceCents: BigInt(i.priceDzd) * 100n,
+      position,
+    })),
+  );
   return created;
 }

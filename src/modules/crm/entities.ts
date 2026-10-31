@@ -3,7 +3,7 @@ import type { EntityDef } from '@/core/entities/types';
 export const leadEntity: EntityDef = {
   name: 'crm.lead',
   labelField: 'name',
-  kanban: { groupBy: 'stageId', titleField: 'name', subtitleField: 'kanbanSubtitle' },
+  kanban: { groupBy: 'stageId', titleField: 'kanbanTitle', subtitleField: 'kanbanSubtitle' },
   defaultSort: { field: 'createdAt', dir: 'desc' },
   fields: [
     { name: 'reference', type: 'text', label: 'crm.fields.reference', readonly: true, list: true, search: true },

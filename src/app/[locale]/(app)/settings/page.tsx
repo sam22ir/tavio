@@ -9,6 +9,8 @@ import { companies } from '@/core/db/schema';
 import { routing } from '@/i18n/routing';
 import { loadShell } from '@/ui/shell/load-shell';
 import { fileUrl } from '@/core/files/service';
+import { buttonVariants } from '@/ui/primitives/button';
+import { cn } from '@/ui/lib/cn';
 import { CompanyForm } from './company-form';
 
 export default async function SettingsPage({
@@ -38,6 +40,15 @@ export default async function SettingsPage({
   return (
     <section className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-primary/30 bg-surface p-4">
+        <div className="flex flex-col gap-0.5">
+          <p className="font-semibold">{tt('settings_cta')}</p>
+          <p className="text-sm text-muted">{tt('settings_cta_hint')}</p>
+        </div>
+        <Link href={`/${locale}/settings/team`} className={cn(buttonVariants({ size: 'sm' }), 'min-h-11')}>
+          {tt('settings_cta')}
+        </Link>
+      </div>
       <Link href={`/${locale}/settings/team`} className="text-sm font-medium text-primary underline-offset-4 hover:underline">
         {tt('settings_link')}
       </Link>

@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { Button } from '@/ui/primitives/button';
+import { Button, buttonVariants } from '@/ui/primitives/button';
+import { cn } from '@/ui/lib/cn';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
@@ -115,6 +116,56 @@ export function TeamPanel({
         </p>
       ) : null}
 
+      {canManage ? (
+        <section className="flex flex-col gap-4 rounded-2xl border-2 border-primary/30 bg-surface p-5">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-lg font-semibold">{t('invite.title')}</h2>
+            <p className="text-sm text-muted">{t('invite.subtitle')}</p>
+          </div>
+          <form onSubmit={onInvite} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="flex flex-1 flex-col gap-2">
+              <Label htmlFor="invite-email">{t('invite.email')}</Label>
+              <Input id="invite-email" name="email" type="email" dir="ltr" required autoComplete="off" />
+            </div>
+            <div className="flex flex-col gap-2 sm:w-40">
+              <Label htmlFor="invite-role">{t('invite.role')}</Label>
+              <select id="invite-role" name="roleKey" defaultValue="staff" className="text-sm">
+                {INVITE_ROLE_KEYS.map((key) => (
+                  <option key={key} value={key}>
+                    {t(`roles.${key}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Button type="submit" disabled={pending} className="min-h-11">
+              {pending ? t('invite.submitting') : t('invite.submit')}
+            </Button>
+          </form>
+
+          {invite ? (
+            <div className="flex flex-col gap-3 rounded-xl bg-default p-3">
+              <p className="text-sm font-medium">{t('invite.created')}</p>
+              {invite.emailSent ? <p className="text-sm">{t('invite.email_sent')}</p> : null}
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Input readOnly dir="ltr" value={invite.url} aria-label={t('invite.link')} className="font-mono text-xs" />
+                <Button type="button" variant="outline" onClick={() => void copyLink(invite.url)}>
+                  {copied ? t('invite.copied') : t('invite.copy')}
+                </Button>
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(buttonVariants({ variant: 'outline' }))}
+                >
+                  {t('invite.whatsapp')}
+                </a>
+              </div>
+            </div>
+          ) : null}
+          {!emailEnabled ? <p className="text-xs text-muted">{t('invite.email_disabled')}</p> : null}
+        </section>
+      ) : null}
+
       <section className="app-panel p-5 flex flex-col gap-3">
         <h2 className="font-medium">{t('members.title')}</h2>
         {members.length === 0 ? <p className="text-sm text-muted">{t('members.empty')}</p> : null}
@@ -220,57 +271,6 @@ export function TeamPanel({
         )}
       </section>
 
-      {canManage ? (
-        <section className="flex flex-col gap-4 rounded-2xl bg-surface-secondary p-4">
-          <h2 className="font-medium">{t('invite.title')}</h2>
-          <form onSubmit={onInvite} className="flex flex-col gap-4 sm:max-w-md">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="invite-email">{t('invite.email')}</Label>
-              <Input id="invite-email" name="email" type="email" dir="ltr" required />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="invite-role">{t('invite.role')}</Label>
-              <select
-                id="invite-role"
-                name="roleKey"
-                defaultValue="staff"
-                className="text-sm"
-              >
-                {INVITE_ROLE_KEYS.map((key) => (
-                  <option key={key} value={key}>
-                    {t(`roles.${key}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <Button type="submit" disabled={pending}>
-              {pending ? t('invite.submitting') : t('invite.submit')}
-            </Button>
-          </form>
-
-          {invite ? (
-            <div className="flex flex-col gap-3 rounded-md bg-default p-3">
-              <p className="text-sm font-medium">{t('invite.created')}</p>
-              {invite.emailSent ? <p className="text-sm">{t('invite.email_sent')}</p> : null}
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Input readOnly dir="ltr" value={invite.url} aria-label={t('invite.link')} className="font-mono text-xs" />
-                <Button type="button" variant="outline" onClick={() => void copyLink(invite.url)}>
-                  {copied ? t('invite.copied') : t('invite.copy')}
-                </Button>
-              </div>
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-              >
-                {t('invite.whatsapp')}
-              </a>
-            </div>
-          ) : null}
-          {!emailEnabled ? <p className="text-xs text-muted">{t('invite.email_disabled')}</p> : null}
-        </section>
-      ) : null}
     </div>
   );
 }

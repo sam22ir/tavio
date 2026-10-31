@@ -114,6 +114,36 @@ const setVisibilityDefined = defineAction(
   (ctx, input) => crm.setLeadVisibilityRestriction(ctx, input.restricted),
 );
 
+const itemFields = {
+  name: z.string().trim().min(1).max(200),
+  quantity: z.coerce.number().int().min(1).max(100_000),
+  // DZD as typed ("94832", "1500.50")
+  price: z.string().transform((v, c) => {
+    const cents = parseDzd(v);
+    if (cents === null) {
+      c.addIssue({ code: 'custom', message: 'Invalid amount', path: [] });
+      return z.NEVER;
+    }
+    return cents;
+  }),
+};
+const addItemInput = z.object({ leadId: z.string().uuid(), ...itemFields });
+const updateItemInput = z.object({ leadId: z.string().uuid(), itemId: z.string().uuid(), ...itemFields });
+const removeItemInput = z.object({ leadId: z.string().uuid(), itemId: z.string().uuid() });
+
+const addItemDefined = defineAction(
+  { perm: 'crm.lead.write', schema: addItemInput, module: 'crm' },
+  (ctx, i) => crm.addLeadItem(ctx, i.leadId, { name: i.name, quantity: i.quantity, unitPriceCents: i.price }),
+);
+const updateItemDefined = defineAction(
+  { perm: 'crm.lead.write', schema: updateItemInput, module: 'crm' },
+  (ctx, i) => crm.updateLeadItem(ctx, i.leadId, i.itemId, { name: i.name, quantity: i.quantity, unitPriceCents: i.price }),
+);
+const removeItemDefined = defineAction(
+  { perm: 'crm.lead.write', schema: removeItemInput, module: 'crm' },
+  (ctx, i) => crm.removeLeadItem(ctx, i.leadId, i.itemId),
+);
+
 function refresh() {
   revalidatePath('/', 'layout');
 }
@@ -196,4 +226,22 @@ export async function createQuoteForm(formData: FormData): Promise<void> {
   if (!r.ok) redirect(`/${locale}/crm/${encodeURIComponent(id)}${failureQuery(r)}`);
   refresh();
   redirect(`/${locale}/sales/${encodeURIComponent(r.value.orderId)}`);
+}
+
+export async function addLeadItemAction(input: { leadId: string; name: string; quantity: number; price: string }) {
+  const result = await addItemDefined(input);
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function updateLeadItemAction(input: { leadId: string; itemId: string; name: string; quantity: number; price: string }) {
+  const result = await updateItemDefined(input);
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function removeLeadItemAction(input: { leadId: string; itemId: string }) {
+  const result = await removeItemDefined(input);
+  if (result.ok) refresh();
+  return result;
 }

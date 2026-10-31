@@ -126,6 +126,21 @@
     "skippedDocuments": "documents requis (permission manquante)",
     "mourabahaFailed": "Échec de l'application du modèle Mourabaha.",
     "pipelineFilter": "Pipeline",
-    "newQuote": "Nouveau devis"
+    "newQuote": "Nouveau devis",
+    "items": {
+      "title": "Produits",
+      "empty": "Aucun produit pour l’instant.",
+      "add": "Ajouter un produit",
+      "name": "Produit",
+      "qty": "Qté",
+      "price": "Prix unitaire (DZD)",
+      "total": "Total",
+      "edit": "Modifier",
+      "remove": "Retirer",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "confirm": "Retirer ce produit du lead ?",
+      "hint": "Le revenu attendu suit le total des produits."
+    }
   }
 }

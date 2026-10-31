@@ -22,10 +22,10 @@
     "expired": "expirée"
   },
   "invite": {
-    "title": "Inviter un membre",
+    "title": "Inviter un employé",
     "email": "E-mail",
     "role": "Rôle",
-    "submit": "Créer l’invitation",
+    "submit": "Inviter l’employé",
     "submitting": "Création…",
     "created": "Invitation créée. Le lien ne s’affiche qu’une fois.",
     "email_sent": "Un e-mail d’invitation a été envoyé.",
@@ -34,7 +34,8 @@
     "copy": "Copier",
     "copied": "Copié",
     "whatsapp": "Partager sur WhatsApp",
-    "whatsapp_message": "Rejoignez notre équipe sur Revora :"
+    "whatsapp_message": "Rejoignez notre équipe sur Revora :",
+    "subtitle": "Saisissez son e-mail et choisissez un rôle. Vous recevrez un lien à lui envoyer."
   },
   "roles": {
     "owner": "Propriétaire",
@@ -77,5 +78,7 @@
     "expired": "Cette invitation a expiré.",
     "revoked": "Cette invitation a été révoquée.",
     "rate_limited": "Trop d'invitations envoyées récemment. Réessayez plus tard."
-  }
+  },
+  "settings_cta": "Inviter un employé",
+  "settings_cta_hint": "Ajoutez une personne à votre équipe"
 }

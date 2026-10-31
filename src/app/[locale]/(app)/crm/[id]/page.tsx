@@ -18,8 +18,12 @@ import {
   logAttemptAction,
   updateLeadFormAction,
   createQuoteForm,
+  addLeadItemAction,
+  updateLeadItemAction,
+  removeLeadItemAction,
 } from '@/modules/crm/actions';
 import { leadFormEntity } from '@/modules/crm/ui/form-entity';
+import { LeadItems } from '@/modules/crm/ui/lead-items';
 import { LeadStatusActions } from '@/modules/crm/ui/lead-status-actions';
 import { RelatedLinks } from '@/ui/views/related-links';
 
@@ -41,11 +45,13 @@ export default async function LeadPage({
 
   const t = await getTranslations('crm.ui');
   const tRel = await getTranslations('relations');
+  const tf = await getTranslations('crm.fields');
   const loc = (await getLocale()) as Locale;
 
   const data = await withPageCtx(async (ctx) => {
     const lead = await crm.getLead(ctx, id);
     if (!lead.ok) return null;
+    const items = await crm.listLeadItems(ctx, id);
     const reasons = await crm.listLostReasons(ctx);
     const pipeline = await crm.ensureDefaultPipeline(ctx);
     const stages = pipeline.ok ? await crm.listStages(ctx, pipeline.value.id) : null;
@@ -55,6 +61,7 @@ export default async function LeadPage({
       groups?.ok ? (groups.value.find((g) => g.stage.id === lead.value.stageId)?.stage.requirements ?? null) : null;
     return {
       lead: lead.value,
+      items: items.ok ? items.value : [],
       reasons: reasons.ok ? (reasons.value as { id: string; name: string }[]) : [],
       stages: stages?.ok ? stages.value.map((s) => ({ id: s.id, name: stageLabel(s.name, locale) })) : [],
       requirements,
@@ -62,36 +69,53 @@ export default async function LeadPage({
   });
   if (!data) notFound();
 
-  const { lead, reasons, stages, requirements } = data;
+  const { lead, items, reasons, stages, requirements } = data;
   const rawStageName = stages.find((s) => s.id === lead.stageId)?.name ?? (lead.stageName as string | undefined);
   const stageName = rawStageName ? stageLabel(rawStageName, locale) : undefined;
   const cents = lead.expectedCents;
   const amount = cents === null ? '—' : formatDzd(cents, loc);
   // The edit form takes the amount as a decimal string ("1500.50").
   const expectedInput = cents === null ? '' : `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`;
+  const contactName = typeof lead.contactName === 'string' ? lead.contactName.trim() : '';
   const phone = typeof lead.phone === 'string' && lead.phone ? lead.phone : null;
   const wa = phone ? waNumber(phone) : null;
 
+  const summary: { label: string; value: React.ReactNode }[] = [
+    { label: t('stage'), value: stageName ?? '—' },
+    { label: t('status'), value: String(lead.status ?? '—') },
+    { label: t('expected'), value: <span className="tabular-nums">{amount}</span> },
+    ...(phone
+      ? [
+          {
+            label: tf('phone'),
+            value: (
+              <a href={`tel:${phone}`} dir="ltr" className="underline-offset-4 hover:underline">
+                {phone}
+              </a>
+            ),
+          },
+        ]
+      : []),
+  ];
+
   return (
     <section className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3">
+      {/* 1. Who and where the deal stands */}
+      <header className="flex flex-col gap-4">
         <Link href={`/${locale}/crm`} className="text-sm text-muted hover:underline">
           {t('back')}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight break-words">{String(lead.name)}</h1>
-        <RelatedLinks source="crm.lead" id={id} />
-        {lead.partnerId ? (
-          <Link href={`/${locale}/contacts/${lead.partnerId}`} className="text-sm text-primary underline-offset-4 hover:underline">
-            {tRel('lead.contact')}
-          </Link>
-        ) : null}
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
-          <dt className="text-muted">{t('stage')}</dt>
-          <dd>{stageName ?? '—'}</dd>
-          <dt className="text-muted">{t('status')}</dt>
-          <dd>{String(lead.status ?? '—')}</dd>
-          <dt className="text-muted">{t('expected')}</dt>
-          <dd>{amount}</dd>
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight break-words">{contactName || String(lead.name)}</h1>
+          {contactName ? <p className="text-sm text-muted break-words">{String(lead.name)}</p> : null}
+        </div>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-separator bg-surface p-4 text-sm sm:grid-cols-4">
+          {summary.map((item) => (
+            <div key={item.label} className="flex min-w-0 flex-col gap-0.5">
+              <dt className="text-muted">{item.label}</dt>
+              <dd className="font-medium break-words">{item.value}</dd>
+            </div>
+          ))}
         </dl>
         {requirements ? (
           <div className="rounded-2xl border border-separator bg-default/40 p-3 text-sm">
@@ -99,6 +123,10 @@ export default async function LeadPage({
             <p className="whitespace-pre-line text-muted">{requirements}</p>
           </div>
         ) : null}
+      </header>
+
+      {/* 2. What to do next: move the deal, reach the customer, sell */}
+      <div className="flex flex-col gap-3">
         <LeadStatusActions
           id={id}
           status={String(lead.status ?? 'open')}
@@ -108,13 +136,7 @@ export default async function LeadPage({
           reopen={reopenLeadAction}
           logAttempt={logAttemptAction}
         />
-        <div className="flex flex-wrap gap-2">
-          <form action={createQuoteForm}>
-            <input type="hidden" name="id" value={id} />
-            <Button type="submit" size="sm" className="min-h-11">
-              {t('newQuote')}
-            </Button>
-          </form>
+        <div className="flex flex-wrap items-center gap-2">
           {phone ? (
             <a href={`tel:${phone}`} className={cn(buttonVariants({ size: 'sm', variant: 'outline' }))}>
               {t('call')}
@@ -130,6 +152,12 @@ export default async function LeadPage({
               {t('whatsapp')}
             </a>
           ) : null}
+          <form action={createQuoteForm}>
+            <input type="hidden" name="id" value={id} />
+            <Button type="submit" size="sm" className="min-h-11">
+              {t('newQuote')}
+            </Button>
+          </form>
           <Link
             href={`/${locale}/credit/contracts/new?lead=${encodeURIComponent(id)}`}
             className={cn(buttonVariants({ size: 'sm', variant: 'outline' }))}
@@ -137,22 +165,50 @@ export default async function LeadPage({
             {t('convert')}
           </Link>
         </div>
-      </header>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <RelatedLinks source="crm.lead" id={id} />
+          {lead.partnerId ? (
+            <Link href={`/${locale}/contacts/${lead.partnerId}`} className="text-sm text-primary underline-offset-4 hover:underline">
+              {tRel('lead.contact')}
+            </Link>
+          ) : null}
+        </div>
+      </div>
 
-      <section className="flex max-w-2xl flex-col gap-3">
-        <h2 className="text-base font-medium">{t('editTitle')}</h2>
-        <RecordForm
-          entity={leadFormEntity}
-          action={updateLeadFormAction}
-          values={{ ...lead, expectedRevenueCents: expectedInput }}
-          hidden={{ id }}
-          relationOptions={{
-            stageId: stages.map((s) => ({ value: s.id, label: stageLabel(s.name, locale) })),
-          }}
-        />
-      </section>
+      {/* 3. What they want to buy */}
+      <LeadItems
+        leadId={id}
+        canEdit
+        items={items.map((i) => ({
+          id: i.id,
+          name: i.name,
+          quantity: i.quantity,
+          unitPriceCents: i.unitPriceCents.toString(),
+          priceInput: `${i.unitPriceCents / 100n}.${String(i.unitPriceCents % 100n).padStart(2, '0')}`,
+        }))}
+        add={addLeadItemAction}
+        update={updateLeadItemAction}
+        remove={removeLeadItemAction}
+      />
 
-      <Chatter entity="crm.lead" recordId={id} />
+      {/* 4. The record: financing note and activity beside the editable details */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <Chatter entity="crm.lead" recordId={id} />
+        <details open className="rounded-2xl border border-separator bg-surface p-4">
+          <summary className="cursor-pointer text-base font-medium">{t('editTitle')}</summary>
+          <div className="mt-3">
+            <RecordForm
+              entity={leadFormEntity}
+              action={updateLeadFormAction}
+              values={{ ...lead, expectedRevenueCents: expectedInput }}
+              hidden={{ id }}
+              relationOptions={{
+                stageId: stages.map((s) => ({ value: s.id, label: stageLabel(s.name, locale) })),
+              }}
+            />
+          </div>
+        </details>
+      </div>
     </section>
   );
 }

@@ -126,6 +126,21 @@
     "skippedDocuments": "required documents (missing permission)",
     "mourabahaFailed": "Applying the Mourabaha template failed.",
     "pipelineFilter": "Pipeline",
-    "newQuote": "New quote"
+    "newQuote": "New quote",
+    "items": {
+      "title": "Products",
+      "empty": "No products yet.",
+      "add": "Add product",
+      "name": "Product",
+      "qty": "Qty",
+      "price": "Unit price (DZD)",
+      "total": "Total",
+      "edit": "Edit",
+      "remove": "Remove",
+      "save": "Save",
+      "cancel": "Cancel",
+      "confirm": "Remove this product from the lead?",
+      "hint": "Expected revenue follows the products total."
+    }
   }
 }

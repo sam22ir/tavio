@@ -17,14 +17,15 @@ interface KanbanBoardProps {
 export function KanbanBoard({ columns, rows, basePath, move }: KanbanBoardProps) {
   const t = useTranslations('crm.ui');
   const locale = useLocale() as 'fr' | 'ar' | 'en';
-  // Card subtitle: partner name and days spent in the current stage.
+  // Card title: the customer's name, falling back to the lead name. Subtitle: partner name and days spent in the current stage.
   const cards = rows.map((r) => {
     const days = typeof r.daysInStage === 'number' ? r.daysInStage : null;
     const parts = [
       typeof r.partnerName === 'string' && r.partnerName ? r.partnerName : null,
       days === null ? null : t('daysInStage', { count: days }),
     ].filter((p): p is string => p !== null);
-    return { ...r, kanbanSubtitle: parts.join(' · ') || null };
+    const contact = typeof r.contactName === 'string' ? r.contactName.trim() : '';
+    return { ...r, kanbanTitle: contact || r.name, kanbanSubtitle: parts.join(' · ') || null };
   });
   return (
     <Kanban

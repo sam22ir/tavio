@@ -337,3 +337,29 @@ export const DEFAULT_PIPELINE = {
     { key: 'won', position: 3, probability: 100, isWon: true, names: { fr: 'Gagné', ar: 'مربوح', en: 'Won' } },
   ],
 } as const;
+
+// Lead items. Tenant table. The products a lead is about: free-text name, quantity and unit price.
+// product_id is set when the line was picked from the catalog; no database FK (cross-module, checked in service).
+export const leadItems = pgTable(
+  'lead_items',
+  {
+    ...commonColumns(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    leadId: uuid('lead_id')
+      .notNull()
+      .references(() => leads.id, { onDelete: 'cascade' }),
+    productId: uuid('product_id'),
+    name: text('name').notNull(),
+    quantity: integer('quantity').notNull().default(1),
+    // centimes, per unit
+    unitPriceCents: bigint('unit_price_cents', { mode: 'bigint' }).notNull(),
+    position: integer('position').notNull().default(0),
+  },
+  (t) => [
+    index('lead_items_company_id_lead_id_idx').on(t.companyId, t.leadId),
+    check('lead_items_quantity_check', sql`${t.quantity} between 1 and 100000`),
+    check('lead_items_unit_price_check', sql`${t.unitPriceCents} >= 0`),
+  ],
+);

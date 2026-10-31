@@ -3,7 +3,7 @@ import { stageLabel } from '@/modules/crm/stage-names';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { hasLocale } from 'next-intl';
 import { notFound } from 'next/navigation';
-import { KanbanSquare, List, Plus, Users } from 'lucide-react';
+import { KanbanSquare, List, Plus, Upload, Users } from 'lucide-react';
 import { routing } from '@/i18n/routing';
 import { withPageCtx } from '@/core/actions/page-ctx';
 import { buttonVariants } from '@/ui/primitives/button';
@@ -28,6 +28,7 @@ export default async function CrmPage({
   const sp = await searchParams;
   const teamId = typeof sp.teamId === 'string' && sp.teamId ? sp.teamId : undefined;
   const t = await getTranslations('crm.ui');
+  const ioT = await getTranslations('io.import');
   const requested = typeof sp.pipeline === 'string' ? sp.pipeline : undefined;
   const board = await withPageCtx(async (ctx) => {
     const pipelines = await crm.listPipelines(ctx);
@@ -66,6 +67,13 @@ export default async function CrmPage({
               {t('list')}
             </Link>
           </nav>
+          <Link
+            href={`/${locale}/import/crm.lead`}
+            className={cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'h-11 rounded-full px-4')}
+          >
+            <Upload aria-hidden="true" className="size-4" />
+            {ioT('button')}
+          </Link>
           <Link
             href={`/${locale}/crm/new${'error' in board ? '' : `?pipeline=${board.pipelineId}`}`}
             className={cn(buttonVariants({ size: 'sm' }), 'h-11 rounded-full px-4')}

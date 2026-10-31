@@ -285,7 +285,7 @@ export async function getLead(ctx: Ctx, id: string): Promise<Result<LeadRow>> {
 
 // Locks the lead row for the rest of the transaction.
 // Every lead mutation loads the lead through the visibility scope, so an out-of-scope lead is NOT_FOUND.
-async function lockLead(ctx: Ctx, id: string) {
+export async function lockLead(ctx: Ctx, id: string) {
   const scope = await leadScope(ctx);
   const [row] = await ctx.tx
     .select()
