@@ -70,6 +70,20 @@
       "unitPrice": "Unit price (DZD)",
       "discount": "Discount (%)",
       "date": "Date"
-    }
+    },
+    "subtitle": "Add many records at once from a spreadsheet. You check everything before anything is saved.",
+    "drop_title": "Drop your file here",
+    "drop_or": "or",
+    "choose": "Choose a file",
+    "drop_hint": "Excel (.xlsx) or CSV · up to {max} rows",
+    "expected": "Columns we can read",
+    "required_tag": "required",
+    "template_hint": "Not sure how to format it? Start from the template.",
+    "dragging": "Release to upload",
+    "status": "Status",
+    "no_dup_rule": "Duplicates are not checked for this import: every valid row creates a new record.",
+    "previous": "Back",
+    "interrupted": "The import was interrupted after {created} rows were created. Those rows are saved. Check the list before importing the file again, so you do not create them twice.",
+    "keep_open": "Keep this page open until it finishes."
   }
 }

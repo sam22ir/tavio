@@ -29,7 +29,8 @@
     "active": "Actif",
     "channel": "Canal",
     "attemptCount": "Tentatives",
-    "teamName": "Équipe"
+    "teamName": "Équipe",
+    "salespersonName": "Attribué à"
   },
   "options": {
     "type": {
@@ -141,6 +142,38 @@
       "cancel": "Annuler",
       "confirm": "Retirer ce produit du lead ?",
       "hint": "Le revenu attendu suit le total des produits."
+    },
+    "teamExists": "Une équipe porte déjà ce nom.",
+    "assign": {
+      "title": "Répartir les leads",
+      "title_single": "Attribuer",
+      "current": "Attribué à {who}",
+      "unassigned": "Non attribué",
+      "selected": "{count} sélectionné(s)",
+      "all_selected": "Les {count} leads correspondants",
+      "all_matching": "Les {count} leads correspondant aux filtres actuels (pas seulement cette page)",
+      "hint": "Cochez des leads dans la liste, choisissez des personnes ou des équipes, puis vérifiez la répartition. Avec plusieurs cibles, les leads sont répartis équitablement. Une équipe est répartie entre ses membres. Les leads gagnés et perdus sont ignorés.",
+      "people": "Personnes",
+      "teams": "Équipes",
+      "no_teams": "Aucune équipe pour l’instant.",
+      "members_count": "{count, plural, one {# membre} other {# membres}}",
+      "unassign": "Retirer l’attribution",
+      "preview": "Vérifier la répartition",
+      "previewing": "Vérification…",
+      "confirm": "Attribuer {total} leads",
+      "assign": "Attribuer",
+      "applying": "Attribution…",
+      "plan_title": "{total, plural, one {# lead sera attribué} other {# leads seront attribués}}",
+      "done": "{total, plural, one {# lead attribué} other {# leads attribués}}",
+      "skipped": "{count, plural, one {# lead gagné ou perdu a été ignoré} other {# leads gagnés ou perdus ont été ignorés}}",
+      "cleared": "Personne",
+      "err_no_target": "Choisissez au moins une personne ou une équipe.",
+      "err_no_leads": "Cochez d’abord des leads, ou choisissez tous les leads correspondants.",
+      "err_too_many": "{max} leads maximum à la fois. Affinez les filtres ou attribuez en plusieurs fois.",
+      "err_forbidden": "Vous n’avez pas la permission d’attribuer des leads.",
+      "err_generic": "Impossible d’attribuer les leads. Réessayez.",
+      "selectRow": "Sélectionner le lead",
+      "stale": "La sélection a changé. Vérifiez de nouveau la répartition avant d’attribuer."
     }
   }
 }

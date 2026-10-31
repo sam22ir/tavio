@@ -4,7 +4,7 @@ import type { Ctx } from '@/core/ctx';
 import type { Db } from '@/core/db/types';
 import { memberships, roles } from '@/core/db/schema';
 import { requirePerm } from '@/core/perms';
-import { WILAYAS, isWilayaCode } from '@/core/tenancy/wilayas';
+import { resolveWilayaCode } from '@/core/tenancy/wilayas';
 import { postMessage } from '@/modules/chatter/service';
 import { createLead, type LeadInput } from '@/modules/crm/service/leads';
 import { err, ok, type Result } from '@/core/result';
@@ -404,16 +404,7 @@ export const leadBody = z.object({
 });
 export type LeadBody = z.infer<typeof leadBody>;
 
-const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').trim();
-
-/** Resolves a free-text wilaya ("Alger", "16", "béjaia") to its 2-digit code, or undefined. */
-export function resolveWilayaCode(text: string | undefined): string | undefined {
-  if (!text) return undefined;
-  const t = text.trim();
-  if (isWilayaCode(t)) return t;
-  const f = fold(t);
-  return WILAYAS.find((w) => fold(w.name) === f)?.code;
-}
+export { resolveWilayaCode };
 
 const dzd = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} DA`;
 

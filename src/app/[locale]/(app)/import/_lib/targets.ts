@@ -6,6 +6,7 @@ import {
   normalizeHeader, parseBooleanText, validateRow, type ImportField, type IoLocale, type RowIssue,
 } from '@/core/io';
 import { parseDzd } from '@/core/money';
+import { resolveWilayaCode } from '@/core/tenancy/wilayas';
 import { err, ok, type Result } from '@/core/result';
 import { translateKey } from '@/ui/views/format';
 import { leadEntity } from '@/modules/crm/entities';
@@ -156,6 +157,12 @@ const partnerTarget = defineTarget({
     nif: '000000000000000', phone: '0550123456', address: 'Alger', wilayaCode: '16',
   },
   schema: partnerInput,
+  prepare: (raw, base) => ({
+    ...base,
+    phone: fixPhone(base.phone),
+    phoneAlt: fixPhone(base.phoneAlt),
+    wilayaCode: resolveWilayaCode(raw.wilayaCode) ?? base.wilayaCode,
+  }),
   check: (v) => normalizePartner(v),
   keysOf: (v) => {
     const keys: string[] = [];
@@ -203,6 +210,13 @@ const leadTarget = defineTarget({
   duplicateKeyLabel: 'io.import.dup_key_lead',
   example: { type: 'Opportunité', name: 'Projet entrepôt Blida', contactName: 'Ali Benali', phone: '0661234567', wilayaCode: '09', probability: '40' },
   schema: leadInput,
+  // Spreadsheets carry wilaya names ("Alger", "16 - Alger"), not codes. A sheet with only a customer column gets it as the title.
+  prepare: (raw, base) => ({
+    ...base,
+    name: base.name ?? base.contactName,
+    phone: fixPhone(base.phone),
+    wilayaCode: resolveWilayaCode(raw.wilayaCode) ?? base.wilayaCode,
+  }),
   keysOf: () => [],
   create: (ctx, v) => createLead(ctx, v),
 });
@@ -511,6 +525,25 @@ export function isImportEntity(name: string): name is ImportEntityName {
   return (IMPORT_ENTITY_NAMES as readonly string[]).includes(name);
 }
 
+/** Excel stores 0664376688 as the number 664376688. A bare 9-digit Algerian mobile (5/6/7…) gets its leading 0 back. */
+function fixPhone(value: unknown): unknown {
+  return typeof value === 'string' && /^[567]\d{8}$/.test(value.trim()) ? `0${value.trim()}` : value;
+}
+
+/** Header names people commonly use in spreadsheets, by field key. Matched after accents, case and punctuation are ignored. */
+const HEADER_SYNONYMS: Record<string, readonly string[]> = {
+  name: ['nom', 'nom complet', 'nom et prenom', 'nom prenom', 'full name', 'fullname', 'client', 'customer', 'nom client', 'client name', 'customer name', 'titre', 'lead', 'الاسم', 'الاسم الكامل', 'اسم الزبون', 'الزبون'],
+  contactName: ['contact', 'contact name', 'nom du contact', 'interlocuteur', 'جهة الاتصال', 'اسم الاتصال'],
+  phone: ['tel', 'telephone', 'téléphone', 'mobile', 'portable', 'gsm', 'numero', 'numero de telephone', 'phone number', 'tel mobile', 'whatsapp', 'الهاتف', 'رقم الهاتف', 'هاتف', 'الجوال'],
+  email: ['e-mail', 'mail', 'courriel', 'adresse email', 'email address', 'البريد', 'البريد الالكتروني', 'الايميل'],
+  wilayaCode: ['wilaya', 'province', 'code wilaya', 'wilaya code', 'ولاية', 'الولاية', 'رقم الولاية'],
+  source: ['origine', 'provenance', 'lead source', 'المصدر'],
+  channel: ['canal', 'moyen', 'قناة', 'القناة'],
+  probability: ['probabilite', 'proba', 'chance', 'الاحتمال'],
+  expectedCloseDate: ['date de cloture', 'date cloture', 'close date', 'closing date', 'date previsionnelle', 'تاريخ الاغلاق'],
+  type: ['categorie', 'category', 'النوع'],
+};
+
 /** Mapping fields for the wizard: labels for the current locale, and all three labels as aliases. */
 export function importFieldsFor(target: ImportTarget, locale: 'fr' | 'ar' | 'en'): ImportField[] {
   return target.fieldKeys.map((key) => {
@@ -519,7 +552,12 @@ export function importFieldsFor(target: ImportTarget, locale: 'fr' | 'ar' | 'en'
     return {
       key,
       label: translateKey(labelKey, locale),
-      aliases: [translateKey(labelKey, 'fr'), translateKey(labelKey, 'ar'), translateKey(labelKey, 'en')],
+      aliases: [
+        translateKey(labelKey, 'fr'),
+        translateKey(labelKey, 'ar'),
+        translateKey(labelKey, 'en'),
+        ...(HEADER_SYNONYMS[key] ?? []),
+      ],
       required: target.requiredKeys.includes(key),
     };
   });

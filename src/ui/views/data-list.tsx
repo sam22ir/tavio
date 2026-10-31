@@ -12,6 +12,7 @@ import { Inbox } from 'lucide-react';
 import { formatCell } from './format';
 import { isExportableEntity } from './io-columns';
 import { buttonVariants } from '@/ui/primitives/button';
+import { SelectAll } from './select-all';
 
 interface DataListProps {
   entity: EntityDef;
@@ -20,6 +21,8 @@ interface DataListProps {
   basePath: string;
   rowHref?: (r: Row) => string;
   actions?: ReactNode;
+  /** Adds a tick box per row, submitted with the form whose id is `form`. */
+  select?: { name: string; form: string; label: string };
 }
 
 type Locale = 'fr' | 'ar' | 'en';
@@ -34,7 +37,7 @@ function sortHref(basePath: string, query: ListQuery, field: string): string {
   return `${basePath}?${qs}`;
 }
 
-export async function DataList({ entity, result, query, basePath, rowHref, actions }: DataListProps) {
+export async function DataList({ entity, result, query, basePath, rowHref, actions, select }: DataListProps) {
   const t = await getTranslations();
   const locale = (await getLocale()) as Locale;
 
@@ -89,6 +92,11 @@ export async function DataList({ entity, result, query, basePath, rowHref, actio
             <table className="w-full text-sm">
               <thead className="text-start text-xs uppercase tracking-wide text-muted">
                 <tr>
+                  {select ? (
+                    <th scope="col" className="w-10 px-4 py-3">
+                      <SelectAll name={select.name} label={select.label} />
+                    </th>
+                  ) : null}
                   {listFields.map((field) => {
                     const active = query.sort === field.name;
                     return (
@@ -109,6 +117,11 @@ export async function DataList({ entity, result, query, basePath, rowHref, actio
               <tbody>
                 {result.rows.map((row) => (
                   <tr key={row.id} className="border-t border-separator hover:bg-default/40">
+                    {select ? (
+                      <td className="w-10 px-4 py-3">
+                        <input type="checkbox" name={select.name} value={row.id} form={select.form} aria-label={select.label} className="size-4 cursor-pointer" />
+                      </td>
+                    ) : null}
                     {listFields.map((field, i) => (
                       <td key={field.name} className="px-4 py-3 text-start tabular-nums">
                         {i === 0 && rowHref ? (
@@ -130,7 +143,12 @@ export async function DataList({ entity, result, query, basePath, rowHref, actio
           <ul className="flex flex-col gap-3 md:hidden">
             {result.rows.map((row) => (
               <li key={row.id} className="rounded-2xl bg-surface-secondary p-4">
-                <div className="text-base">{titleFor(row)}</div>
+                <div className="flex items-start gap-3 text-base">
+                  {select ? (
+                    <input type="checkbox" name={select.name} value={row.id} form={select.form} aria-label={select.label} className="mt-1 size-4 shrink-0" />
+                  ) : null}
+                  <div className="min-w-0">{titleFor(row)}</div>
+                </div>
                 {secondary.length > 0 && (
                   <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
                     {secondary.map((field) => (

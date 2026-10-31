@@ -1,4 +1,5 @@
 // Smart buttons on a contact (partner) detail page. Side-effect file: imported by modules/relation-handlers.
+import { leadScope } from '@/modules/crm/service/teams';
 import { and, count, eq, inArray } from 'drizzle-orm';
 import { relations } from '@/core/relations';
 import { leads } from '@/modules/crm/schema';
@@ -19,9 +20,12 @@ relations.register({
   labelKey: 'relations.contact.leads',
   icon: 'Handshake',
   perm: 'crm.lead.read',
-  count: (ctx, id) =>
-    countOf(ctx.tx.select({ value: count() }).from(leads)
-      .where(and(eq(leads.companyId, ctx.companyId), eq(leads.partnerId, id)))),
+  // Only the leads the user may see, so a staff member does not learn how many leads colleagues have on a customer.
+  count: async (ctx, id) => {
+    const scope = await leadScope(ctx);
+    return countOf(ctx.tx.select({ value: count() }).from(leads)
+      .where(and(eq(leads.companyId, ctx.companyId), eq(leads.partnerId, id), scope)));
+  },
   href: (locale, id) => `/${locale}/crm/list?f_partnerId=${id}`,
 });
 

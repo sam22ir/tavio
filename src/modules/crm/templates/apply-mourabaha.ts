@@ -50,7 +50,7 @@ export interface MourabahaTemplateResult {
  * default document requirements. Safe to run again: every record is found by name and updated in place.
  */
 export async function applyMourabahaTemplate(ctx: Ctx): Promise<Result<MourabahaTemplateResult>> {
-  const perm = requirePerm(ctx, 'crm.lead.write');
+  const perm = requirePerm(ctx, 'crm.leads.assign');
   if (!perm.ok) return perm;
 
   const pipeline = await crm.createPipeline(ctx, MOURABAHA_PIPELINE_NAME);

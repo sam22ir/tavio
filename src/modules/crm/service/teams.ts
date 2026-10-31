@@ -7,6 +7,12 @@ import { can, requirePerm } from '@/core/perms';
 import { err, ok, type Result } from '@/core/result';
 import { crmSettings, leads, salesTeamMembers, salesTeams } from '../schema';
 
+/**
+ * Hands leads out and sets up who sees what: teams, their leaders and the visibility rule. Owner, admin and manager hold it
+ * through their wildcards. It is not part of `crm.lead.*`, so staff cannot widen their own view by editing a team.
+ */
+export const ASSIGN_PERM = 'crm.leads.assign';
+
 export type LeadScopeMode = 'all' | 'team' | 'own';
 
 /**
@@ -82,7 +88,7 @@ export async function getLeadVisibilityRestriction(ctx: Ctx): Promise<Result<{ r
 
 /** Turns lead visibility restriction on or off for the company. Off is the default. */
 export async function setLeadVisibilityRestriction(ctx: Ctx, restricted: boolean): Promise<Result<{ restricted: boolean }>> {
-  const perm = requirePerm(ctx, 'crm.lead.write');
+  const perm = requirePerm(ctx, ASSIGN_PERM);
   if (!perm.ok) return perm;
   const before = await isLeadVisibilityRestricted(ctx.tx, ctx.companyId);
   await ctx.tx
@@ -162,7 +168,7 @@ export type SaveTeamInput = z.input<typeof saveTeamInput>;
  * every member must be active company members.
  */
 export async function saveTeam(ctx: Ctx, input: SaveTeamInput): Promise<Result<{ id: string }>> {
-  const perm = requirePerm(ctx, 'crm.lead.write');
+  const perm = requirePerm(ctx, ASSIGN_PERM);
   if (!perm.ok) return perm;
   const parsed = saveTeamInput.safeParse(input);
   if (!parsed.success) return err('VALIDATION', 'Invalid team', { issues: parsed.error.issues });
@@ -217,12 +223,15 @@ export async function saveTeam(ctx: Ctx, input: SaveTeamInput): Promise<Result<{
     await audit(ctx, { entity: 'crm.sales_team', recordId: teamId, action: 'create', after: { name: data.name } });
   }
 
+  // Declared before its first use below. It used to sit after the member insert, which threw a ReferenceError
+  // for every team saved with at least one member.
+  const savedTeamId: string = teamId;
   await ctx.tx
     .delete(salesTeamMembers)
     .where(
       and(
         eq(salesTeamMembers.companyId, ctx.companyId),
-        eq(salesTeamMembers.teamId, teamId),
+        eq(salesTeamMembers.teamId, savedTeamId),
         userIds.length ? sql`${salesTeamMembers.userId} not in (${sql.join(userIds.map((u) => sql`${u}`), sql`, `)})` : sql`true`,
       ),
     );
@@ -242,7 +251,6 @@ export async function saveTeam(ctx: Ctx, input: SaveTeamInput): Promise<Result<{
       .onConflictDoNothing();
   }
 
-  const savedTeamId: string = teamId;
   // Leads follow their salesperson's team. Open leads of newly added members move here.
   // Leads of removed members that pointed at this team move to the team they now belong to, or to none.
   const added = userIds.filter((u) => !previousMemberIds.includes(u));

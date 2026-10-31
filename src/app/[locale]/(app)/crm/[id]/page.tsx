@@ -5,6 +5,7 @@ import { hasLocale } from 'next-intl';
 import { notFound } from 'next/navigation';
 import { routing, type Locale } from '@/i18n/routing';
 import { withPageCtx } from '@/core/actions/page-ctx';
+import { can } from '@/core/perms';
 import { formatDzd } from '@/core/money';
 import { Button, buttonVariants } from '@/ui/primitives/button';
 import { cn } from '@/ui/lib/cn';
@@ -19,10 +20,13 @@ import {
   updateLeadFormAction,
   createQuoteForm,
   addLeadItemAction,
+  applyAssignAction,
+  previewAssignAction,
   updateLeadItemAction,
   removeLeadItemAction,
 } from '@/modules/crm/actions';
 import { leadFormEntity } from '@/modules/crm/ui/form-entity';
+import { AssignBar } from '@/modules/crm/ui/assign-bar';
 import { LeadItems } from '@/modules/crm/ui/lead-items';
 import { LeadStatusActions } from '@/modules/crm/ui/lead-status-actions';
 import { RelatedLinks } from '@/ui/views/related-links';
@@ -52,6 +56,7 @@ export default async function LeadPage({
     const lead = await crm.getLead(ctx, id);
     if (!lead.ok) return null;
     const items = await crm.listLeadItems(ctx, id);
+    const targets = await crm.listAssignTargets(ctx);
     const reasons = await crm.listLostReasons(ctx);
     const pipeline = await crm.ensureDefaultPipeline(ctx);
     const stages = pipeline.ok ? await crm.listStages(ctx, pipeline.value.id) : null;
@@ -62,6 +67,12 @@ export default async function LeadPage({
     return {
       lead: lead.value,
       items: items.ok ? items.value : [],
+      targets: targets.ok && can(ctx.perms, crm.ASSIGN_PERM) ? targets.value : null,
+      can: {
+        write: can(ctx.perms, 'crm.lead.write'),
+        quote: can(ctx.perms, 'sales.order.write'),
+        contract: can(ctx.perms, 'credit_sales.contract.write'),
+      },
       reasons: reasons.ok ? (reasons.value as { id: string; name: string }[]) : [],
       stages: stages?.ok ? stages.value.map((s) => ({ id: s.id, name: stageLabel(s.name, locale) })) : [],
       requirements,
@@ -69,7 +80,7 @@ export default async function LeadPage({
   });
   if (!data) notFound();
 
-  const { lead, items, reasons, stages, requirements } = data;
+  const { lead, items, targets, reasons, stages, requirements, can: allowed } = data;
   const rawStageName = stages.find((s) => s.id === lead.stageId)?.name ?? (lead.stageName as string | undefined);
   const stageName = rawStageName ? stageLabel(rawStageName, locale) : undefined;
   const cents = lead.expectedCents;
@@ -80,10 +91,13 @@ export default async function LeadPage({
   const phone = typeof lead.phone === 'string' && lead.phone ? lead.phone : null;
   const wa = phone ? waNumber(phone) : null;
 
+  const assignedTo =
+    [lead.salespersonName, lead.teamName].filter((v): v is string => typeof v === 'string' && v !== '').join(' · ') || null;
   const summary: { label: string; value: React.ReactNode }[] = [
     { label: t('stage'), value: stageName ?? '—' },
     { label: t('status'), value: String(lead.status ?? '—') },
     { label: t('expected'), value: <span className="tabular-nums">{amount}</span> },
+    { label: tf('salespersonName'), value: assignedTo ?? '—' },
     ...(phone
       ? [
           {
@@ -152,18 +166,22 @@ export default async function LeadPage({
               {t('whatsapp')}
             </a>
           ) : null}
-          <form action={createQuoteForm}>
-            <input type="hidden" name="id" value={id} />
-            <Button type="submit" size="sm" className="min-h-11">
-              {t('newQuote')}
-            </Button>
-          </form>
-          <Link
-            href={`/${locale}/credit/contracts/new?lead=${encodeURIComponent(id)}`}
-            className={cn(buttonVariants({ size: 'sm', variant: 'outline' }))}
-          >
-            {t('convert')}
-          </Link>
+          {allowed.quote && allowed.write ? (
+            <form action={createQuoteForm}>
+              <input type="hidden" name="id" value={id} />
+              <Button type="submit" size="sm" className="min-h-11">
+                {t('newQuote')}
+              </Button>
+            </form>
+          ) : null}
+          {allowed.contract && allowed.write ? (
+            <Link
+              href={`/${locale}/credit/contracts/new?lead=${encodeURIComponent(id)}`}
+              className={cn(buttonVariants({ size: 'sm', variant: 'outline' }))}
+            >
+              {t('convert')}
+            </Link>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <RelatedLinks source="crm.lead" id={id} />
@@ -175,10 +193,21 @@ export default async function LeadPage({
         </div>
       </div>
 
+      {targets ? (
+        <AssignBar
+          leadId={id}
+          members={targets.members}
+          teams={targets.teams}
+          preview={previewAssignAction}
+          apply={applyAssignAction}
+          current={assignedTo}
+        />
+      ) : null}
+
       {/* 3. What they want to buy */}
       <LeadItems
         leadId={id}
-        canEdit
+        canEdit={allowed.write}
         items={items.map((i) => ({
           id: i.id,
           name: i.name,

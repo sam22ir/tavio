@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { Check, Download, FileSpreadsheet } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   autoMapColumns, decodeText, missingRequired, parseCsv, readXlsxTable, toCsv, xlsxMessageKey,
@@ -10,7 +11,8 @@ import { buttonVariants } from '@/ui/primitives/button';
 import { cn } from '@/ui/lib/cn';
 import { importBatch, importWhole, previewImport, type BatchError, type PreviewRow } from '../_lib/actions';
 
-const BATCH_ROWS = 200;
+// Small batches: each request stays short, and the progress counter moves instead of sitting at 0 for a minute.
+const BATCH_ROWS = 25;
 const MAX_ROWS = 10000;
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_XLSX_MB = 60;
@@ -57,6 +59,24 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
   // Excel only: the workbook bytes (kept to re-read another sheet) and the sheet list.
   const xlsxBytes = useRef<Uint8Array | null>(null);
   const [workbook, setWorkbook] = useState<{ sheets: string[]; sheet: string } | null>(null);
+
+  const [dragging, setDragging] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const fileInput = useRef<HTMLInputElement | null>(null);
+  // Preview identifies each row by its first required field (the title or name), not the first field in the list.
+  const idField = Math.max(0, fields.findIndex((f) => f.required));
+  // A new step starts at the top, not at the scroll position of the step before it.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [stage]);
+  const stepIndex = stage === 'pick' ? 0 : stage === 'map' ? 1 : stage === 'preview' ? 2 : 3;
+  const steps = (['step_file', 'step_map', 'step_preview', 'step_done'] as const).map((k) => t(k).replace(/^\d+\.\s*/, ''));
+
+  function onDrop(e: DragEvent<HTMLLabelElement>) {
+    e.preventDefault();
+    setDragging(false);
+    void onFile(e.dataTransfer.files?.[0]);
+  }
 
   const reset = () => {
     setStage('pick');
@@ -150,19 +170,26 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
 
   async function onPreview() {
     setError(null);
-    const result = await previewImport({
-      entity: entityName,
-      mapping,
-      rows: rows.slice(0, 20),
-      total: rows.length,
-      locale: ioLocale,
-    });
-    if (!result.ok) {
-      setError(t(result.messageKey));
-      return;
+    setChecking(true);
+    try {
+      const result = await previewImport({
+        entity: entityName,
+        mapping,
+        rows: rows.slice(0, 20),
+        total: rows.length,
+        locale: ioLocale,
+      });
+      if (!result.ok) {
+        setError(t(result.messageKey));
+        return;
+      }
+      setPreview(result.value.rows);
+      setStage('preview');
+    } catch {
+      setError(t('failed'));
+    } finally {
+      setChecking(false);
     }
-    setPreview(result.value.rows);
-    setStage('preview');
   }
 
   async function onConfirm() {
@@ -171,37 +198,45 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
     const total = rows.length;
     const acc: Totals = { created: 0, skipped: 0, errors: [] };
     setProgress({ done: 0, total });
-    if (wholeFile) {
-      const result = await importWhole({ entity: entityName, mapping, rows, locale: ioLocale });
-      if (!result.ok) {
-        setError(t(result.messageKey, result.params ?? {}));
-        setTotals(acc);
-        setStage('preview');
-        return;
-      }
-      acc.created = result.value.created;
-      acc.errors = result.value.errors;
-      setProgress({ done: total, total });
-      setTotals(acc);
-      setStage('done');
-      return;
-    }
-    for (let offset = 0; offset < total; offset += BATCH_ROWS) {
-      const batch = rows.slice(offset, offset + BATCH_ROWS);
-      const result = await importBatch({ entity: entityName, mapping, rows: batch, offset, locale: ioLocale });
-      if (!result.ok) {
-        setError(t(result.messageKey, result.params ?? {}));
+    try {
+      if (wholeFile) {
+        const result = await importWhole({ entity: entityName, mapping, rows, locale: ioLocale });
+        if (!result.ok) {
+          setError(t(result.messageKey, result.params ?? {}));
+          setTotals(acc);
+          setStage('preview');
+          return;
+        }
+        acc.created = result.value.created;
+        acc.errors = result.value.errors;
+        setProgress({ done: total, total });
         setTotals(acc);
         setStage('done');
         return;
       }
-      acc.created += result.value.created;
-      acc.skipped += result.value.skipped;
-      acc.errors.push(...result.value.errors);
-      setProgress({ done: Math.min(offset + BATCH_ROWS, total), total });
+      for (let offset = 0; offset < total; offset += BATCH_ROWS) {
+        const batch = rows.slice(offset, offset + BATCH_ROWS);
+        const result = await importBatch({ entity: entityName, mapping, rows: batch, offset, locale: ioLocale });
+        if (!result.ok) {
+          setError(t(result.messageKey, result.params ?? {}));
+          setTotals(acc);
+          setStage('done');
+          return;
+        }
+        acc.created += result.value.created;
+        acc.skipped += result.value.skipped;
+        acc.errors.push(...result.value.errors);
+        setProgress({ done: Math.min(offset + BATCH_ROWS, total), total });
+      }
+      setTotals(acc);
+      setStage('done');
+    } catch {
+      // A dropped connection or a server error must not leave the wizard on "Importing…" forever.
+      // Rows from the batches that already finished are saved, so show what was done.
+      setError(t('interrupted', { created: acc.created }));
+      setTotals(acc);
+      setStage('done');
     }
-    setTotals(acc);
-    setStage('done');
   }
 
   function downloadErrors() {
@@ -236,25 +271,87 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
         </p>
       ) : null}
 
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm" aria-label="steps">
+        {steps.map((label, i) => (
+          <li key={label} className="flex items-center gap-2">
+            <span
+              className={cn(
+                'flex size-7 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
+                i < stepIndex && 'bg-accent text-accent-foreground',
+                i === stepIndex && 'bg-accent text-accent-foreground ring-4 ring-accent/20',
+                i > stepIndex && 'bg-default text-muted',
+              )}
+              aria-current={i === stepIndex ? 'step' : undefined}
+            >
+              {i < stepIndex ? <Check aria-hidden="true" className="size-4" /> : i + 1}
+            </span>
+            <span className={cn(i === stepIndex ? 'font-medium' : 'text-muted')}>{label}</span>
+            {i < steps.length - 1 ? <span aria-hidden="true" className="mx-1 hidden h-px w-6 bg-separator sm:block" /> : null}
+          </li>
+        ))}
+      </ol>
+
       {stage === 'pick' && (
-        <div className="flex flex-col gap-3">
-          <label className="flex flex-col gap-2 text-sm">
-            <span className="font-medium">{t('pick')}</span>
+        <div className="flex flex-col gap-5">
+          <label
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={onDrop}
+            className={cn(
+              'flex cursor-pointer flex-col items-center gap-3 rounded-3xl border-2 border-dashed p-8 text-center transition-colors sm:p-12',
+              dragging ? 'border-accent bg-accent/5' : 'border-separator bg-surface hover:border-accent/60',
+            )}
+          >
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-default text-accent">
+              <FileSpreadsheet aria-hidden="true" className="size-7" />
+            </span>
+            <span className="text-lg font-semibold">{dragging ? t('dragging') : t('drop_title')}</span>
+            <span className="text-sm text-muted">{t('drop_or')}</span>
+            <span className={cn(buttonVariants(), 'min-h-11')}>{t('choose')}</span>
+            <span className="text-xs text-muted">{t('drop_hint', { max: MAX_ROWS.toLocaleString(locale) })}</span>
             <input
+              ref={fileInput}
               type="file"
               accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={(e) => onFile(e.target.files?.[0])}
-              className="file:me-3 file:rounded-md file:border file:px-3 file:py-2"
+              className="sr-only"
+              aria-label={t('pick')}
             />
           </label>
-          <a href={templateHref} className={cn(buttonVariants({ variant: 'ghost' }), 'w-fit')} download>
-            {t('template')}
-          </a>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface-secondary p-4">
+            <p className="text-sm text-muted">{t('template_hint')}</p>
+            <a href={templateHref} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'min-h-11 gap-2')} download>
+              <Download aria-hidden="true" className="size-4" />
+              {t('template')}
+            </a>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-medium">{t('expected')}</p>
+            <ul className="flex flex-wrap gap-2">
+              {fields.map((f) => (
+                <li
+                  key={f.key}
+                  className={cn(
+                    'rounded-full px-3 py-1 text-xs',
+                    f.required ? 'bg-accent/10 font-medium text-accent' : 'bg-default text-muted',
+                  )}
+                >
+                  {f.label}
+                  {f.required ? ` · ${t('required_tag')}` : ''}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
 
       {stage === 'map' && (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 rounded-3xl border border-separator bg-surface p-5">
           <p className="text-sm text-muted">
             {t('rows_count', { count: rows.length })}
             {workbook === null ? (
@@ -308,7 +405,7 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
             <button
               type="button"
               className={buttonVariants()}
-              disabled={missing.length > 0}
+              disabled={missing.length > 0 || checking}
               onClick={onPreview}
             >
               {t('preview_btn')}
@@ -327,8 +424,8 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
                   <thead className="bg-default/50">
                     <tr>
                       <th className="px-3 py-2 text-start font-medium">{t('line')}</th>
-                      <th className="px-3 py-2 text-start font-medium">{t('status_ok')}</th>
-                      <th className="px-3 py-2 text-start font-medium">{fields[0]?.label ?? ''}</th>
+                      <th className="px-3 py-2 text-start font-medium">{t('status')}</th>
+                      <th className="px-3 py-2 text-start font-medium">{fields[idField]?.label ?? ''}</th>
                       <th className="px-3 py-2 text-start font-medium">{t('errors')}</th>
                     </tr>
                   </thead>
@@ -336,10 +433,19 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
                     {preview.map((p) => (
                       <tr key={p.line} className="border-t">
                         <td className="px-3 py-2 tabular-nums">{p.line}</td>
-                        <td className={cn('px-3 py-2', p.status === 'error' && 'text-danger')}>
-                          {p.status === 'ok' ? t('status_ok') : p.status === 'duplicate' ? t('status_duplicate') : t('status_error')}
+                        <td className="px-3 py-2">
+                          <span
+                            className={cn(
+                              'rounded-full px-2.5 py-0.5 text-xs font-medium',
+                              p.status === 'ok' && 'bg-tint-success text-tint-success-fg',
+                              p.status === 'duplicate' && 'bg-tint-warning text-tint-warning-fg',
+                              p.status === 'error' && 'bg-tint-danger text-tint-danger-fg',
+                            )}
+                          >
+                            {p.status === 'ok' ? t('status_ok') : p.status === 'duplicate' ? t('status_duplicate') : t('status_error')}
+                          </span>
                         </td>
-                        <td className="px-3 py-2">{p.values[0] ?? ''}</td>
+                        <td className="px-3 py-2">{p.values[idField] ?? ''}</td>
                         <td className="px-3 py-2 text-danger">{p.messages.join(' · ')}</td>
                       </tr>
                     ))}
@@ -349,7 +455,7 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
           </section>
           <div className="flex gap-2">
             <button type="button" className={buttonVariants({ variant: 'outline' })} onClick={() => setStage('map')}>
-              {t('back')}
+              {t('previous')}
             </button>
             <button type="button" className={buttonVariants()} onClick={onConfirm}>
               {t('confirm', { count: rows.length })}
@@ -359,24 +465,31 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
       )}
 
       {stage === 'running' && (
-        <p className="text-sm" aria-live="polite">
-          {t('running', { done: progress.done, total: progress.total })}
-        </p>
+        <div className="flex flex-col gap-3 rounded-3xl border border-separator bg-surface p-6" aria-live="polite">
+          <p className="text-sm font-medium">{t('running', { done: progress.done, total: progress.total })}</p>
+          <div className="h-2 overflow-hidden rounded-full bg-default" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
+            <div
+              className="h-full rounded-full bg-accent transition-all"
+              style={{ width: `${progress.total === 0 ? 0 : Math.round((progress.done / progress.total) * 100)}%` }}
+            />
+          </div>
+          <p className="text-xs text-muted">{t('keep_open')}</p>
+        </div>
       )}
 
       {stage === 'done' && (
         <div className="flex flex-col gap-4">
           <dl className="grid max-w-md grid-cols-3 gap-3 text-sm">
-            <div className="rounded-2xl bg-surface-secondary p-3">
-              <dt className="text-muted">{t('created')}</dt>
+            <div className="rounded-2xl bg-tint-success p-3 text-tint-success-fg">
+              <dt>{t('created')}</dt>
               <dd className="text-lg font-semibold tabular-nums">{totals.created}</dd>
             </div>
             <div className="rounded-2xl bg-surface-secondary p-3">
               <dt className="text-muted">{t('skipped')}</dt>
               <dd className="text-lg font-semibold tabular-nums">{totals.skipped}</dd>
             </div>
-            <div className="rounded-2xl bg-surface-secondary p-3">
-              <dt className="text-muted">{t('errors')}</dt>
+            <div className={cn('rounded-2xl p-3', totals.errors.length > 0 ? 'bg-tint-danger text-tint-danger-fg' : 'bg-surface-secondary')}>
+              <dt className={totals.errors.length > 0 ? '' : 'text-muted'}>{t('errors')}</dt>
               <dd className="text-lg font-semibold tabular-nums">{totals.errors.length}</dd>
             </div>
           </dl>

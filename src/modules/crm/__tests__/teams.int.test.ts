@@ -11,7 +11,7 @@ loadDevEnv();
 const userId = randomUUID();
 const companyId = randomUUID();
 const otherCompanyId = randomUUID();
-const PERMS = new Set(['crm.lead.read', 'crm.lead.write']);
+const PERMS = new Set(['crm.lead.read', 'crm.lead.write', 'crm.leads.assign']);
 const args = (cid: string): TenantArgs => ({ userId, companyId: cid, dealerId: null, perms: PERMS, locale: 'en' });
 
 beforeAll(async () => {

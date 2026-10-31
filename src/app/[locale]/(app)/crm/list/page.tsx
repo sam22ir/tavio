@@ -4,11 +4,14 @@ import { hasLocale } from 'next-intl';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import { withPageCtx } from '@/core/actions/page-ctx';
+import { can } from '@/core/perms';
 import { parseListQuery } from '@/core/entities/list-query';
 import { buttonVariants } from '@/ui/primitives/button';
 import { DataList } from '@/ui/views/data-list';
 import { cn } from '@/ui/lib/cn';
 import * as crm from '@/modules/crm/service';
+import { applyAssignAction, previewAssignAction } from '@/modules/crm/actions';
+import { AssignBar } from '@/modules/crm/ui/assign-bar';
 import { leadEntity } from '@/modules/crm/entities';
 
 export default async function CrmListPage({
@@ -37,11 +40,19 @@ export default async function CrmListPage({
       pipelines.value.find((p) => p.isDefault) ??
       pipelines.value[0];
     if (!selected) return null;
-    const [result, teams] = await Promise.all([
+    const [result, teams, targets] = await Promise.all([
       crm.listLeads(ctx, { ...query, filters: { ...query.filters, pipelineId: selected.id } }),
       crm.listTeams(ctx),
+      crm.listAssignTargets(ctx),
     ]);
-    return { result, teams: teams.ok ? teams.value : [], pipelines: pipelines.value, pipelineId: selected.id };
+    return {
+      result,
+      teams: teams.ok ? teams.value : [],
+      targets: targets.ok ? targets.value : null,
+      canAssign: can(ctx.perms, crm.ASSIGN_PERM),
+      pipelines: pipelines.value,
+      pipelineId: selected.id,
+    };
   });
   if (!data) return <p role="alert" className="rounded-2xl bg-tint-danger p-4 text-sm text-tint-danger-fg">{t('loadError')}</p>;
   const result = data.result;
@@ -89,6 +100,18 @@ export default async function CrmListPage({
         </button>
       </form>
 
+      {result.ok && data.canAssign && data.targets ? (
+        <AssignBar
+          members={data.targets.members}
+          teams={data.targets.teams}
+          preview={previewAssignAction}
+          apply={applyAssignAction}
+          query={{ q: query.q, filters: { ...query.filters, pipelineId: data.pipelineId } }}
+          total={result.value.total}
+          defaultOpen={typeof sp.assign === 'string'}
+        />
+      ) : null}
+
       {result.ok ? (
         <DataList
           entity={leadEntity}
@@ -96,6 +119,7 @@ export default async function CrmListPage({
           query={query}
           basePath={`/${locale}/crm/list`}
           rowHref={(r) => `/${locale}/crm/${r.id}`}
+          select={data.canAssign && data.targets ? { name: 'ids', form: 'assign-form', label: t('assign.selectRow') } : undefined}
           actions={
             <Link href={`/${locale}/import/crm.lead`} className={cn(buttonVariants({ size: 'sm', variant: 'outline' }))}>
               {ioT('button')}

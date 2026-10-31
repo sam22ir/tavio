@@ -70,6 +70,20 @@
       "unitPrice": "Prix unitaire (DZD)",
       "discount": "Remise (%)",
       "date": "Date"
-    }
+    },
+    "subtitle": "Ajoutez beaucoup d’enregistrements d’un coup depuis un tableur. Tout est vérifié avant l’enregistrement.",
+    "drop_title": "Déposez votre fichier ici",
+    "drop_or": "ou",
+    "choose": "Choisir un fichier",
+    "drop_hint": "Excel (.xlsx) ou CSV · jusqu’à {max} lignes",
+    "expected": "Colonnes reconnues",
+    "required_tag": "obligatoire",
+    "template_hint": "Un doute sur le format ? Partez du modèle.",
+    "dragging": "Relâchez pour importer",
+    "status": "Statut",
+    "no_dup_rule": "Les doublons ne sont pas détectés pour cet import : chaque ligne valide crée un nouvel enregistrement.",
+    "previous": "Retour",
+    "interrupted": "L’import a été interrompu après la création de {created} lignes. Elles sont enregistrées. Vérifiez la liste avant de réimporter le fichier, pour ne pas les créer deux fois.",
+    "keep_open": "Gardez cette page ouverte jusqu’à la fin."
   }
 }

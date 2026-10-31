@@ -29,7 +29,8 @@
     "active": "Active",
     "channel": "Channel",
     "attemptCount": "Attempts",
-    "teamName": "Team"
+    "teamName": "Team",
+    "salespersonName": "Assigned to"
   },
   "options": {
     "type": {
@@ -141,6 +142,38 @@
       "cancel": "Cancel",
       "confirm": "Remove this product from the lead?",
       "hint": "Expected revenue follows the products total."
+    },
+    "teamExists": "A team with this name already exists.",
+    "assign": {
+      "title": "Assign leads",
+      "title_single": "Assign",
+      "current": "Assigned to {who}",
+      "unassigned": "Not assigned",
+      "selected": "{count} selected",
+      "all_selected": "All {count} matching leads",
+      "all_matching": "All {count} leads that match the current filters (not only this page)",
+      "hint": "Tick leads in the list, pick people or teams, and check the split. With several targets the leads are shared out evenly. A team is shared across its members. Won and lost leads are left alone.",
+      "people": "People",
+      "teams": "Teams",
+      "no_teams": "No teams yet.",
+      "members_count": "{count, plural, one {# member} other {# members}}",
+      "unassign": "Remove the assignment",
+      "preview": "Check the split",
+      "previewing": "Checking…",
+      "confirm": "Assign {total} leads",
+      "assign": "Assign",
+      "applying": "Assigning…",
+      "plan_title": "{total, plural, one {# lead will be assigned} other {# leads will be assigned}}",
+      "done": "{total, plural, one {# lead assigned} other {# leads assigned}}",
+      "skipped": "{count, plural, one {# won or lost lead was left out} other {# won or lost leads were left out}}",
+      "cleared": "No one",
+      "err_no_target": "Pick at least one person or team.",
+      "err_no_leads": "Tick some leads first, or choose all matching leads.",
+      "err_too_many": "At most {max} leads at a time. Narrow the filters or assign in several rounds.",
+      "err_forbidden": "You do not have permission to assign leads.",
+      "err_generic": "Could not assign the leads. Try again.",
+      "selectRow": "Select lead",
+      "stale": "The selection changed. Check the split again before assigning."
     }
   }
 }

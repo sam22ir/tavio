@@ -105,12 +105,12 @@ const reopenLeadDefined = defineAction(
 );
 
 const saveTeamDefined = defineAction(
-  { perm: 'crm.lead.write', schema: saveTeamInput, module: 'crm' },
+  { perm: crm.ASSIGN_PERM, schema: saveTeamInput, module: 'crm' },
   (ctx, input) => crm.saveTeam(ctx, input),
 );
 
 const setVisibilityDefined = defineAction(
-  { perm: 'crm.lead.write', schema: z.object({ restricted: z.boolean() }), module: 'crm' },
+  { perm: crm.ASSIGN_PERM, schema: z.object({ restricted: z.boolean() }), module: 'crm' },
   (ctx, input) => crm.setLeadVisibilityRestriction(ctx, input.restricted),
 );
 
@@ -143,6 +143,72 @@ const removeItemDefined = defineAction(
   { perm: 'crm.lead.write', schema: removeItemInput, module: 'crm' },
   (ctx, i) => crm.removeLeadItem(ctx, i.leadId, i.itemId),
 );
+
+const assignDefined = defineAction(
+  { perm: crm.ASSIGN_PERM, schema: crm.assignInput, module: 'crm' },
+  (ctx, input) => crm.assignLeads(ctx, input),
+);
+const previewAssignDefined = defineAction(
+  { perm: crm.ASSIGN_PERM, schema: crm.assignInput, module: 'crm' },
+  (ctx, input) => crm.previewAssignLeads(ctx, input),
+);
+
+export interface AssignState {
+  ok?: boolean;
+  /** Error code, or an i18n hint such as TOO_MANY / NO_LEADS. */
+  code?: string;
+  max?: number;
+  plan?: crm.AssignPlan;
+  /** True once the assignment was written. */
+  done?: boolean;
+  /** Server time of this result. The client shows the newest of the preview and the apply result. */
+  at?: number;
+  /** The selection version the form had when it was submitted. Echoed back so the client can tell a stale preview. */
+  seq?: number;
+}
+
+function assignInputFrom(fd: FormData): crm.AssignInput | null {
+  const targets = fd.getAll('target').filter((v): v is string => typeof v === 'string' && v !== '');
+  const leadIds = [...new Set(fd.getAll('ids').filter((v): v is string => typeof v === 'string' && v !== ''))];
+  let query: crm.AssignInput['query'];
+  if (fd.get('scope') === 'all') {
+    try {
+      query = JSON.parse(String(fd.get('query') ?? ''));
+    } catch {
+      return null;
+    }
+  }
+  return { targets, leadIds: query ? undefined : leadIds, query, onlyOpen: fd.get('onlyOpen') !== 'false' };
+}
+
+function assignFailure(error: { code: string; details?: Record<string, unknown> }): AssignState {
+  const max = typeof error.details?.max === 'number' ? error.details.max : undefined;
+  return { ok: false, code: max ? 'TOO_MANY' : error.code, max, at: Date.now() };
+}
+
+/** Shows how the selected leads would be split, without writing anything. */
+export async function previewAssignAction(_prev: AssignState, fd: FormData): Promise<AssignState> {
+  const seq = Number(fd.get('seq') ?? 0);
+  const input = assignInputFrom(fd);
+  if (!input) return { ok: false, code: 'VALIDATION', at: Date.now(), seq };
+  if (input.targets.length === 0) return { ok: false, code: 'NO_TARGET', at: Date.now(), seq };
+  if (!input.query && (input.leadIds?.length ?? 0) === 0) return { ok: false, code: 'NO_LEADS', at: Date.now(), seq };
+  const result = await previewAssignDefined(input);
+  return result.ok ? { ok: true, plan: result.value, at: Date.now(), seq } : { ...assignFailure(result.error), seq };
+}
+
+/** Writes the assignment: one update per assignee, plus the audit trail and a note on each lead. */
+export async function applyAssignAction(_prev: AssignState, fd: FormData): Promise<AssignState> {
+  const seq = Number(fd.get('seq') ?? 0);
+  const input = assignInputFrom(fd);
+  if (!input) return { ok: false, code: 'VALIDATION', at: Date.now(), seq };
+  if (input.targets.length === 0) return { ok: false, code: 'NO_TARGET', at: Date.now(), seq };
+  if (!input.query && (input.leadIds?.length ?? 0) === 0) return { ok: false, code: 'NO_LEADS', at: Date.now(), seq };
+  const result = await assignDefined(input);
+  if (!result.ok) return { ...assignFailure(result.error), seq };
+  refresh();
+  return { ok: true, plan: result.value, done: true, at: Date.now(), seq };
+}
 
 function refresh() {
   revalidatePath('/', 'layout');

@@ -52,7 +52,7 @@ export default async function CrmTeamsPage({
       teams: teams.value,
       members: members.value,
       restricted: restriction.value.restricted,
-      canManage: can(ctx.perms, 'crm.lead.write'),
+      canManage: can(ctx.perms, crm.ASSIGN_PERM),
     };
   });
 
@@ -123,7 +123,7 @@ export default async function CrmTeamsPage({
           {data.canManage ? (
             <div className="flex flex-col gap-2">
               <h2 className="text-base font-semibold">{t('newTeam')}</h2>
-              <TeamForm members={data.members} action={saveTeamFormAction} />
+              <TeamForm key={data.teams.length} members={data.members} action={saveTeamFormAction} />
             </div>
           ) : null}
         </>

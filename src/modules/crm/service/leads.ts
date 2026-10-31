@@ -162,17 +162,21 @@ const SORT_COLUMNS = {
 } as const;
 
 /** Paged leads. Archived leads are hidden unless the filter `active=false` is given. */
-export async function listLeads(ctx: Ctx, q: ListQuery): Promise<Result<ListResult<LeadRow>>> {
-  const perm = requirePerm(ctx, 'crm.lead.read');
-  if (!perm.ok) return perm;
-
+/**
+ * The WHERE clause of the lead list for a query: company, visibility scope, pipeline, search and filters.
+ * Shared by the list page and by "assign all matching leads", so both always select the same rows.
+ */
+export async function buildLeadWhere(ctx: Ctx, q: Pick<ListQuery, 'q' | 'filters'>): Promise<Result<SQL | undefined>> {
   const conds: SQL[] = [
     eq(leads.companyId, ctx.companyId),
     eq(leads.active, q.filters.active !== 'false'),
   ];
   const scope = await leadScope(ctx);
   if (scope) conds.push(scope);
-  if (q.filters.pipelineId) conds.push(eq(leads.pipelineId, q.filters.pipelineId));
+  if (q.filters.pipelineId) {
+    if (!UUID_RE.test(q.filters.pipelineId)) return err('VALIDATION', 'Invalid pipelineId filter');
+    conds.push(eq(leads.pipelineId, q.filters.pipelineId));
+  }
 
   if (q.q) {
     const like = `%${escapeLike(q.q)}%`;
@@ -196,8 +200,16 @@ export async function listLeads(ctx: Ctx, q: ListQuery): Promise<Result<ListResu
     const column = FILTER_COLUMNS[name as keyof typeof FILTER_COLUMNS];
     conds.push(eq(column, value));
   }
+  return ok(and(...conds));
+}
 
-  const where = and(...conds);
+export async function listLeads(ctx: Ctx, q: ListQuery): Promise<Result<ListResult<LeadRow>>> {
+  const perm = requirePerm(ctx, 'crm.lead.read');
+  if (!perm.ok) return perm;
+
+  const built = await buildLeadWhere(ctx, q);
+  if (!built.ok) return built;
+  const where = built.value;
   const sortColumn = q.sort && q.sort in SORT_COLUMNS ? SORT_COLUMNS[q.sort as keyof typeof SORT_COLUMNS] : leads.createdAt;
   const order = q.dir === 'asc' ? asc(sortColumn) : desc(sortColumn);
 

@@ -1,6 +1,6 @@
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { readXlsx } from '../xlsx-read';
+import { expandExponent, readXlsx } from '../xlsx-read';
 import { toXlsx } from '../xlsx';
 import { crc32 } from '../zip';
 import type { IoColumn } from '../cells';
@@ -279,5 +279,20 @@ describe('readXlsx errors', () => {
     const marker = Array.from('EncryptedPackage', (c) => [c.charCodeAt(0), 0]).flat();
     bytes.set(marker, 400);
     await expect(readXlsx(bytes)).rejects.toThrow(/^xlsx_encrypted:/);
+  });
+});
+
+describe('expandExponent', () => {
+  it('writes exponent notation out in full without rounding', () => {
+    expect(expandExponent('6.64376688E8')).toBe('664376688');
+    expect(expandExponent('7.91466712E8')).toBe('791466712');
+    expect(expandExponent('6.616863E8')).toBe('661686300');
+    expect(expandExponent('1E3')).toBe('1000');
+    expect(expandExponent('1.5E-3')).toBe('0.0015');
+    expect(expandExponent('-2.5E2')).toBe('-250');
+    expect(expandExponent('1.2345678901234567E17')).toBe('123456789012345670');
+  });
+  it('leaves everything else alone', () => {
+    for (const v of ['0550123456', '12.5', 'Alger', 'E5', '1E', '']) expect(expandExponent(v)).toBe(v);
   });
 });

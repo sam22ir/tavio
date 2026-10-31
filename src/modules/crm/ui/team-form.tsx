@@ -70,7 +70,7 @@ export function TeamForm({ team, members, action }: TeamFormProps) {
 
       {state.ok === false && state.message ? (
         <p role="alert" className="text-sm text-danger">
-          {t("error")}
+          {state.message === "CONFLICT" ? t("teamExists") : t("error")}
         </p>
       ) : null}
       {state.ok ? (

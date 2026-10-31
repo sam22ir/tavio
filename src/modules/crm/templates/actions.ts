@@ -7,12 +7,12 @@ import { defineAction } from '@/core/actions/define-action';
 import { applyMourabahaTemplate } from './apply-mourabaha';
 
 const applyMourabahaDefined = defineAction(
-  { perm: 'crm.lead.write', schema: z.object({}), module: 'crm' },
+  { perm: 'crm.leads.assign', schema: z.object({}), module: 'crm' },
   (ctx) => applyMourabahaTemplate(ctx),
 );
 
 /**
- * Form action for the "Apply Mourabaha template" button. Gated by crm.lead.write.
+ * Form action for the "Apply Mourabaha template" button. Gated by crm.leads.assign.
  * Redirects back to the CRM teams page with the outcome and any skipped steps.
  */
 export async function applyMourabahaAction(): Promise<void> {

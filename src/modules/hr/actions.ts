@@ -16,6 +16,7 @@ import {
   updateEmployee,
 } from './service/employees';
 import { checkIn, checkOut } from './service/attendance';
+import { addTeamToHr } from './service/team-sync';
 import {
   createLeaveRequest,
   createLeaveType,
@@ -150,4 +151,17 @@ export async function checkOutSelfForm(): Promise<void> {
   const locale = await getLocale();
   const r = await checkOutSelfAction({});
   redirect(`/${locale}/hr/attendance${failureQuery(r)}`);
+}
+
+const addTeamDefined = defineAction(
+  { perm: WRITE_EMP, schema: z.object({ userIds: z.array(z.string().uuid()).min(1).max(200) }), module: MODULE },
+  (ctx, input) => addTeamToHr(ctx, input.userIds),
+);
+
+/** HR page: "Add to HR" for one or several team members (repeated userIds fields). */
+export async function addTeamToHrForm(formData: FormData): Promise<void> {
+  const locale = await getLocale();
+  const userIds = formData.getAll('userIds').filter((v): v is string => typeof v === 'string' && v !== '');
+  if (userIds.length > 0) await addTeamDefined({ userIds });
+  redirect(`/${locale}/hr/employees`);
 }

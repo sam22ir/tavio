@@ -285,9 +285,28 @@ function cellValue(type: string | undefined, body: string, shared: readonly stri
     case 'e':
       return '';
     default:
-      // 'n' and untyped cells keep the raw <v> text: no float reformatting.
-      return decodeXml(v);
+      // 'n' and untyped cells keep the raw <v> text, except exponent notation ("6.64376688E8"), which is
+      // written out in full. Done on the digits, not through a float, so nothing is rounded.
+      return expandExponent(decodeXml(v));
   }
+}
+
+/** "6.64376688E8" becomes "664376688", "1.5E-3" becomes "0.0015". Anything that is not exponent notation is returned as is. */
+export function expandExponent(text: string): string {
+  const m = /^\s*([+-]?)(\d+)(?:\.(\d+))?[eE]([+-]?\d+)\s*$/.exec(text);
+  if (!m) return text;
+  const [, sign = '', whole = '', frac = '', exp = '0'] = m;
+  const shift = Number(exp);
+  if (!Number.isInteger(shift) || Math.abs(shift) > 60) return text;
+  const digits = whole + frac;
+  const point = whole.length + shift;
+  let out: string;
+  if (point >= digits.length) out = digits + '0'.repeat(point - digits.length);
+  else if (point <= 0) out = `0.${'0'.repeat(-point)}${digits}`;
+  else out = `${digits.slice(0, point)}.${digits.slice(point)}`;
+  if (out.includes('.')) out = out.replace(/0+$/, '').replace(/\.$/, '');
+  out = out.replace(/^0+(?=\d)/, '');
+  return `${sign === '-' ? '-' : ''}${out}`;
 }
 
 interface ParsedRow {

@@ -1,5 +1,7 @@
 {
-  "module": { "name": "HR" },
+  "module": {
+    "name": "HR"
+  },
   "menu": {
     "employees": "Employees",
     "departments": "Departments",
@@ -60,7 +62,11 @@
     "new": "New employee",
     "edit": "Details",
     "activity": "Activity",
-    "error": "Could not load employees."
+    "error": "Could not load employees.",
+    "unlinked_title": "{count, plural, one {# team member is not in HR yet} other {# team members are not in HR yet}}",
+    "unlinked_hint": "Inviting someone creates their login, not an employee record. Add them to HR to manage their leave and attendance.",
+    "add_all": "Add all to HR",
+    "add_one": "Add to HR"
   },
   "department": {
     "title": "Departments",

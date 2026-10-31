@@ -3,9 +3,10 @@ import { stageLabel } from '@/modules/crm/stage-names';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { hasLocale } from 'next-intl';
 import { notFound } from 'next/navigation';
-import { KanbanSquare, List, Plus, Upload, Users } from 'lucide-react';
+import { KanbanSquare, List, Plus, Upload, UserPlus, Users } from 'lucide-react';
 import { routing } from '@/i18n/routing';
 import { withPageCtx } from '@/core/actions/page-ctx';
+import { can } from '@/core/perms';
 import { buttonVariants } from '@/ui/primitives/button';
 import { cn } from '@/ui/lib/cn';
 import * as crm from '@/modules/crm/service';
@@ -49,8 +50,10 @@ export default async function CrmPage({
       columns: stages.value.map((s) => ({ id: s.id, label: stageLabel(s.name, locale) })),
       rows: groups.value.flatMap((g) => g.leads),
       teams: teams.ok ? teams.value : [],
+      caps: { assign: can(ctx.perms, crm.ASSIGN_PERM), write: can(ctx.perms, 'crm.lead.write') },
     };
   });
+  const caps = 'error' in board ? { assign: false, write: false } : board.caps;
 
   return (
     <section className="flex flex-col gap-4">
@@ -67,6 +70,16 @@ export default async function CrmPage({
               {t('list')}
             </Link>
           </nav>
+          {caps.assign ? (
+          <Link
+            href={`/${locale}/crm/list?assign=1`}
+            className={cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'h-11 rounded-full px-4')}
+          >
+            <UserPlus aria-hidden="true" className="size-4" />
+            {t('assign.title')}
+          </Link>
+          ) : null}
+          {caps.write ? (
           <Link
             href={`/${locale}/import/crm.lead`}
             className={cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'h-11 rounded-full px-4')}
@@ -74,6 +87,8 @@ export default async function CrmPage({
             <Upload aria-hidden="true" className="size-4" />
             {ioT('button')}
           </Link>
+          ) : null}
+          {caps.write ? (
           <Link
             href={`/${locale}/crm/new${'error' in board ? '' : `?pipeline=${board.pipelineId}`}`}
             className={cn(buttonVariants({ size: 'sm' }), 'h-11 rounded-full px-4')}
@@ -81,6 +96,7 @@ export default async function CrmPage({
             <Plus aria-hidden="true" className="size-4" />
             {t('newLead')}
           </Link>
+          ) : null}
         </div>
       </div>
 

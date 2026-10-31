@@ -39,3 +39,39 @@ describe('import targets', () => {
     if (parsed.ok) expect(parsed.keys).toEqual(['sku:CIM-1']);
   });
 });
+
+describe('crm.lead import from a spreadsheet', () => {
+  it('maps common spreadsheet headers to lead fields', () => {
+    const fields = importFieldsFor(IMPORT_TARGETS['crm.lead'], 'en');
+    const mapping = autoMapColumns(['Full Name', 'Téléphone', 'Wilaya', 'E-mail'], fields);
+    expect(mapping).toMatchObject({ name: 0, phone: 1, wilayaCode: 2, email: 3 });
+  });
+});
+
+describe('crm.lead row parsing', () => {
+  const parse = (raw: Record<string, string>) => IMPORT_TARGETS['crm.lead'].parse(raw, 'en');
+  it('accepts a wilaya name or "code - name" and stores the code', () => {
+    for (const [wilaya, code] of [['Alger', '16'], ['16 - Alger', '16'], ['5', '05'], ['Sétif', '19']] as const) {
+      const r = parse({ name: 'Ali', wilayaCode: wilaya });
+      expect(r.ok && (r.value as { wilayaCode?: string }).wilayaCode).toBe(code);
+    }
+  });
+  it('uses the contact name as title when the title is empty', () => {
+    const r = parse({ name: '', contactName: 'Samir', phone: '0559935601' });
+    expect(r.ok && (r.value as { name: string }).name).toBe('Samir');
+  });
+  it('still rejects an unknown wilaya', () => {
+    expect(parse({ name: 'Ali', wilayaCode: 'Nowhere' }).ok).toBe(false);
+  });
+});
+
+describe('phone numbers that lost their leading zero in Excel', () => {
+  it('gets the 0 back on lead imports', () => {
+    const r = IMPORT_TARGETS['crm.lead'].parse({ name: 'Ali', phone: '664376688' }, 'en');
+    expect(r.ok && (r.value as { phone?: string }).phone).toBe('0664376688');
+  });
+  it('leaves complete numbers alone', () => {
+    const r = IMPORT_TARGETS['crm.lead'].parse({ name: 'Ali', phone: '0664376688' }, 'en');
+    expect(r.ok && (r.value as { phone?: string }).phone).toBe('0664376688');
+  });
+});

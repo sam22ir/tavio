@@ -40,3 +40,81 @@ export const WILAYA_CODE_PATTERN = WILAYAS.map((w) => w.code).join('|');
 export function isWilayaCode(value: string): boolean {
   return WILAYAS.some((w) => w.code === value);
 }
+
+/** Arabic names, by code. */
+export const WILAYAS_AR: Record<string, string> = {
+  '01': 'أدرار', '02': 'الشلف', '03': 'الأغواط', '04': 'أم البواقي', '05': 'باتنة', '06': 'بجاية', '07': 'بسكرة',
+  '08': 'بشار', '09': 'البليدة', '10': 'البويرة', '11': 'تمنراست', '12': 'تبسة', '13': 'تلمسان', '14': 'تيارت',
+  '15': 'تيزي وزو', '16': 'الجزائر', '17': 'الجلفة', '18': 'جيجل', '19': 'سطيف', '20': 'سعيدة', '21': 'سكيكدة',
+  '22': 'سيدي بلعباس', '23': 'عنابة', '24': 'قالمة', '25': 'قسنطينة', '26': 'المدية', '27': 'مستغانم',
+  '28': 'المسيلة', '29': 'معسكر', '30': 'ورقلة', '31': 'وهران', '32': 'البيض', '33': 'إليزي', '34': 'برج بوعريريج',
+  '35': 'بومرداس', '36': 'الطارف', '37': 'تندوف', '38': 'تيسمسيلت', '39': 'الوادي', '40': 'خنشلة', '41': 'سوق أهراس',
+  '42': 'تيبازة', '43': 'ميلة', '44': 'عين الدفلى', '45': 'النعامة', '46': 'عين تموشنت', '47': 'غرداية',
+  '48': 'غليزان', '49': 'تيميمون', '50': 'برج باجي مختار', '51': 'أولاد جلال', '52': 'بني عباس', '53': 'عين صالح',
+  '54': 'عين قزام', '55': 'تقرت', '56': 'جانت', '57': 'المغير', '58': 'المنيعة', '59': 'أفلو', '60': 'بريكة',
+  '61': 'القنطرة', '62': 'بئر العاتر', '63': 'العريشة', '64': 'قصر الشلالة', '65': 'عين وسارة', '66': 'مسعد',
+  '67': 'قصر البخاري', '68': 'بوسعادة', '69': 'الأبيض سيدي الشيخ',
+};
+
+/** Other spellings seen in spreadsheets, by code. */
+const WILAYA_EXTRA: Record<string, readonly string[]> = {
+  '06': ['Bejaia', 'Bougie', 'بجاية'],
+  '16': ['Algiers', 'Alger Centre', 'Alger Ville', 'El Djazair', 'Djazair', 'الجزائر العاصمة', 'العاصمة'],
+  '25': ['Qacentina', 'Constantine Ville'],
+  '31': ['Wahran'],
+  '34': ['BBA', 'Bordj Bou Arreridj', 'برج بوعريريج'],
+  '22': ['SBA'],
+  '15': ['Tizi-Ouzou', 'تيزي وزو'],
+  '04': ['Oum El Bouaghi', 'Oum Bouaghi'],
+};
+
+/** Letters only, accents and Arabic letter variants merged: أ إ آ→ا, ة→ه, ى→ي, diacritics and tatweel removed. */
+const foldWilaya = (v: string) =>
+  v
+    .normalize('NFKC')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ')
+    .trim();
+
+/** Folds, then drops a leading "wilaya"/"ولاية" (with French "de"/"d'") and the Arabic article, so "ولاية الجزائر" meets "جزائر". */
+const wilayaKey = (v: string) =>
+  foldWilaya(v)
+    .replace(/^(wilaya|willaya|ولايه|ولاية)\s+(de\s+|d\s+)?/, '')
+    .replace(/^ال(?=[\u0600-\u06ff]{2})/, '')
+    .replace(/(^|\s)ال(?=[\u0600-\u06ff]{2})/g, '$1');
+
+const WILAYA_BY_KEY: ReadonlyMap<string, string> = (() => {
+  const map = new Map<string, string>();
+  for (const w of WILAYAS) {
+    for (const name of [w.name, WILAYAS_AR[w.code] ?? '', ...(WILAYA_EXTRA[w.code] ?? [])]) {
+      const key = wilayaKey(name);
+      if (key && !map.has(key)) map.set(key, w.code);
+    }
+  }
+  return map;
+})();
+
+/**
+ * Resolves free text to a wilaya code, or undefined: a code ("16", "5" for 05, Arabic digits), a French or Arabic
+ * name ("Alger", "béjaia", "الجزائر", "ولاية وهران"), or a code followed by a name ("16 - Alger", "16 الجزائر").
+ */
+export function resolveWilayaCode(text: string | undefined): string | undefined {
+  if (!text) return undefined;
+  const t = text
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .trim();
+  if (isWilayaCode(t)) return t;
+  const lead = /^(\d{1,2})(?:\s*[-–—.:)]?\s*(.*))?$/.exec(t);
+  if (lead) {
+    const code = lead[1]!.padStart(2, '0');
+    if (isWilayaCode(code)) return code;
+  }
+  return WILAYA_BY_KEY.get(wilayaKey(t));
+}

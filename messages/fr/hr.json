@@ -1,5 +1,7 @@
 {
-  "module": { "name": "Ressources humaines" },
+  "module": {
+    "name": "Ressources humaines"
+  },
   "menu": {
     "employees": "Employés",
     "departments": "Départements",
@@ -60,7 +62,11 @@
     "new": "Nouvel employé",
     "edit": "Détails",
     "activity": "Activité",
-    "error": "Impossible de charger les employés."
+    "error": "Impossible de charger les employés.",
+    "unlinked_title": "{count, plural, one {# membre de l’équipe n’est pas encore dans les RH} other {# membres de l’équipe ne sont pas encore dans les RH}}",
+    "unlinked_hint": "Inviter quelqu’un crée son accès, pas une fiche employé. Ajoutez-le aux RH pour gérer ses congés et sa présence.",
+    "add_all": "Tout ajouter aux RH",
+    "add_one": "Ajouter aux RH"
   },
   "department": {
     "title": "Départements",
