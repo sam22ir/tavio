@@ -1,3 +1,72 @@
+/** Revora Cash paths (docs/cash-api-contract.md). Money is a decimal string of integer cents. Creates answer 201, actions 200. */
+function cashPaths(idParam: Record<string, unknown>, pageParams: unknown[]): Record<string, unknown> {
+  const body = (summary: string, properties: Record<string, unknown>, required: string[] = []) => ({
+    required: true,
+    content: { 'application/json': { schema: { type: 'object', required, properties } } },
+  });
+  const cents = { type: 'string', pattern: '^(0|[1-9][0-9]{0,17})$', description: 'Integer centimes, decimal string' };
+  const uuid = { type: 'string', format: 'uuid' };
+  const key = { type: 'string', minLength: 8, maxLength: 64, description: 'Optional idempotency key' };
+  const read = (summary: string, description: string, extra: Record<string, unknown> = {}) => ({
+    summary,
+    'x-scope': 'cash:read',
+    ...extra,
+    responses: { '200': { description }, '401': { description: 'Missing or invalid API key' }, '403': { description: 'Key lacks the scope, or the module is disabled' } },
+  });
+  const write = (summary: string, created: boolean, requestBody: unknown, parameters?: unknown[]) => ({
+    summary,
+    'x-scope': 'cash:write',
+    ...(parameters ? { parameters } : {}),
+    requestBody,
+    responses: {
+      [created ? '201' : '200']: { description: created ? 'Created' : 'Updated' },
+      '400': { description: 'Validation error (VALIDATION)' },
+      '403': { description: 'FORBIDDEN (wrong courier, confirmer equals courier) or MODULE_DISABLED' },
+      '409': { description: 'STATE (wrong state for the action) or EXCEEDS_BALANCE' },
+    },
+  });
+  const withId = [idParam];
+  return {
+    '/api/v1/cash/dealers': { get: read('List dealers for Revora Cash', 'Dealers: { data: [{ id, name, code, commissionBps, active }] }') },
+    '/api/v1/cash/couriers': { get: read('List active couriers', 'Couriers: { data: [{ id, name, phone }] }') },
+    '/api/v1/cash/balances': { get: read('Cash desk, bank, courier custody and dealer balances', 'Balances (money as strings)') },
+    '/api/v1/cash/collections': {
+      get: read('List collections', 'Page: { data: CashCollection[], limit, offset }', { parameters: [...pageParams, { name: 'state', in: 'query', schema: { type: 'string' } }, { name: 'courierId', in: 'query', schema: uuid }, { name: 'dealerId', in: 'query', schema: uuid }, { name: 'method', in: 'query', schema: { type: 'string', enum: ['cod', 'transfer'] } }, { name: 'q', in: 'query', schema: { type: 'string' } }] }),
+      post: write('Create a collection (expected)', true, body('create', {
+        method: { type: 'string', enum: ['cod', 'transfer'] }, expectedCents: cents, customerName: { type: 'string' }, orderRef: { type: 'string' },
+        customerPhone: { type: 'string' }, customerAddress: { type: 'string' }, wilaya: { type: 'string' }, dealerId: uuid, orderId: uuid, createdBy: uuid, idempotencyKey: key,
+      }, ['method', 'expectedCents', 'customerName', 'orderRef'])),
+    },
+    '/api/v1/cash/collections/{id}': { get: read('Read a collection', 'Collection: { data: CashCollection }', { parameters: withId }) },
+    '/api/v1/cash/collections/{id}/assign': { post: write('Assign a COD collection to a courier', false, body('assign', { courierId: uuid, idempotencyKey: key }, ['courierId']), withId) },
+    '/api/v1/cash/collections/{id}/collect': { post: write('Courier collects the full amount', false, body('collect', { courierId: uuid, collectedCents: cents, idempotencyKey: key }, ['courierId', 'collectedCents']), withId) },
+    '/api/v1/cash/collections/{id}/fail': { post: write('Courier could not deliver (reason required)', false, body('fail', { reason: { type: 'string' }, courierId: uuid }, ['reason']), withId) },
+    '/api/v1/cash/collections/{id}/cancel': { post: write('Cancel an expected or assigned collection', false, body('cancel', { reason: { type: 'string' } }), withId) },
+    '/api/v1/cash/collections/{id}/receive': { post: write('Record a transfer received (difference kept, review flagged)', false, body('receive', { amountCents: cents, bankRef: { type: 'string' }, confirmedBy: uuid }, ['amountCents', 'bankRef', 'confirmedBy']), withId) },
+    '/api/v1/cash/remittances': {
+      get: read('List courier remittances', 'Page: { data: Remittance[], limit, offset }', { parameters: [...pageParams, { name: 'courierId', in: 'query', schema: uuid }] }),
+      post: write('Record a courier remittance (or an empty-list settlement)', true, body('remit', {
+        courierId: uuid, collectionIds: { type: 'array', items: uuid, maxItems: 200 }, countedCents: cents, confirmedBy: uuid, discrepancyNote: { type: 'string' }, idempotencyKey: key,
+      }, ['courierId', 'collectionIds', 'countedCents', 'confirmedBy'])),
+    },
+    '/api/v1/cash/deposits': {
+      get: read('List cash desk deposits', 'Page: { data: Deposit[], limit, offset }', { parameters: pageParams }),
+      post: write('Deposit cash from the desk to the bank', true, body('deposit', { amountCents: cents, bankRef: { type: 'string' }, depositedBy: uuid, idempotencyKey: key }, ['amountCents', 'depositedBy'])),
+    },
+    '/api/v1/cash/deposits/{id}/reverse': { post: write('Reverse a posted deposit', false, body('reverse', { reason: { type: 'string' }, reversedBy: uuid }, ['reason', 'reversedBy']), withId) },
+    '/api/v1/cash/payouts': {
+      get: read('List dealer payouts', 'Page: { data: Payout[], limit, offset }', { parameters: [...pageParams, { name: 'dealerId', in: 'query', schema: uuid }] }),
+      post: write('Pay a dealer (cannot exceed the eligible balance)', true, body('payout', { dealerId: uuid, amountCents: cents, method: { type: 'string', enum: ['cash', 'bank'] }, reference: { type: 'string' }, paidBy: uuid, idempotencyKey: key }, ['dealerId', 'amountCents', 'method', 'paidBy'])),
+    },
+    '/api/v1/cash/payouts/{id}/reverse': { post: write('Reverse a posted payout', false, body('reverse', { reason: { type: 'string' }, reversedBy: uuid }, ['reason', 'reversedBy']), withId) },
+    '/api/v1/cash/dealers/{id}/statement': {
+      get: read('Dealer statement (no customer personal data)', 'Statement: { data: { dealer, totals, rows, payouts } }', {
+        parameters: [idParam, { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } }, { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } }],
+      }),
+    },
+  };
+}
+
 /** OpenAPI 3.1 description of the public REST API (W5-K). Pure: no I/O. */
 export function buildOpenApiDocument(baseUrl: string): Record<string, unknown> {
   const pageParams = [
@@ -99,7 +168,7 @@ export function buildOpenApiDocument(baseUrl: string): Record<string, unknown> {
         put: { summary: 'Update the Facilité financing rules (partial)', 'x-scope': 'settings:write', requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/FinanceSettings' } } } }, responses: { '200': { description: 'Saved: { data: FinanceSettings }' }, '400': { description: 'Validation error' } } },
       },
       '/api/v1/auth/verify': {
-        post: { summary: 'Check a CRM user password (owner role only). No session is created.', 'x-scope': 'auth:verify', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string' }, password: { type: 'string' } } } } } }, responses: { '200': { description: 'Verified: { userId, name, role, dealerId: null }' }, '401': { description: 'Invalid credentials (every failure, generic)' }, '429': { description: 'Rate limited' } } },
+        post: { summary: 'Check a CRM user password. No audience: owner only (scope auth:verify). audience cash: owner, admin, courier or dealer (scope cash:auth). No session is created.', 'x-scope': 'auth:verify', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string' }, password: { type: 'string' } } } } } }, responses: { '200': { description: 'Verified: { userId, name, role, dealerId: null }' }, '401': { description: 'Invalid credentials (every failure, generic)' }, '429': { description: 'Rate limited' } } },
       },
       '/api/v1/quote': {
         get: {
@@ -118,6 +187,7 @@ export function buildOpenApiDocument(baseUrl: string): Record<string, unknown> {
       '/api/v1/openapi.json': {
         get: { summary: 'This document', security: [], responses: { '200': { description: 'OpenAPI document' } } },
       },
+      ...cashPaths(idParam, pageParams),
     },
   };
 }

@@ -8,11 +8,13 @@ import {
 } from '../service/auth-verify';
 
 const COMPANY = '00000000-0000-4000-8000-000000000001';
-const OWNER = { userId: '00000000-0000-4000-8000-0000000000aa', name: 'Samir', role: 'owner', passwordHash: 'hash:right-password' };
+const OWNER = { userId: '00000000-0000-4000-8000-0000000000aa', name: 'Samir', role: 'owner', dealerId: null, passwordHash: 'hash:right-password' };
 const GENERIC_401 = { status: 401, body: { error: { code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' } } };
+const LEGACY = ['auth:verify'];
+const CASH = ['cash:auth'];
 
 /** Fake dependencies. Counters are per key, like the Postgres table. `member` is what findCredentialMember returns. */
-function fakeDeps(opts: { member?: typeof OWNER | null | { role: string }; countStart?: Record<string, number> } = {}) {
+function fakeDeps(opts: { member?: typeof OWNER | null | { role: string; dealerId?: string | null }; countStart?: Record<string, number> } = {}) {
   const counts: Record<string, number> = { ...opts.countStart };
   const deps = {
     consumeRateLimit: vi.fn(async (key: string) => {
@@ -27,9 +29,70 @@ function fakeDeps(opts: { member?: typeof OWNER | null | { role: string }; count
 }
 
 const body = { email: 'Owner@Example.com ', password: 'right-password' };
-const input = { companyId: COMPANY, body, ip: '203.0.113.7' };
+const input = { companyId: COMPANY, body, ip: '203.0.113.7', scopes: LEGACY };
+const cashInput = { ...input, body: { ...body, audience: 'cash' }, scopes: CASH };
 
 describe('runAuthVerify', () => {
+  it('audience cash: a key with only auth:verify is refused, even with the right password', async () => {
+    const { deps } = fakeDeps();
+    expect(await runAuthVerify({ ...cashInput, scopes: LEGACY }, deps)).toEqual(GENERIC_401);
+    expect(deps.findCredentialMember).not.toHaveBeenCalled();
+  });
+
+  it('no audience: a key with only cash:auth is refused, even with the right password', async () => {
+    const { deps } = fakeDeps();
+    expect(await runAuthVerify({ ...input, scopes: CASH }, deps)).toEqual(GENERIC_401);
+    expect(deps.findCredentialMember).not.toHaveBeenCalled();
+  });
+
+  it('a missing scope is refused before the email counter is charged', async () => {
+    const { deps } = fakeDeps();
+    await runAuthVerify({ ...input, scopes: [] }, deps);
+    expect(deps.consumeRateLimit).toHaveBeenCalledTimes(1); // the IP only
+  });
+
+  it('audience cash: courier and dealer sign in with cash:auth, and the dealer carries its dealerId', async () => {
+    const courier = fakeDeps({ member: { ...OWNER, role: 'courier' } });
+    expect(await runAuthVerify(cashInput, courier.deps)).toEqual({
+      status: 200,
+      body: { userId: OWNER.userId, name: 'Samir', role: 'courier', dealerId: null },
+    });
+    const dealerId = '00000000-0000-4000-8000-000000000d01';
+    const dealer = fakeDeps({ member: { ...OWNER, role: 'dealer', dealerId } });
+    expect(await runAuthVerify(cashInput, dealer.deps)).toEqual({
+      status: 200,
+      body: { userId: OWNER.userId, name: 'Samir', role: 'dealer', dealerId },
+    });
+  });
+
+  it('audience cash: owner and admin sign in; staff and manager do not', async () => {
+    for (const role of ['owner', 'admin']) {
+      const { deps } = fakeDeps({ member: { ...OWNER, role } });
+      expect((await runAuthVerify(cashInput, deps)).status, role).toBe(200);
+    }
+    for (const role of ['staff', 'manager']) {
+      const { deps } = fakeDeps({ member: { ...OWNER, role } });
+      expect(await runAuthVerify(cashInput, deps), role).toEqual(GENERIC_401);
+    }
+  });
+
+  it('courier and dealer cannot sign in without the cash audience', async () => {
+    for (const role of ['courier', 'dealer']) {
+      const { deps } = fakeDeps({ member: { ...OWNER, role, dealerId: '00000000-0000-4000-8000-000000000d01' } });
+      expect(await runAuthVerify({ ...input, scopes: LEGACY }, deps), role).toEqual(GENERIC_401);
+    }
+  });
+
+  it('audience cash: a dealer membership without a dealer is refused (fail closed)', async () => {
+    const { deps } = fakeDeps({ member: { ...OWNER, role: 'dealer', dealerId: null } });
+    expect(await runAuthVerify(cashInput, deps)).toEqual(GENERIC_401);
+  });
+
+  it('an unknown audience value is the generic 401', async () => {
+    const { deps } = fakeDeps();
+    expect(await runAuthVerify({ ...cashInput, body: { ...body, audience: 'facilite' } }, deps)).toEqual(GENERIC_401);
+  });
+
   it('returns 200 with the exact contract shape and dealerId null for the owner', async () => {
     const { deps } = fakeDeps();
     const out = await runAuthVerify(input, deps);

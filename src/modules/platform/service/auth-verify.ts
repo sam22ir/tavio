@@ -23,13 +23,22 @@ export const INVALID_CREDENTIALS_BODY = {
 export const verifyBody = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
   password: z.string().min(1).max(128),
+  /** Absent = the Facilité owner login (scope auth:verify). "cash" = the Revora Cash sign-in (scope cash:auth). */
+  audience: z.literal('cash').optional(),
 });
+
+/** Roles that may sign in, per audience. Without an audience only the owner may. */
+export const AUTH_VERIFY_ROLES = {
+  default: ['owner'],
+  cash: ['owner', 'admin', 'courier', 'dealer'],
+} as const;
 
 export interface VerifiedUser {
   userId: string;
   name: string;
   role: string;
-  dealerId: null;
+  /** Set only for role dealer (fail closed: a dealer membership without a dealer is refused). */
+  dealerId: string | null;
 }
 
 export interface AuthVerifyDeps {
@@ -39,7 +48,7 @@ export interface AuthVerifyDeps {
   findCredentialMember(
     companyId: string,
     email: string,
-  ): Promise<{ userId: string; name: string; role: string; passwordHash: string } | null>;
+  ): Promise<{ userId: string; name: string; role: string; dealerId: string | null; passwordHash: string } | null>;
   verifyPassword(args: { hash: string; password: string }): Promise<boolean>;
   /** A valid scrypt hash of a throwaway password, used when no account matches so both paths cost the same. */
   dummyHash(): Promise<string>;
@@ -68,9 +77,10 @@ const TOO_MANY = { error: { code: 'RATE_LIMITED' as const, message: 'Too many at
 /**
  * Runs one verify attempt. Rate limits are charged before any password check, so a rejected request costs no hashing.
  * The IP is charged first and also for malformed bodies; the email only once a well-formed email is present.
+ * The key's scope is checked by audience after the IP charge: a missing scope is the generic 401, never a 403.
  */
 export async function runAuthVerify(
-  input: { companyId: string; body: unknown; ip: string | null },
+  input: { companyId: string; body: unknown; ip: string | null; scopes: readonly string[] },
   deps: AuthVerifyDeps,
 ): Promise<AuthVerifyOutcome> {
   if (input.ip !== null) {
@@ -80,7 +90,10 @@ export async function runAuthVerify(
 
   const parsed = verifyBody.safeParse(input.body);
   if (!parsed.success) return { status: 401, body: INVALID_CREDENTIALS_BODY };
-  const { email, password } = parsed.data;
+  const { email, password, audience } = parsed.data;
+
+  const requiredScope = audience === 'cash' ? 'cash:auth' : 'auth:verify';
+  if (!input.scopes.includes(requiredScope)) return { status: 401, body: INVALID_CREDENTIALS_BODY };
 
   const emailCount = await deps.consumeRateLimit(emailRateKey(email));
   if (emailCount > AUTH_VERIFY_LIMITS.email) return { status: 429, body: TOO_MANY };
@@ -89,9 +102,23 @@ export async function runAuthVerify(
   const hash = candidate ? candidate.passwordHash : await deps.dummyHash();
   const matches = await deps.verifyPassword({ hash, password });
 
-  // Role is checked after the password so the response time does not reveal who is an owner.
-  if (!candidate || !matches || candidate.role !== 'owner') return { status: 401, body: INVALID_CREDENTIALS_BODY };
-  return { status: 200, body: { userId: candidate.userId, name: candidate.name, role: 'owner', dealerId: null } };
+  // Role is checked after the password so the response time does not reveal who holds which role.
+  const allowedRoles: readonly string[] = audience === 'cash' ? AUTH_VERIFY_ROLES.cash : AUTH_VERIFY_ROLES.default;
+  if (!candidate || !matches || !allowedRoles.includes(candidate.role)) {
+    return { status: 401, body: INVALID_CREDENTIALS_BODY };
+  }
+  // A dealer sign-in without a dealer is refused (fail closed).
+  if (candidate.role === 'dealer' && candidate.dealerId === null) return { status: 401, body: INVALID_CREDENTIALS_BODY };
+
+  return {
+    status: 200,
+    body: {
+      userId: candidate.userId,
+      name: candidate.name,
+      role: candidate.role,
+      dealerId: candidate.role === 'dealer' ? candidate.dealerId : null,
+    },
+  };
 }
 
 let dummy: Promise<string> | undefined;
@@ -120,6 +147,7 @@ export function authVerifyDeps(db: Db): AuthVerifyDeps {
           userId: users.id,
           name: users.name,
           role: roles.key,
+          dealerId: memberships.dealerId,
           passwordHash: accounts.password,
         })
         .from(users)
@@ -129,7 +157,7 @@ export function authVerifyDeps(db: Db): AuthVerifyDeps {
         .where(and(sql`lower(${users.email}) = ${email}`, isNotNull(accounts.password)))
         .limit(1);
       if (!row || row.passwordHash === null) return null;
-      return { userId: row.userId, name: row.name, role: row.role, passwordHash: row.passwordHash };
+      return { userId: row.userId, name: row.name, role: row.role, dealerId: row.dealerId, passwordHash: row.passwordHash };
     },
     verifyPassword: ({ hash, password }) => verifyPassword({ hash, password }),
     dummyHash() {

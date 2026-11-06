@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadDevEnv } from '@/core/env/load-dev-env';
 import { deleteTestCompanies } from '@/testing/db-cleanup';
 import { getDb } from '@/core/db/client';
-import { accounts, companies, memberships, roles, sessions, users } from '@/core/db/schema';
+import { accounts, companies, dealers, memberships, roles, sessions, users } from '@/core/db/schema';
 import { withTenant } from '@/core/db/tenant';
 import { POST } from '@/app/api/v1/[...path]/route';
 import { authRateLimits } from '../schema';
@@ -120,8 +120,10 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('POST /auth/verify (integration)', () 
     expect(bad.json.error?.code).toBe('INVALID_CREDENTIALS');
   });
 
-  it('a key without the auth:verify scope gets 403, a missing key 401 UNAUTHENTICATED', async () => {
-    expect((await verify(keyWithoutScope, { email: ownerA.email, password: PASSWORD })).status).toBe(403);
+  it('a key without the auth:verify scope gets the generic 401 INVALID_CREDENTIALS, a missing key 401 UNAUTHENTICATED', async () => {
+    const scoped = await verify(keyWithoutScope, { email: ownerA.email, password: PASSWORD });
+    expect(scoped.status).toBe(401);
+    expect(scoped.json.error?.code).toBe('INVALID_CREDENTIALS');
     const none = await verify('tvk_not_a_real_key', { email: ownerA.email, password: PASSWORD });
     expect(none.status).toBe(401);
     expect(none.json.error?.code).toBe('UNAUTHENTICATED');
@@ -140,5 +142,69 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('POST /auth/verify (integration)', () 
   it('the rate-limit table holds hashed keys, not emails', async () => {
     const rows = await db.select({ key: authRateLimits.key }).from(authRateLimits).where(eq(authRateLimits.key, authRateLimits.key));
     expect(rows.some((r) => r.key.includes('@'))).toBe(false);
+  });
+});
+
+describe.skipIf(!process.env.TAVIO_W5_DB)('POST /auth/verify with audience cash (integration)', () => {
+  const companyC = randomUUID();
+  const dealerC = randomUUID();
+  const courierC = { id: randomUUID(), email: `courier-c-${tag}@test.invalid` };
+  const dealerUserC = { id: randomUUID(), email: `dealer-c-${tag}@test.invalid` };
+  let cashKey = '';
+  let legacyKey = '';
+
+  beforeAll(async () => {
+    await db.insert(companies).values({ id: companyC, legalName: 'Verify C', displayName: 'Verify C' });
+    const [courierRole] = await db.insert(roles).values({ companyId: companyC, key: 'courier', name: 'Courier', isSystem: true }).returning({ id: roles.id });
+    const [dealerRole] = await db.insert(roles).values({ companyId: companyC, key: 'dealer', name: 'Dealer', isSystem: true }).returning({ id: roles.id });
+    await db.insert(dealers).values({ id: dealerC, companyId: companyC, name: 'Verify dealer', code: `VD${tag}` });
+    await addUser(courierC, companyC, courierRole!.id);
+    await db.insert(users).values({ id: dealerUserC.id, email: dealerUserC.email, name: 'Dealer user' });
+    await db.insert(accounts).values({ userId: dealerUserC.id, accountId: dealerUserC.id, providerId: 'credential', password: await hashPassword(PASSWORD) });
+    await db.insert(memberships).values({ companyId: companyC, userId: dealerUserC.id, roleId: dealerRole!.id, status: 'active', dealerId: dealerC });
+
+    const admin = { userId: courierC.id, companyId: companyC, dealerId: null, perms: new Set(['platform.api_key.write', 'platform.api_key.read']), locale: 'fr' as const };
+    const [cash, legacy] = await Promise.all([
+      withTenant(admin, (ctx) => createApiKey(ctx, { name: 'cash', scopes: ['cash:auth'] })),
+      withTenant(admin, (ctx) => createApiKey(ctx, { name: 'legacy', scopes: ['auth:verify'] })),
+    ]);
+    if (!cash.ok || !legacy.ok) throw new Error('key setup failed');
+    cashKey = cash.value.token;
+    legacyKey = legacy.value.token;
+  }, 120_000);
+
+  afterAll(async () => {
+    await deleteTestCompanies(db, [companyC]);
+    await db.delete(users).where(inArray(users.id, [courierC.id, dealerUserC.id]));
+  }, 120_000);
+
+  it('a cash key with audience cash signs a courier in with role courier', async () => {
+    const res = await verify(cashKey, { email: courierC.email, password: PASSWORD, audience: 'cash' });
+    expect(res.status).toBe(200);
+    expect(res.json).toMatchObject({ userId: courierC.id, role: 'courier', dealerId: null });
+  });
+
+  it('a cash key with audience cash signs a dealer in with its dealerId', async () => {
+    const res = await verify(cashKey, { email: dealerUserC.email, password: PASSWORD, audience: 'cash' });
+    expect(res.status).toBe(200);
+    expect(res.json).toMatchObject({ userId: dealerUserC.id, role: 'dealer', dealerId: dealerC });
+  });
+
+  it('a courier is refused without the cash audience, even with the legacy key', async () => {
+    const res = await verify(legacyKey, { email: courierC.email, password: PASSWORD });
+    expect(res.status).toBe(401);
+    expect(res.json.error?.code).toBe('INVALID_CREDENTIALS');
+  });
+
+  it('a key with only auth:verify is refused with audience cash', async () => {
+    const res = await verify(legacyKey, { email: courierC.email, password: PASSWORD, audience: 'cash' });
+    expect(res.status).toBe(401);
+    expect(res.json.error?.code).toBe('INVALID_CREDENTIALS');
+  });
+
+  it('a key with only cash:auth is refused without an audience', async () => {
+    const res = await verify(cashKey, { email: courierC.email, password: PASSWORD });
+    expect(res.status).toBe(401);
+    expect(res.json.error?.code).toBe('INVALID_CREDENTIALS');
   });
 });
