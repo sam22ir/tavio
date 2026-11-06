@@ -42,7 +42,8 @@
     "admin": "Administrateur",
     "manager": "Responsable",
     "staff": "Employé",
-    "dealer": "Revendeur"
+    "dealer": "Revendeur",
+    "courier": "Livreur"
   },
   "accept": {
     "submit": "Accepter l’invitation",

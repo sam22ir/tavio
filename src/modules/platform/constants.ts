@@ -17,6 +17,10 @@ export const API_SCOPES = [
   'settings:read',
   'settings:write',
   'auth:verify',
+  // Revora Cash (docs/cash-api-contract.md). cash:read = GETs, cash:write = POSTs, cash:auth = sign-in with audience cash.
+  'cash:read',
+  'cash:write',
+  'cash:auth',
 ] as const;
 export type ApiScope = (typeof API_SCOPES)[number];
 

@@ -6,7 +6,7 @@ import type { Db } from '@/core/db/types';
 import { err, ok, type Result } from '@/core/result';
 import { DEALER_ROLE_KEY } from './dealer-scope';
 
-export const MEMBER_ROLE_KEYS = ['owner', 'admin', 'manager', 'staff', 'dealer'] as const;
+export const MEMBER_ROLE_KEYS = ['owner', 'admin', 'manager', 'staff', 'dealer', 'courier'] as const;
 export type MemberRoleKey = (typeof MEMBER_ROLE_KEYS)[number];
 
 export interface MemberRow {

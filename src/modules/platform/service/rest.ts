@@ -38,6 +38,19 @@ export const SCOPE_PERMS: Record<ApiScope, readonly string[]> = {
   'settings:write': ['credit_sales.contract.write', 'credit_sales.contract.read'],
   // POST /auth/verify checks credentials directly and needs no permission beyond the key scope.
   'auth:verify': [],
+  // Revora Cash. Reads: collections, dealers, couriers (collection.read) and balances, statements, lists (statement.read).
+  'cash:read': ['cash.collection.read', 'cash.statement.read'],
+  // Writes: every confirming and money action. A key holding cash:write acts as the company's cash desk.
+  'cash:write': [
+    'cash.collection.write',
+    'cash.collection.collect',
+    'cash.transfer.confirm',
+    'cash.remittance.confirm',
+    'cash.deposit.write',
+    'cash.payout.write',
+  ],
+  // Sign-in with audience cash. Checked in runAuthVerify, carries no permission.
+  'cash:auth': [],
 };
 
 export function permsForScopes(scopes: readonly ApiScope[]): Set<string> {

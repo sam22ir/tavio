@@ -42,7 +42,8 @@
     "admin": "مسؤول",
     "manager": "مدير",
     "staff": "موظف",
-    "dealer": "موزّع"
+    "dealer": "موزّع",
+    "courier": "موصّل"
   },
   "accept": {
     "submit": "قبول الدعوة",

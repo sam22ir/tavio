@@ -42,7 +42,8 @@
     "admin": "Admin",
     "manager": "Manager",
     "staff": "Staff",
-    "dealer": "Dealer"
+    "dealer": "Dealer",
+    "courier": "Courier"
   },
   "accept": {
     "submit": "Accept invitation",

@@ -1,5 +1,5 @@
 // Seeded roles for every new company (DATA_MODEL.md 2.4, task W2-E).
-export type DefaultRoleKey = 'owner' | 'admin' | 'manager' | 'staff' | 'dealer';
+export type DefaultRoleKey = 'owner' | 'admin' | 'manager' | 'staff' | 'dealer' | 'courier';
 
 export interface DefaultRole {
   readonly key: DefaultRoleKey;
@@ -46,6 +46,12 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
     name: 'Dealer',
     permissions: ['products.product.read', 'products.product.write', 'products.category.read', 'sales.order.read'],
   },
+  // Revora Cash couriers: normal CRM users who only collect cash on assigned orders (docs/cash-api-contract.md).
+  {
+    key: 'courier',
+    name: 'Courier',
+    permissions: ['cash.collection.collect'],
+  },
 ];
 
 // Modules enabled for every new company.
@@ -72,4 +78,5 @@ export const DEFAULT_MODULES: readonly string[] = [
   'automation',
   'subscriptions',
   'ai_features',
+  'cash',
 ];

@@ -14,7 +14,7 @@ import { DEALER_ROLE_KEY, membershipScopeError } from './dealer-scope';
 export const INVITE_TTL_DAYS = 7;
 /** Invitations a company may create per rolling hour. Resends count. */
 export const INVITE_HOURLY_LIMIT = 30;
-export const INVITABLE_ROLE_KEYS = ['admin', 'manager', 'staff', 'dealer'] as const;
+export const INVITABLE_ROLE_KEYS = ['admin', 'manager', 'staff', 'dealer', 'courier'] as const;
 export type InvitableRoleKey = (typeof INVITABLE_ROLE_KEYS)[number];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
