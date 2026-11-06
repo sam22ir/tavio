@@ -29,12 +29,14 @@ import {
   saveFinanceSettingsRest,
 } from '@/modules/platform/service/rest';
 import { financeSettingsPatch } from '@/modules/credit_sales/service/finance';
+import { cashModuleEnabled } from '@/modules/cash/service/shared';
+import { dispatchCash, type CashReply } from '@/modules/cash/service/http';
 
 export const dynamic = 'force-dynamic';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH';
-/** Path pattern: literal segments, and `:id` for a uuid path parameter. */
-type Route = { method: Method; path: string; scope: ApiScope };
+/** Path pattern: literal segments, and `:id` for a uuid path parameter. A null scope means the handler decides (auth/verify). */
+type Route = { method: Method; path: string; scope: ApiScope | null };
 const ROUTES: readonly Route[] = [
   { method: 'GET', path: 'contacts', scope: 'contacts:read' },
   { method: 'GET', path: 'products', scope: 'products:read' },
@@ -50,7 +52,29 @@ const ROUTES: readonly Route[] = [
   { method: 'GET', path: 'finance-settings', scope: 'settings:read' },
   { method: 'PUT', path: 'finance-settings', scope: 'settings:write' },
   { method: 'GET', path: 'quote', scope: 'products:read' },
-  { method: 'POST', path: 'auth/verify', scope: 'auth:verify' },
+  // The handler checks auth:verify, or cash:auth when the body names audience "cash" (see runAuthVerify).
+  { method: 'POST', path: 'auth/verify', scope: null },
+  // Revora Cash (docs/cash-api-contract.md). All dispatched by the cash module.
+  { method: 'GET', path: 'cash/dealers', scope: 'cash:read' },
+  { method: 'GET', path: 'cash/couriers', scope: 'cash:read' },
+  { method: 'GET', path: 'cash/balances', scope: 'cash:read' },
+  { method: 'GET', path: 'cash/collections', scope: 'cash:read' },
+  { method: 'GET', path: 'cash/collections/:id', scope: 'cash:read' },
+  { method: 'POST', path: 'cash/collections', scope: 'cash:write' },
+  { method: 'POST', path: 'cash/collections/:id/assign', scope: 'cash:write' },
+  { method: 'POST', path: 'cash/collections/:id/collect', scope: 'cash:write' },
+  { method: 'POST', path: 'cash/collections/:id/fail', scope: 'cash:write' },
+  { method: 'POST', path: 'cash/collections/:id/cancel', scope: 'cash:write' },
+  { method: 'POST', path: 'cash/collections/:id/receive', scope: 'cash:write' },
+  { method: 'POST', path: 'cash/remittances', scope: 'cash:write' },
+  { method: 'GET', path: 'cash/remittances', scope: 'cash:read' },
+  { method: 'POST', path: 'cash/deposits', scope: 'cash:write' },
+  { method: 'POST', path: 'cash/deposits/:id/reverse', scope: 'cash:write' },
+  { method: 'GET', path: 'cash/deposits', scope: 'cash:read' },
+  { method: 'POST', path: 'cash/payouts', scope: 'cash:write' },
+  { method: 'POST', path: 'cash/payouts/:id/reverse', scope: 'cash:write' },
+  { method: 'GET', path: 'cash/payouts', scope: 'cash:read' },
+  { method: 'GET', path: 'cash/dealers/:id/statement', scope: 'cash:read' },
 ];
 
 /** Matches a request path against the table. Returns the route and the uuid path parameter, if any. */
@@ -90,6 +114,7 @@ function fail(error: AppError): Response {
     NOT_FOUND: 404,
     CONFLICT: 409,
     STATE: 409,
+    EXCEEDS_BALANCE: 409,
     POSTED_IMMUTABLE: 409,
     MODULE_DISABLED: 403,
     INTERNAL: 500,
@@ -118,17 +143,22 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
   const db = getDb();
   const key = await authenticateApiKey(db, token);
   if (!key) return json(401, { error: { code: 'UNAUTHENTICATED', message: 'Missing or invalid API key' } });
-  if (!hasScope(key.scopes, spec.scope)) {
+
+  // Credential check: the handler picks the scope (auth:verify, or cash:auth for audience cash). A missing scope is the
+  // generic 401 INVALID_CREDENTIALS, never a 403. No tenant context and no session.
+  if (spec.method === 'POST' && spec.path === 'auth/verify') {
+    const body = await request.json().catch(() => null);
+    const outcome = await runAuthVerify(
+      { companyId: key.companyId, body, ip: clientIp(request.headers), scopes: key.scopes },
+      authVerifyDeps(db),
+    );
+    return json(outcome.status, outcome.body);
+  }
+
+  if (spec.scope !== null && !hasScope(key.scopes, spec.scope)) {
     return json(403, { error: { code: 'FORBIDDEN', message: `Key lacks scope ${spec.scope}` } });
   }
   if (id !== null && !z.uuid().safeParse(id).success) return fail({ code: 'NOT_FOUND', message: 'Unknown endpoint' });
-
-  // Credential check: its own response codes (200, generic 401, 429), no tenant context, no session.
-  if (spec.method === 'POST' && spec.path === 'auth/verify') {
-    const body = await request.json().catch(() => null);
-    const outcome = await runAuthVerify({ companyId: key.companyId, body, ip: clientIp(request.headers) }, authVerifyDeps(db));
-    return json(outcome.status, outcome.body);
-  }
 
   const args = await apiTenantArgs(db, key.companyId, key.scopes);
   if (!args.ok) return fail(args.error);
@@ -141,7 +171,13 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
   const raw = spec.method === 'GET' ? null : await request.json().catch(() => null);
   const pathKey = spec.path;
 
+  const isCash = spec.path.startsWith('cash/');
   const result: Result<unknown> = await withTenant(args.value, async (ctx) => {
+    if (isCash) {
+      const enabled = await cashModuleEnabled(ctx);
+      if (!enabled.ok) return enabled;
+      return dispatchCash(ctx, { method: spec.method, path: spec.path, id, raw, query: url.searchParams });
+    }
     switch (`${spec.method} ${pathKey}`) {
       case 'GET contacts':
         return listContactsRest(ctx, pageArgs);
@@ -192,6 +228,10 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
   });
 
   if (!result.ok) return fail(result.error);
+  if (isCash) {
+    const reply = result.value as CashReply;
+    return json(reply.status, reply.body);
+  }
   if (spec.method === 'POST') return json(201, { data: result.value });
   if (paged) return json(200, { data: result.value, limit: pageArgs.limit, offset: pageArgs.offset });
   return json(200, { data: result.value });
