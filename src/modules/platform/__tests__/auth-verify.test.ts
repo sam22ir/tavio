@@ -8,13 +8,13 @@ import {
 } from '../service/auth-verify';
 
 const COMPANY = '00000000-0000-4000-8000-000000000001';
-const OWNER = { userId: '00000000-0000-4000-8000-0000000000aa', name: 'Samir', role: 'owner', dealerId: null, passwordHash: 'hash:right-password' };
+const OWNER = { userId: '00000000-0000-4000-8000-0000000000aa', name: 'Samir', role: 'owner', dealerId: null, dealerActive: true, passwordHash: 'hash:right-password' };
 const GENERIC_401 = { status: 401, body: { error: { code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' } } };
 const LEGACY = ['auth:verify'];
 const CASH = ['cash:auth'];
 
 /** Fake dependencies. Counters are per key, like the Postgres table. `member` is what findCredentialMember returns. */
-function fakeDeps(opts: { member?: typeof OWNER | null | { role: string; dealerId?: string | null }; countStart?: Record<string, number> } = {}) {
+function fakeDeps(opts: { member?: typeof OWNER | null | { role: string; dealerId?: string | null; dealerActive?: boolean }; countStart?: Record<string, number> } = {}) {
   const counts: Record<string, number> = { ...opts.countStart };
   const deps = {
     consumeRateLimit: vi.fn(async (key: string) => {
@@ -85,6 +85,12 @@ describe('runAuthVerify', () => {
 
   it('audience cash: a dealer membership without a dealer is refused (fail closed)', async () => {
     const { deps } = fakeDeps({ member: { ...OWNER, role: 'dealer', dealerId: null } });
+    expect(await runAuthVerify(cashInput, deps)).toEqual(GENERIC_401);
+  });
+
+  it('audience cash: an inactive dealer is refused, the same rule as the CRM session path', async () => {
+    const dealerId = '00000000-0000-4000-8000-000000000d01';
+    const { deps } = fakeDeps({ member: { ...OWNER, role: 'dealer', dealerId, dealerActive: false } });
     expect(await runAuthVerify(cashInput, deps)).toEqual(GENERIC_401);
   });
 

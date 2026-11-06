@@ -1,9 +1,9 @@
 // Revora Cash against the database. Gated like dealer-rls.int.test.ts: runs only when TAVIO_W5_DB is set and migration 0027 is applied.
 // Covers: state guards, the fixture flow, custody after a settlement, idempotency, RLS scope, and concurrent payouts.
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { sql } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteTestCompanies } from '@/testing/db-cleanup';
 import { getDb } from '@/core/db/client';
@@ -12,6 +12,9 @@ import { DEALER_SCOPE_ALL } from '@/core/tenancy/dealer-scope';
 import type { Db } from '@/core/db/types';
 import { dispatchCash, type CashReply } from '../service/http';
 import type { Result } from '@/core/result';
+import { users } from '@/core/db/schema';
+import { GET, POST } from '@/app/api/v1/[...path]/route';
+import { createApiKey } from '@/modules/platform/service/api-keys';
 
 const CASH_PERMS = new Set([
   'cash.collection.read',
@@ -87,6 +90,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('revora cash (database)', () => {
 
   afterAll(async () => {
     await deleteTestCompanies(getDb(), [companyId]);
+    await getDb().delete(users).where(inArray(users.id, [owner, courier, courier2, dealerUser]));
   });
 
   async function createCod(dealerId: string | null, expected: string, key: string): Promise<string> {
@@ -185,9 +189,9 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('revora cash (database)', () => {
   });
 });
 
-// --- Replay of the shared fixtures (docs/cash-fixtures.json) against the database -------------------------------
-// The fake CRM on the Cash side is built from the same file. This replay is the guard that keeps the real service
-// and the fixtures in step: every request is sent in array order, ids are mapped, and status and body are compared.
+// --- Replay of the shared fixtures (docs/cash-fixtures.json) through the REST route -----------------------------
+// The fake CRM on the Cash side is built from the same file. This replay sends each request through the real route
+// (key, scope, module gate, id validation, status mapping), in array order, and compares status and body.
 interface Fixture {
   name: string;
   after: string[];
@@ -195,21 +199,8 @@ interface Fixture {
   response: { status: number; body: unknown };
 }
 
-const FIXTURES: Fixture[] = JSON.parse(
-  readFileSync(fileURLToPath(new URL('../../../../../docs/cash-fixtures.json', import.meta.url)), 'utf8'),
-) as Fixture[];
-
-const HTTP_STATUS: Record<string, number> = {
-  VALIDATION: 400,
-  UNAUTHENTICATED: 401,
-  FORBIDDEN: 403,
-  MODULE_DISABLED: 403,
-  NOT_FOUND: 404,
-  CONFLICT: 409,
-  STATE: 409,
-  EXCEEDS_BALANCE: 409,
-};
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const FIXTURE_PATH = fileURLToPath(new URL('../../../../../docs/cash-fixtures.json', import.meta.url));
+const hasFixtures = existsSync(FIXTURE_PATH);
 
 /** Replaces ids (through the map), ISO timestamps, calendar dates and the reference year with fixed placeholders. */
 function normalize(value: unknown, ids: Map<string, string>): unknown {
@@ -226,30 +217,54 @@ function normalize(value: unknown, ids: Map<string, string>): unknown {
   return value;
 }
 
-describe.skipIf(!process.env.TAVIO_W5_DB)('shared fixtures replayed against the database', () => {
+describe.skipIf(!process.env.TAVIO_W5_DB || !hasFixtures)('shared fixtures replayed through the REST route', () => {
+  const FIXTURES = JSON.parse(readFileSync(FIXTURE_PATH, 'utf8')) as Fixture[];
   const company = randomUUID();
+  const owner = randomUUID();
   // fixture id -> real id, and the reverse for normalising responses back to fixture ids.
   const real = new Map<string, string>();
   const reverse = new Map<string, string>();
-  const seed = (fixtureId: string): string => {
-    const id = randomUUID();
-    real.set(fixtureId, id);
-    reverse.set(id, fixtureId);
-    return id;
+  const bind = (fixtureId: string, realId: string) => {
+    real.set(fixtureId, realId);
+    reverse.set(realId, fixtureId);
   };
-  const dealerFx = '00000000-0000-4000-8000-000000000001';
-  const karimFx = '00000000-0000-4000-8000-000000000002';
-  const ownerFx = '00000000-0000-4000-8000-000000000003';
-  const yacineFx = '00000000-0000-4000-8000-000000000004';
-  const args: TenantArgs = { userId: '', companyId: company, dealerId: null, perms: CASH_PERMS, locale: 'en' };
+  const adminArgs: TenantArgs = {
+    userId: owner,
+    companyId: company,
+    dealerId: null,
+    perms: new Set(['platform.api_key.write', 'platform.api_key.read']),
+    locale: 'fr',
+  };
+  let cashKey = '';
+  let readKey = '';
+
+  const toReal = (v: unknown): unknown => {
+    if (typeof v === 'string') return real.get(v) ?? v;
+    if (Array.isArray(v)) return v.map(toReal);
+    if (v !== null && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toReal(x)]));
+    return v;
+  };
+
+  /** Sends one request through the catch-all route with a bearer key. Path segments that are fixture ids become real ids. */
+  async function send(method: string, fixturePath: string, body: unknown, token = cashKey): Promise<{ status: number; json: unknown }> {
+    const segments = fixturePath.split('/').filter((seg) => seg.length > 0).map((seg) => real.get(seg) ?? seg);
+    const init: RequestInit = { method, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' } };
+    if (body !== undefined) init.body = JSON.stringify(toReal(body));
+    const request = new Request(`https://crm.test/api/v1/${segments.join('/')}`, init);
+    const context = { params: Promise.resolve({ path: segments }) };
+    const res = method === 'GET' ? await GET(request, context) : await POST(request, context);
+    return { status: res.status, json: await res.json() };
+  }
 
   beforeAll(async () => {
     const db = getDb();
-    const dealerId = seed(dealerFx);
-    const karim = seed(karimFx);
-    const owner = seed(ownerFx);
-    const yacine = seed(yacineFx);
-    args.userId = owner;
+    const dealerId = randomUUID();
+    const karim = randomUUID();
+    const yacine = randomUUID();
+    bind('00000000-0000-4000-8000-000000000001', dealerId);
+    bind('00000000-0000-4000-8000-000000000002', karim);
+    bind('00000000-0000-4000-8000-000000000003', owner);
+    bind('00000000-0000-4000-8000-000000000004', yacine);
     await db.execute(sql`insert into companies (id, legal_name, display_name) values (${company}, 'Fixture Replay', 'Fixture Replay')`);
     for (const [id, name] of [[owner, 'Owner'], [karim, 'Karim'], [yacine, 'Yacine']] as const) {
       await db.execute(sql`insert into users (id, email, name) values (${id}, ${`replay-${id}@test.invalid`}, ${name})`);
@@ -265,47 +280,50 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('shared fixtures replayed against the 
         (${company}, ${owner}, ${roleOwner}, 'active'),
         (${company}, ${karim}, ${roleCourier}, 'active'),
         (${company}, ${yacine}, ${roleCourier}, 'active')`);
+      await tx.execute(sql`insert into company_modules (company_id, module_id, version, enabled, enabled_at)
+        values (${company}, 'cash', '0.1.0', true, now())`);
     });
+    const [write, read] = await Promise.all([
+      withTenant(adminArgs, (ctx) => createApiKey(ctx, { name: 'replay', scopes: ['cash:read', 'cash:write'] })),
+      withTenant(adminArgs, (ctx) => createApiKey(ctx, { name: 'read-only', scopes: ['cash:read'] })),
+    ]);
+    if (!write.ok || !read.ok) throw new Error('key setup failed');
+    cashKey = write.value.token;
+    readKey = read.value.token;
   });
 
   afterAll(async () => {
     await deleteTestCompanies(getDb(), [company]);
+    await getDb().delete(users).where(inArray(users.id, [owner]));
   });
 
   it('replays every fixture in order: same statuses, same bodies after id and time normalisation', async () => {
-    const toReal = (v: unknown): unknown => {
-      if (typeof v === 'string') return real.get(v) ?? v;
-      if (Array.isArray(v)) return v.map(toReal);
-      if (v !== null && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toReal(x)]));
-      return v;
-    };
     for (const f of FIXTURES) {
-      let id: string | null = null;
-      const path = f.request.path
-        .split('/')
-        .filter((seg) => seg.length > 0)
-        .map((seg) => {
-          if (UUID.test(seg) && real.has(seg)) {
-            id = real.get(seg) ?? null;
-            return ':id';
-          }
-          return seg;
-        })
-        .join('/');
-      const result = await call(args, f.request.method, path, { id: id ?? undefined, raw: toReal(f.request.body) });
-      const status = result.ok ? result.value.status : (HTTP_STATUS[result.error.code] ?? 500);
-      const body = result.ok ? result.value.body : { error: { code: result.error.code, message: result.error.message } };
-
+      const res = await send(f.request.method, f.request.path, f.request.body);
       // Learn the real id of an entity the fixture creates, so later fixtures can reference it.
       const expectedId = (f.response.body as { data?: { id?: string } }).data?.id;
-      const gotId = (body as { data?: { id?: string } }).data?.id;
-      if (expectedId && gotId && !real.has(expectedId)) {
-        real.set(expectedId, gotId);
-        reverse.set(gotId, expectedId);
-      }
+      const gotId = (res.json as { data?: { id?: string } }).data?.id;
+      if (expectedId && gotId && !real.has(expectedId)) bind(expectedId, gotId);
 
-      expect(status, f.name).toBe(f.response.status);
-      expect(normalize(body, reverse), f.name).toEqual(normalize(f.response.body, new Map()));
+      expect(res.status, f.name).toBe(f.response.status);
+      expect(normalize(res.json, reverse), f.name).toEqual(normalize(f.response.body, new Map()));
     }
+  });
+
+  it('a key with only cash:read is refused for a write with 403, not a silent success', async () => {
+    const res = await send('POST', 'cash/collections', { method: 'cod', expectedCents: '1000', customerName: 'x', orderRef: 'x' }, readKey);
+    expect(res.status).toBe(403);
+    expect((res.json as { error: { code: string } }).error.code).toBe('FORBIDDEN');
+  });
+
+  it('with the cash module disabled every cash route is 403 MODULE_DISABLED, and enabling it again restores access', async () => {
+    const db = getDb();
+    await db.execute(sql`update company_modules set enabled = false where company_id = ${company} and module_id = 'cash'`);
+    const off = await send('GET', 'cash/dealers', undefined);
+    expect(off.status).toBe(403);
+    expect((off.json as { error: { code: string } }).error.code).toBe('MODULE_DISABLED');
+    await db.execute(sql`update company_modules set enabled = true where company_id = ${company} and module_id = 'cash'`);
+    const on = await send('GET', 'cash/dealers', undefined);
+    expect(on.status).toBe(200);
   });
 });

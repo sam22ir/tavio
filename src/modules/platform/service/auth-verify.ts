@@ -3,7 +3,7 @@ import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { hashPassword, verifyPassword } from 'better-auth/crypto';
 import { z } from 'zod';
 import type { Db } from '@/core/db/types';
-import { accounts, memberships, roles, users } from '@/core/db/schema';
+import { accounts, dealers, memberships, roles, users } from '@/core/db/schema';
 import { authRateLimits } from '../schema';
 
 /**
@@ -37,7 +37,7 @@ export interface VerifiedUser {
   userId: string;
   name: string;
   role: string;
-  /** Set only for role dealer (fail closed: a dealer membership without a dealer is refused). */
+  /** Set only for role dealer. A dealer membership without a dealer, or with an inactive dealer, is refused (fail closed). */
   dealerId: string | null;
 }
 
@@ -48,7 +48,7 @@ export interface AuthVerifyDeps {
   findCredentialMember(
     companyId: string,
     email: string,
-  ): Promise<{ userId: string; name: string; role: string; dealerId: string | null; passwordHash: string } | null>;
+  ): Promise<{ userId: string; name: string; role: string; dealerId: string | null; dealerActive: boolean; passwordHash: string } | null>;
   verifyPassword(args: { hash: string; password: string }): Promise<boolean>;
   /** A valid scrypt hash of a throwaway password, used when no account matches so both paths cost the same. */
   dummyHash(): Promise<string>;
@@ -107,8 +107,9 @@ export async function runAuthVerify(
   if (!candidate || !matches || !allowedRoles.includes(candidate.role)) {
     return { status: 401, body: INVALID_CREDENTIALS_BODY };
   }
-  // A dealer sign-in without a dealer is refused (fail closed).
-  if (candidate.role === 'dealer' && candidate.dealerId === null) return { status: 401, body: INVALID_CREDENTIALS_BODY };
+  if (candidate.role === 'dealer' && (candidate.dealerId === null || !candidate.dealerActive)) {
+    return { status: 401, body: INVALID_CREDENTIALS_BODY };
+  }
 
   return {
     status: 200,
@@ -148,16 +149,25 @@ export function authVerifyDeps(db: Db): AuthVerifyDeps {
           name: users.name,
           role: roles.key,
           dealerId: memberships.dealerId,
+          dealerActive: dealers.active,
           passwordHash: accounts.password,
         })
         .from(users)
         .innerJoin(accounts, and(eq(accounts.userId, users.id), eq(accounts.providerId, 'credential')))
         .innerJoin(memberships, and(eq(memberships.userId, users.id), eq(memberships.companyId, companyId), eq(memberships.status, 'active')))
         .innerJoin(roles, eq(roles.id, memberships.roleId))
+        .leftJoin(dealers, and(eq(dealers.id, memberships.dealerId), eq(dealers.companyId, companyId)))
         .where(and(sql`lower(${users.email}) = ${email}`, isNotNull(accounts.password)))
         .limit(1);
       if (!row || row.passwordHash === null) return null;
-      return { userId: row.userId, name: row.name, role: row.role, dealerId: row.dealerId, passwordHash: row.passwordHash };
+      return {
+        userId: row.userId,
+        name: row.name,
+        role: row.role,
+        dealerId: row.dealerId,
+        dealerActive: row.dealerActive === true,
+        passwordHash: row.passwordHash,
+      };
     },
     verifyPassword: ({ hash, password }) => verifyPassword({ hash, password }),
     dummyHash() {
