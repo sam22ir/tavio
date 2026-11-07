@@ -2,7 +2,7 @@
 //
 // Locking (always in this order when both are taken): dealer row (FOR UPDATE), then the company cash desk
 // (pg_advisory_xact_lock). Balances are computed after the lock, so a concurrent transaction's committed work is seen.
-import { and, asc, desc, eq, inArray, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Ctx } from '@/core/ctx';
 import type { Tx } from '@/core/db/types';
@@ -13,7 +13,7 @@ import { dealers } from '@/core/db/schema';
 import { cashCollections, cashDeposits, cashPayouts, cashRemittances } from '../schema';
 import { cashDeskNow, dealerEligibleNow, payoutJson } from './balances';
 import { depositBody, payoutBody, remittanceBody, reverseBody, cashPageQuery, payoutsQuery, remittancesQuery } from './input';
-import { discrepancy, parseCents, remittanceViolation, MSG } from './rules';
+import { discrepancy, parseCents, remittanceViolation, settlementViolation, MSG } from './rules';
 import { lockScope, requireCourier, requireMember } from './shared';
 
 const DESK_SCOPE = 'cash-desk';
@@ -116,6 +116,17 @@ export async function createRemittance(ctx: Ctx, body: z.infer<typeof remittance
     discrepancyNote: body.discrepancyNote ?? null,
   });
   if (!violation.ok) return err(violation.code, violation.message);
+
+  // A settlement pays back a shortage and may not exceed it. The courier lock serialises concurrent settlements.
+  if (ids.length === 0) {
+    await lockScope(ctx.tx, ctx.companyId, `courier-settlement:${body.courierId}`);
+    const [owedRow] = await ctx.tx
+      .select({ v: sql<string>`coalesce(sum(${cashRemittances.discrepancyCents}), 0)::text` })
+      .from(cashRemittances)
+      .where(and(eq(cashRemittances.companyId, ctx.companyId), eq(cashRemittances.courierUserId, body.courierId)));
+    const settled = settlementViolation(BigInt(owedRow?.v ?? '0'), counted);
+    if (!settled.ok) return err(settled.code, settled.message);
+  }
 
   const [remittance] = await ctx.tx
     .insert(cashRemittances)

@@ -11,6 +11,7 @@ import {
   parseCents,
   remittanceViolation,
   roundHalfUp,
+  settlementViolation,
   splitAmount,
   type CollectionAction,
   type CollectionMethod,
@@ -198,5 +199,19 @@ describe('balance formulas', () => {
       paidCents: 1125000n,
       balanceCents: 432000n,
     });
+  });
+});
+
+describe('settlementViolation', () => {
+  it('refuses when nothing is owed', () => {
+    expect(settlementViolation(0n, 100n)).toMatchObject({ ok: false, code: 'EXCEEDS_BALANCE' });
+    expect(settlementViolation(-500n, 100n)).toMatchObject({ ok: false, code: 'EXCEEDS_BALANCE' });
+  });
+  it('refuses more than the shortage', () => {
+    expect(settlementViolation(1000n, 1001n)).toMatchObject({ ok: false, code: 'EXCEEDS_BALANCE' });
+  });
+  it('accepts up to and including the shortage', () => {
+    expect(settlementViolation(1000n, 400n)).toEqual({ ok: true });
+    expect(settlementViolation(1000n, 1000n)).toEqual({ ok: true });
   });
 });

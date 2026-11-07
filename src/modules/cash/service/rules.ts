@@ -25,6 +25,8 @@ export const MSG = {
   courierMismatch: 'Collection is assigned to another courier',
   eligibleExceeded: "Amount exceeds the dealer's eligible balance",
   cashDeskExceeded: 'Amount exceeds the cash desk balance',
+  noShortage: 'This courier owes no shortage to settle',
+  settlementExceeded: 'The settlement is larger than the shortage owed',
 } as const;
 
 /** Longest accepted money string. 18 digits always fit the bigint column. */
@@ -133,6 +135,16 @@ export function remittanceViolation(input: RemittanceInput): GuardResult | { ok:
         : 'discrepancyNote is required when counted differs from declared',
     };
   }
+  return { ok: true };
+}
+
+/**
+ * A settlement (remittance with no collections) pays back a shortage. `owed` is the net sum of the courier's remittance
+ * discrepancies (positive = short). It must be positive, and the settlement may not exceed it.
+ */
+export function settlementViolation(owed: bigint, counted: bigint): { ok: true } | { ok: false; code: 'EXCEEDS_BALANCE'; message: string } {
+  if (owed <= 0n) return { ok: false, code: 'EXCEEDS_BALANCE', message: MSG.noShortage };
+  if (counted > owed) return { ok: false, code: 'EXCEEDS_BALANCE', message: MSG.settlementExceeded };
   return { ok: true };
 }
 
