@@ -112,6 +112,9 @@ CREATE TABLE "cash_splits" (
 	CONSTRAINT "cash_splits_payable_check" CHECK ("cash_splits"."payable_cents" >= 0)
 );
 --> statement-breakpoint
+-- Referenced by composite foreign keys below, so they must exist first.
+CREATE UNIQUE INDEX "cash_collections_company_id_id_key" ON "cash_collections" USING btree ("company_id","id");--> statement-breakpoint
+CREATE UNIQUE INDEX "cash_remittances_company_id_id_key" ON "cash_remittances" USING btree ("company_id","id");--> statement-breakpoint
 ALTER TABLE "cash_collections" ADD CONSTRAINT "cash_collections_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "cash_collections" ADD CONSTRAINT "cash_collections_company_id_dealer_id_dealers_fk" FOREIGN KEY ("company_id","dealer_id") REFERENCES "public"."dealers"("company_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "cash_collections" ADD CONSTRAINT "cash_collections_company_id_remittance_id_fk" FOREIGN KEY ("company_id","remittance_id") REFERENCES "public"."cash_remittances"("company_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -123,7 +126,6 @@ ALTER TABLE "cash_splits" ADD CONSTRAINT "cash_splits_company_id_companies_id_fk
 ALTER TABLE "cash_splits" ADD CONSTRAINT "cash_splits_company_id_collection_id_fk" FOREIGN KEY ("company_id","collection_id") REFERENCES "public"."cash_collections"("company_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "cash_splits" ADD CONSTRAINT "cash_splits_company_id_dealer_id_dealers_fk" FOREIGN KEY ("company_id","dealer_id") REFERENCES "public"."dealers"("company_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "cash_collections_company_id_reference_key" ON "cash_collections" USING btree ("company_id","reference");--> statement-breakpoint
-CREATE UNIQUE INDEX "cash_collections_company_id_id_key" ON "cash_collections" USING btree ("company_id","id");--> statement-breakpoint
 CREATE UNIQUE INDEX "cash_collections_company_id_idempotency_key" ON "cash_collections" USING btree ("company_id","idempotency_key") WHERE "cash_collections"."idempotency_key" is not null;--> statement-breakpoint
 CREATE INDEX "cash_collections_company_id_state_idx" ON "cash_collections" USING btree ("company_id","state");--> statement-breakpoint
 CREATE INDEX "cash_collections_company_id_dealer_id_idx" ON "cash_collections" USING btree ("company_id","dealer_id");--> statement-breakpoint
@@ -131,7 +133,6 @@ CREATE INDEX "cash_collections_company_id_courier_user_id_idx" ON "cash_collecti
 CREATE UNIQUE INDEX "cash_deposits_company_id_idempotency_key" ON "cash_deposits" USING btree ("company_id","idempotency_key") WHERE "cash_deposits"."idempotency_key" is not null;--> statement-breakpoint
 CREATE UNIQUE INDEX "cash_payouts_company_id_idempotency_key" ON "cash_payouts" USING btree ("company_id","idempotency_key") WHERE "cash_payouts"."idempotency_key" is not null;--> statement-breakpoint
 CREATE INDEX "cash_payouts_company_id_dealer_id_idx" ON "cash_payouts" USING btree ("company_id","dealer_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "cash_remittances_company_id_id_key" ON "cash_remittances" USING btree ("company_id","id");--> statement-breakpoint
 CREATE UNIQUE INDEX "cash_remittances_company_id_idempotency_key" ON "cash_remittances" USING btree ("company_id","idempotency_key") WHERE "cash_remittances"."idempotency_key" is not null;--> statement-breakpoint
 CREATE INDEX "cash_remittances_company_id_courier_user_id_idx" ON "cash_remittances" USING btree ("company_id","courier_user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "cash_splits_collection_id_key" ON "cash_splits" USING btree ("collection_id");--> statement-breakpoint
