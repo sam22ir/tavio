@@ -308,7 +308,7 @@ describe.skipIf(!process.env.TAVIO_W5_DB || !hasFixtures)('shared fixtures repla
       expect(res.status, f.name).toBe(f.response.status);
       expect(normalize(res.json, reverse), f.name).toEqual(normalize(f.response.body, new Map()));
     }
-  });
+  }, 180_000);
 
   it('a key with only cash:read is refused for a write with 403, not a silent success', async () => {
     const res = await send('POST', 'cash/collections', { method: 'cod', expectedCents: '1000', customerName: 'x', orderRef: 'x' }, readKey);

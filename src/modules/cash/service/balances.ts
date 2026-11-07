@@ -14,7 +14,7 @@
 import { and, asc, eq, gte, inArray, lte, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import type { Ctx } from '@/core/ctx';
 import type { Tx } from '@/core/db/types';
-import { dealers, memberships, roles, users } from '@/core/db/schema';
+import { dealers, memberships, roles } from '@/core/db/schema';
 import { requirePerm } from '@/core/perms';
 import { err, ok, type Result } from '@/core/result';
 import { cashCollections, cashDeposits, cashPayouts, cashRemittances, cashSplits } from '../schema';
@@ -27,6 +27,7 @@ import {
 } from './rules';
 import type { z } from 'zod';
 import { statementQuery } from './input';
+import { userNames } from './shared';
 
 /** SUM of a bigint-ish expression as a BigInt. Empty sum is 0. */
 async function sumBig(q: Promise<Array<{ v: string | null }>>): Promise<bigint> {
@@ -157,17 +158,24 @@ export async function dealersRest(ctx: Ctx): Promise<Result<unknown[]>> {
   return ok(rows);
 }
 
+/** Active couriers sorted by name. Ids come from the tenant tx, names from the owner connection (see userNames). */
+async function activeCouriers(tx: Tx, companyId: string): Promise<Array<{ id: string; name: string }>> {
+  const ids = await tx
+    .select({ id: memberships.userId })
+    .from(memberships)
+    .innerJoin(roles, eq(roles.id, memberships.roleId))
+    .where(and(eq(memberships.companyId, companyId), eq(memberships.status, 'active'), eq(roles.key, 'courier')));
+  const names = await userNames(companyId, ids.map((r) => r.id));
+  return ids
+    .map((r) => ({ id: r.id, name: names.get(r.id) ?? '' }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+}
+
 /** Active couriers. The CRM has no phone on users, so phone is null in v1 (open point). */
 export async function couriersRest(ctx: Ctx): Promise<Result<Array<{ id: string; name: string; phone: null }>>> {
   const perm = requirePerm(ctx, 'cash.collection.read');
   if (!perm.ok) return perm;
-  const rows = await ctx.tx
-    .select({ id: users.id, name: users.name })
-    .from(memberships)
-    .innerJoin(users, eq(users.id, memberships.userId))
-    .innerJoin(roles, eq(roles.id, memberships.roleId))
-    .where(and(eq(memberships.companyId, ctx.companyId), eq(memberships.status, 'active'), eq(roles.key, 'courier')))
-    .orderBy(asc(users.name), asc(users.id));
+  const rows = await activeCouriers(ctx.tx, ctx.companyId);
   return ok(rows.map((r) => ({ id: r.id, name: r.name, phone: null })));
 }
 
@@ -198,13 +206,7 @@ export async function balancesRest(ctx: Ctx): Promise<Result<unknown>> {
   const bankCents = bankBalance(receivedTransfers, deposits, bankPaid);
 
   const custody = await custodyByCourier(ctx.tx, companyId);
-  const couriers = await ctx.tx
-    .select({ id: users.id, name: users.name })
-    .from(memberships)
-    .innerJoin(users, eq(users.id, memberships.userId))
-    .innerJoin(roles, eq(roles.id, memberships.roleId))
-    .where(and(eq(memberships.companyId, companyId), eq(memberships.status, 'active'), eq(roles.key, 'courier')))
-    .orderBy(asc(users.name), asc(users.id));
+  const couriers = await activeCouriers(ctx.tx, companyId);
 
   const dealerRows = await ctx.tx
     .select({ id: dealers.id, name: dealers.name })

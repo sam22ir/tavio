@@ -1,7 +1,8 @@
 // Helpers shared by the cash services: idempotency locks, member checks and the collection read model.
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Ctx } from '@/core/ctx';
 import type { Tx } from '@/core/db/types';
+import { getDb } from '@/core/db/client';
 import { companyModules, dealers, memberships, roles, users } from '@/core/db/schema';
 import { err, ok, type Result } from '@/core/result';
 import { cashCollections, cashSplits } from '../schema';
@@ -24,17 +25,38 @@ export async function cashModuleEnabled(ctx: Ctx): Promise<Result<void>> {
 
 export interface MemberInfo {
   userId: string;
-  name: string;
   roleKey: string;
   dealerId: string | null;
+}
+
+/**
+ * Display names for users, restricted to members of this company. The app role (tavio_app) has no access to `users`
+ * on purpose (it holds auth data), so names are read on the owner connection like core/tenancy/members.ts does, never
+ * inside the tenant transaction. Only ever called with ids that already came from tenant-scoped rows.
+ */
+export async function userNames(companyId: string, ids: readonly (string | null | undefined)[]): Promise<Map<string, string>> {
+  const wanted = [...new Set(ids.filter((v): v is string => !!v))];
+  if (wanted.length === 0) return new Map();
+  const rows = await getDb()
+    .select({ id: users.id, name: users.name })
+    .from(users)
+    .innerJoin(memberships, and(eq(memberships.userId, users.id), eq(memberships.companyId, companyId)))
+    .where(inArray(users.id, wanted));
+  return new Map(rows.map((r) => [r.id, r.name] as const));
+}
+
+/** Fills `courierName` on collection rows from one names lookup. */
+export async function withCourierNames(companyId: string, items: CollectionJson[]): Promise<CollectionJson[]> {
+  const names = await userNames(companyId, items.map((i) => i.courierId));
+  for (const item of items) item.courierName = item.courierId ? (names.get(item.courierId) ?? null) : null;
+  return items;
 }
 
 /** The active membership of a user in this company, or null. */
 export async function findActiveMember(tx: Tx, companyId: string, userId: string): Promise<MemberInfo | null> {
   const [row] = await tx
-    .select({ userId: users.id, name: users.name, roleKey: roles.key, dealerId: memberships.dealerId })
+    .select({ userId: memberships.userId, roleKey: roles.key, dealerId: memberships.dealerId })
     .from(memberships)
-    .innerJoin(users, eq(users.id, memberships.userId))
     .innerJoin(roles, eq(roles.id, memberships.roleId))
     .where(and(eq(memberships.companyId, companyId), eq(memberships.userId, userId), eq(memberships.status, 'active')))
     .limit(1);
@@ -90,7 +112,6 @@ export const collectionSelect = {
   customerAddress: cashCollections.customerAddress,
   wilaya: cashCollections.wilaya,
   courierId: cashCollections.courierUserId,
-  courierName: users.name,
   assignedAt: cashCollections.assignedAt,
   collectedAt: cashCollections.collectedAt,
   receivedAt: cashCollections.receivedAt,
@@ -169,7 +190,7 @@ export function toCollectionJson(row: Record<string, unknown>): CollectionJson {
     customerAddress: (r.customerAddress as string | null) ?? null,
     wilaya: (r.wilaya as string | null) ?? null,
     courierId: (r.courierId as string | null) ?? null,
-    courierName: (r.courierName as string | null) ?? null,
+    courierName: null, // filled by withCourierNames (users is not readable under the app role)
     assignedAt: iso(r.assignedAt),
     collectedAt: iso(r.collectedAt),
     receivedAt: iso(r.receivedAt),
@@ -197,12 +218,13 @@ export async function readCollection(tx: Tx, companyId: string, id: string): Pro
     .select(collectionSelect)
     .from(cashCollections)
     .leftJoin(dealers, eq(dealers.id, cashCollections.dealerId))
-    .leftJoin(users, eq(users.id, cashCollections.courierUserId))
     .leftJoin(cashSplits, eq(cashSplits.collectionId, cashCollections.id))
     .where(and(eq(cashCollections.companyId, companyId), eq(cashCollections.id, id)))
     .limit(1);
   const row = rows[0];
-  return row ? toCollectionJson(row as unknown as Record<string, unknown>) : null;
+  if (!row) return null;
+  const [json] = await withCourierNames(companyId, [toCollectionJson(row as unknown as Record<string, unknown>)]);
+  return json ?? null;
 }
 
 /** Locks one collection row for the rest of the transaction. Null when not found. */

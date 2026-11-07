@@ -7,7 +7,7 @@ import { audit } from '@/core/audit';
 import { requirePerm } from '@/core/perms';
 import { nextNumber } from '@/core/sequences';
 import { err, ok, type Result } from '@/core/result';
-import { dealers, users } from '@/core/db/schema';
+import { dealers } from '@/core/db/schema';
 import { cashCollections, cashSplits } from '../schema';
 import type { z } from 'zod';
 import {
@@ -29,6 +29,7 @@ import {
   requireCourier,
   requireMember,
   toCollectionJson,
+  withCourierNames,
   type CollectionJson,
 } from './shared';
 type CollectionRow = NonNullable<Awaited<ReturnType<typeof lockCollection>>>;
@@ -285,11 +286,10 @@ export async function listCollectionsRest(
     .select(collectionSelect)
     .from(cashCollections)
     .leftJoin(dealers, eq(dealers.id, cashCollections.dealerId))
-    .leftJoin(users, eq(users.id, cashCollections.courierUserId))
     .leftJoin(cashSplits, eq(cashSplits.collectionId, cashCollections.id))
     .where(and(...conds))
     .orderBy(desc(cashCollections.createdAt), asc(cashCollections.id))
     .limit(rawQuery.limit)
     .offset(rawQuery.offset);
-  return ok(rows.map((r) => toCollectionJson(r as unknown as Record<string, unknown>)));
+  return ok(await withCourierNames(ctx.companyId, rows.map((r) => toCollectionJson(r as unknown as Record<string, unknown>))));
 }
