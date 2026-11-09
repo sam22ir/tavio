@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { LayoutGrid, Menu } from 'lucide-react';
+import { House, Menu } from 'lucide-react';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/ui/primitives/sheet';
 import { appIcon, PILLAR_COLOR } from '@/ui/shell/app-icons';
 import { currentAppFor } from '@/ui/shell/current-app';
@@ -44,7 +44,7 @@ export function MobileNav({ apps, className = '' }: { apps: ShellApp[]; classNam
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         aria-label={t('nav.open')}
-        className={`flex size-11 items-center justify-center rounded-full bg-surface text-muted shadow-[0_1px_2px_rgb(20_23_28/0.04)] hover:text-foreground ${className}`}
+        className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-default hover:text-foreground ${className}`}
       >
         <Menu aria-hidden="true" className="size-5" />
       </SheetTrigger>
@@ -58,7 +58,7 @@ export function MobileNav({ apps, className = '' }: { apps: ShellApp[]; classNam
           <SheetDescription className="sr-only">{t('nav.title')}</SheetDescription>
         </SheetHeader>
         <nav aria-label={t('nav.title')} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-6">
-          {row('home', dashboardHref, t('nav.launcher'), LayoutGrid, pathname === dashboardHref)}
+          {row('home', dashboardHref, t('nav.dashboard'), House, pathname === dashboardHref)}
           {groupApps(apps).map((g) => (
             <div key={g.pillar ?? 'settings'} className="flex flex-col gap-1">
               <p className="mt-4 mb-1 px-3 text-[11px] font-semibold tracking-wide text-muted uppercase">

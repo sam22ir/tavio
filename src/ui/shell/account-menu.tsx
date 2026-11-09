@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
-import { Check } from 'lucide-react';
+import { Check, ChevronsUpDown } from 'lucide-react';
 import { routing, type Locale } from '@/i18n/routing';
 import { authClient } from '@/core/auth/client';
 import { switchCompany } from '@/ui/shell/actions';
@@ -25,10 +25,14 @@ export interface AccountMenuProps {
   email: string;
   companies: ShellCompany[];
   activeCompanyId: string;
+  /** `avatar`: the round initial alone (top bar, collapsed sidebar). `row`: initial plus email, full width (sidebar foot). */
+  trigger?: 'avatar' | 'row';
+  /** Which way the menu opens; the sidebar foot opens it upward. */
+  side?: 'bottom' | 'top';
 }
 
-/** Avatar menu holding the account email, company switcher, language switcher, settings and logout. */
-export function AccountMenu({ email, companies, activeCompanyId }: AccountMenuProps) {
+/** Account menu holding the account email, company switcher, language switcher, settings and logout. */
+export function AccountMenu({ email, companies, activeCompanyId, trigger = 'avatar', side = 'bottom' }: AccountMenuProps) {
   const t = useTranslations('shell');
   const locale = useLocale() as Locale;
   const pathname = usePathname();
@@ -62,17 +66,34 @@ export function AccountMenu({ email, companies, activeCompanyId }: AccountMenuPr
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-11 rounded-full bg-accent-soft font-semibold text-accent"
-          aria-label={t('nav.account')}
-          disabled={pending}
-        >
-          <span aria-hidden="true">{initial}</span>
-        </Button>
+        {trigger === 'row' ? (
+          <Button
+            variant="ghost"
+            className="h-11 w-full justify-start gap-2.5 rounded-lg px-2 font-normal"
+            aria-label={t('nav.account')}
+            disabled={pending}
+          >
+            <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent">
+              {initial}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-start text-sm" dir="ltr">
+              {email}
+            </span>
+            <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-muted" />
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-11 rounded-full bg-accent-soft font-semibold text-accent"
+            aria-label={t('nav.account')}
+            disabled={pending}
+          >
+            <span aria-hidden="true">{initial}</span>
+          </Button>
+        )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
+      <DropdownMenuContent align={trigger === 'row' ? 'start' : 'end'} side={side} className="w-64">
         <DropdownMenuLabel className="flex flex-col gap-0.5">
           <span className="text-xs font-normal text-muted-foreground">
             <span className="sr-only">{t('user.loggedInAs')} </span>

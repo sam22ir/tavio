@@ -22,15 +22,17 @@ function DropdownMenuTrigger({ asChild = false, children, className }: { asChild
 
 function DropdownMenuContent({
   align = "start",
+  side = "bottom",
   className,
   children,
 }: {
   align?: "start" | "center" | "end"
+  side?: "bottom" | "top"
   className?: string
   children: React.ReactNode
 }) {
   return (
-    <Dropdown.Popover placement={align === "end" ? "bottom end" : "bottom start"} className={cn("min-w-48 rounded-2xl", className)}>
+    <Dropdown.Popover placement={`${side} ${align === "end" ? "end" : "start"}`} className={cn("min-w-48 rounded-2xl", className)}>
       <Dropdown.Menu data-slot="dropdown-menu-content" className="outline-none">{children}</Dropdown.Menu>
     </Dropdown.Popover>
   )

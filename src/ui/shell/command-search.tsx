@@ -4,14 +4,23 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { Search } from 'lucide-react';
-import { Button } from '@/ui/primitives/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/primitives/dialog';
 import { Input } from '@/ui/primitives/input';
 import { interpretQuery } from '@/modules/ai_features/search/actions';
 import type { SearchResponse } from '@/modules/ai_features/search/search';
 
-/** Command palette (Ctrl+K or the search button). Natural-language query, read-only. */
-export function CommandSearch() {
+const OPEN_EVENT = 'revora:search';
+
+/** Opens the command palette from anywhere (the sidebar search button uses it). */
+export function openCommandSearch() {
+  window.dispatchEvent(new Event(OPEN_EVENT));
+}
+
+/**
+ * Command palette (Ctrl+K, the sidebar search button, or its own icon button). Natural-language query, read-only.
+ * Mounted once in the top bar; `className` styles or hides its icon button.
+ */
+export function CommandSearch({ className = '' }: { className?: string }) {
   const t = useTranslations('ai_search');
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -27,8 +36,13 @@ export function CommandSearch() {
         setOpen((v) => !v);
       }
     };
+    const onOpen = () => setOpen(true);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener(OPEN_EVENT, onOpen);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener(OPEN_EVENT, onOpen);
+    };
   }, []);
 
   useEffect(() => {
@@ -55,16 +69,9 @@ export function CommandSearch() {
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="size-11 w-11 justify-center gap-2 rounded-full bg-surface p-0 font-normal text-muted shadow-[0_1px_2px_rgb(20_23_28/0.04)] md:h-11 md:w-full md:justify-start md:px-4"
-        onClick={() => setOpen(true)}
-      >
-        <Search aria-hidden="true" className="size-4 shrink-0" />
-        <span className="hidden truncate md:inline">{t('palette.button')}</span><span className="sr-only md:hidden">{t('palette.button')}</span>
-        <kbd className="ms-auto hidden rounded-md bg-default px-1.5 py-0.5 text-[11px] text-muted md:inline">⌘K</kbd>
-      </Button>
+      <button type="button" aria-label={t('palette.button')} title={t('palette.button')} className={className} onClick={() => setOpen(true)}>
+        <Search aria-hidden="true" className="size-5" />
+      </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>

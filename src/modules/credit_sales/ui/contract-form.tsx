@@ -295,7 +295,7 @@ export function ContractForm({ partners, products, initial }: Props) {
         </div>
       </div>
 
-      <aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-16 lg:self-start">
         <div className="rounded-2xl bg-surface-secondary p-4 text-sm">
           <dl className="grid grid-cols-2 gap-y-2">
             <dt>{t('contract.form.cash')}</dt><dd className="text-end tabular-nums">{fmt(totals.cash)}</dd>
