@@ -91,7 +91,9 @@ export function Kanban({ entity, columns, rows, onMove, rowHref, cardMeta }: Kan
         })}
       </div>
 
-      <div className="flex flex-col gap-4 md:flex-row md:overflow-x-auto md:pb-2">
+      {/* Desktop: the board fills the screen under the page header (about 13.75rem), so each column scrolls on its own
+          and the horizontal scrollbar stays in view. */}
+      <div className="flex flex-col gap-3 md:h-[calc(100dvh-13.75rem)] md:min-h-80 md:flex-row md:items-start md:overflow-x-auto md:pb-2 md:[scrollbar-width:thin]">
         {columns.map((col) => {
           const cards = optimisticRows.filter((r) => r[groupBy] === col.id)
           const isActive = activeStage === col.id
@@ -113,24 +115,24 @@ export function Kanban({ entity, columns, rows, onMove, rowHref, cardMeta }: Kan
                 if (id) move(id, col.id)
               }}
               className={cn(
-                "min-w-0 flex-col gap-3 rounded-3xl bg-default/50 p-3 md:flex md:w-72 md:shrink-0",
+                "min-w-0 flex-col gap-2 rounded-2xl bg-default/50 p-2 md:flex md:max-h-full md:w-72 md:shrink-0",
                 isActive ? "flex" : "hidden",
-                dragOver === col.id && "bg-accent-soft ring-2 ring-accent",
+                dragOver === col.id && "bg-accent-soft ring-1 ring-accent/40",
               )}
             >
-              <h3 className="flex items-center gap-2 px-1 pt-1 text-sm font-semibold">
-                <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
-                {col.label}
-                <span className="ms-auto rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-muted tabular-nums">
+              <h3 className="flex h-9 shrink-0 items-center gap-2 px-2 text-sm font-medium">
+                <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
+                <span className="truncate">{col.label}</span>
+                <span className="rounded-full bg-surface px-2 py-0.5 text-xs text-muted tabular-nums">
                   {cards.length}
                 </span>
               </h3>
               {cards.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-separator px-1 py-6 text-center text-sm text-muted">
+                <p className="rounded-xl border border-dashed border-separator px-2 py-8 text-center text-xs text-muted">
                   {t("kanban.empty_column")}
                 </p>
               ) : (
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col gap-2 md:min-h-0 md:overflow-y-auto md:[scrollbar-width:thin]">
                   {cards.map((row) => (
                     <li
                       key={row.id}
@@ -142,7 +144,7 @@ export function Kanban({ entity, columns, rows, onMove, rowHref, cardMeta }: Kan
                       onDragEnd={() => {
                         dragIdRef.current = null
                       }}
-                      className="group flex cursor-grab flex-col gap-2 rounded-2xl bg-surface p-3 shadow-[0_1px_2px_rgb(20_23_28/0.04)] transition-shadow hover:shadow-md active:cursor-grabbing"
+                      className="flex cursor-grab flex-col gap-1.5 rounded-xl border bg-surface p-3 transition-shadow hover:shadow-sm active:cursor-grabbing"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <Link href={rowHref(row)} className="text-sm leading-snug font-medium hover:underline">
@@ -155,7 +157,7 @@ export function Kanban({ entity, columns, rows, onMove, rowHref, cardMeta }: Kan
                               size="icon"
                               aria-label={t("kanban.move")}
                               title={t("kanban.move")}
-                              className="-m-2 size-10 min-h-0 shrink-0 rounded-full text-muted"
+                              className="-m-2 size-10 min-h-0 shrink-0 rounded-lg text-muted md:-m-1 md:size-7"
                             >
                               <MoreHorizontal aria-hidden="true" className="size-4" />
                             </Button>
