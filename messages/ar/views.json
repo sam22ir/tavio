@@ -11,6 +11,10 @@
   "prev": "السابق",
   "next": "التالي",
   "page": "صفحة",
+  "range": "{from}–{to} من {total}",
+  "open": "فتح",
+  "all": "الكل",
+  "clear": "مسح",
   "kanban": {
     "move": "نقل إلى",
     "empty_column": "لا توجد عناصر"

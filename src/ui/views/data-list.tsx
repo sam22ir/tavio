@@ -8,7 +8,7 @@ import { SearchBar } from './search-bar';
 import { Pagination } from './pagination';
 import { isStatusField, toneForStatus } from '@/ui/blocks/status';
 import { StatusChip, TintIcon } from '@/ui/blocks/tint';
-import { Inbox } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown, Inbox } from 'lucide-react';
 import { formatCell } from './format';
 import { isExportableEntity } from './io-columns';
 import { buttonVariants } from '@/ui/primitives/button';
@@ -66,11 +66,12 @@ export async function DataList({ entity, result, query, basePath, rowHref, actio
   };
 
   return (
-    <section className="app-panel flex flex-col gap-4 p-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+    <section className="app-panel flex flex-col">
+      {/* Toolbar: search and filter chips, then the page's actions. Its controls are compact on desktop. */}
+      <div className="flex flex-col gap-3 border-b p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between md:px-4">
         <SearchBar entity={entity} query={query} />
         {actions || exportable ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 md:[&_a]:min-h-9 md:[&_summary]:min-h-9">
             {actions}
             {exportable ? <ExportMenu entityName={entity.name} query={query} locale={locale} /> : null}
           </div>
@@ -78,39 +79,41 @@ export async function DataList({ entity, result, query, basePath, rowHref, actio
       </div>
 
       {isEmpty ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl bg-surface-secondary p-10 text-center">
+        <div className="flex flex-col items-center gap-3 px-4 py-16 text-center">
           <TintIcon icon={Inbox} tint="neutral" className="size-12" />
           <p className="text-sm text-muted">{t('views.empty')}</p>
         </div>
       ) : (
         <>
           {/* Desktop: table with sortable headers */}
-          <div className="hidden overflow-x-auto rounded-2xl bg-surface-secondary/60 md:block">
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-sm">
-              <thead className="text-start text-xs uppercase tracking-wide text-muted">
-                <tr>
+              <thead className="text-xs text-muted">
+                <tr className="border-b">
                   {listFields.map((field) => {
                     const active = query.sort === field.name;
+                    const SortIcon = active ? (query.dir === 'desc' ? ArrowDown : ArrowUp) : ChevronsUpDown;
                     return (
-                      <th key={field.name} scope="col" className="px-4 py-3 text-start font-medium">
+                      <th key={field.name} scope="col" className="h-10 px-4 text-start font-medium whitespace-nowrap">
                         <Link
                           href={sortHref(basePath, query, field.name)}
                           aria-sort={active ? (query.dir === 'desc' ? 'descending' : 'ascending') : undefined}
-                          className={cn('hover:underline', active && 'text-foreground')}
+                          className={cn('group inline-flex items-center gap-1 hover:text-foreground', active && 'text-foreground')}
                         >
                           {t(field.label)}
-                          {active ? (query.dir === 'desc' ? ' ↓' : ' ↑') : null}
+                          <SortIcon aria-hidden="true" className={cn('size-3', !active && 'opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60')} />
                         </Link>
                       </th>
                     );
                   })}
+                  {rowHref ? <th scope="col" className="w-10" /> : null}
                 </tr>
               </thead>
               <tbody>
                 {result.rows.map((row) => (
-                  <tr key={row.id} className="border-t border-separator hover:bg-default/40">
+                  <tr key={row.id} className="group border-b last:border-b-0 hover:bg-surface-secondary">
                     {listFields.map((field, i) => (
-                      <td key={field.name} className="px-4 py-3 text-start tabular-nums">
+                      <td key={field.name} className={cn('h-12 max-w-72 truncate px-4 text-start tabular-nums', i === 0 && 'font-medium')}>
                         {i === 0 && rowHref ? (
                           <Link href={rowHref(row)} className="hover:underline">
                             {cell(field, row)}
@@ -120,16 +123,28 @@ export async function DataList({ entity, result, query, basePath, rowHref, actio
                         )}
                       </td>
                     ))}
+                    {rowHref ? (
+                      <td className="w-10 pe-2 text-end">
+                        <Link
+                          href={rowHref(row)}
+                          aria-label={t('views.open')}
+                          title={t('views.open')}
+                          className="inline-flex size-8 items-center justify-center rounded-lg text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:bg-default hover:text-foreground focus-visible:opacity-100"
+                        >
+                          <ChevronRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
+                        </Link>
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          {/* Mobile: stacked cards */}
-          <ul className="flex flex-col gap-3 md:hidden">
+          {/* Mobile: one stacked row per record */}
+          <ul className="flex flex-col divide-y md:hidden">
             {result.rows.map((row) => (
-              <li key={row.id} className="rounded-2xl bg-surface-secondary p-4">
+              <li key={row.id} className="px-4 py-3">
                 <div className="text-base">{titleFor(row)}</div>
                 {secondary.length > 0 && (
                   <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
@@ -149,7 +164,9 @@ export async function DataList({ entity, result, query, basePath, rowHref, actio
         </>
       )}
 
-      <Pagination basePath={basePath} query={query} total={result.total} />
+      <div className="border-t px-4 py-2.5">
+        <Pagination basePath={basePath} query={query} total={result.total} />
+      </div>
     </section>
   );
 }

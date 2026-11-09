@@ -11,6 +11,10 @@
   "prev": "Précédent",
   "next": "Suivant",
   "page": "Page",
+  "range": "{from}–{to} sur {total}",
+  "open": "Ouvrir",
+  "all": "Tous",
+  "clear": "Effacer",
   "kanban": {
     "move": "Déplacer vers",
     "empty_column": "Aucun élément"
