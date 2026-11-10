@@ -15,6 +15,7 @@
   "open": "Ouvrir",
   "all": "Tous",
   "clear": "Effacer",
+  "activity": "Activité",
   "kanban": {
     "move": "Déplacer vers",
     "empty_column": "Aucun élément"

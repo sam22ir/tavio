@@ -6,8 +6,8 @@ import { ActivityActions, Composer, ScheduleActivityForm } from './composer';
 import { LaunchPlanForm } from './launch-plan';
 
 // Server component: thread of messages and activities for one record, with composer.
-// Full width, so on mobile it sits at the bottom of the page.
-export async function Chatter({ entity, recordId }: { entity: string; recordId: string }) {
+// Full width, so on mobile it sits at the bottom of the page. hideTitle is for pages that show it inside a labelled tab.
+export async function Chatter({ entity, recordId, hideTitle = false }: { entity: string; recordId: string; hideTitle?: boolean }) {
   const t = await getTranslations('chatter.thread');
   const ta = await getTranslations('chatter.activity');
   const tt = await getTranslations('chatter.type');
@@ -28,7 +28,7 @@ export async function Chatter({ entity, recordId }: { entity: string; recordId: 
 
   return (
     <section className="flex w-full flex-col gap-4">
-      <h2 className="text-lg font-semibold">{t('title')}</h2>
+      {hideTitle ? null : <h2 className="text-lg font-semibold">{t('title')}</h2>}
       <Composer entity={entity} recordId={recordId} />
       <ScheduleActivityForm
         entity={entity}

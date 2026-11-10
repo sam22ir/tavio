@@ -51,9 +51,25 @@ function TabsTrigger({ value, className, children }: { value: string; className?
   )
 }
 
-function TabsContent({ value, className, children }: { value: string; className?: string; children: React.ReactNode }) {
+// forceMount keeps a hidden panel mounted, so a form inside it keeps its unsaved input when the user switches tabs.
+function TabsContent({
+  value,
+  forceMount = false,
+  className,
+  children,
+}: {
+  value: string
+  forceMount?: boolean
+  className?: string
+  children: React.ReactNode
+}) {
   return (
-    <HeroTabs.Panel id={value} data-slot="tabs-content" className={className}>
+    <HeroTabs.Panel
+      id={value}
+      data-slot="tabs-content"
+      shouldForceMount={forceMount}
+      className={cn(forceMount && "data-[inert]:hidden", className)}
+    >
       {children}
     </HeroTabs.Panel>
   )
