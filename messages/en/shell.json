@@ -84,6 +84,15 @@
         "collected": "Summarise this month's collections",
         "leads": "Which leads should I follow up today?"
       }
+    },
+    "charts": {
+      "leadsTitle": "Leads created vs won",
+      "created": "Created",
+      "won": "Won",
+      "last8Weeks": "Last 8 weeks",
+      "collectedTitle": "Collected per month",
+      "last6Months": "Last 6 months",
+      "noData": "No data yet"
     }
   },
   "pillars": {

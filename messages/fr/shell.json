@@ -84,6 +84,15 @@
         "collected": "Résume les encaissements du mois",
         "leads": "Quels prospects relancer aujourd'hui ?"
       }
+    },
+    "charts": {
+      "leadsTitle": "Prospects créés et gagnés",
+      "created": "Créés",
+      "won": "Gagnés",
+      "last8Weeks": "8 dernières semaines",
+      "collectedTitle": "Encaissé par mois",
+      "last6Months": "6 derniers mois",
+      "noData": "Pas encore de données"
     }
   },
   "pillars": {

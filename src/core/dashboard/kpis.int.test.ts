@@ -8,6 +8,7 @@ import { companies, companyModules, memberships, rolePermissions, roles, users }
 import { createCompany, loadTenantArgs } from '@/core/tenancy/service';
 import { activityTypes } from '@/modules/chatter/schema';
 import { dashboardKpis } from './kpis';
+import { collectedMonthlySeries, leadsWeeklySeries } from './series';
 
 loadDevEnv();
 
@@ -58,5 +59,12 @@ describe('dashboardKpis', () => {
         conversionRate: null,
       },
     });
+
+    const weekly = await withTenant(args.value, (ctx) => leadsWeeklySeries(ctx), db);
+    expect(weekly).toHaveLength(8);
+    expect(weekly.every((w) => w.created === 0 && w.won === 0)).toBe(true);
+    const monthly = await withTenant(args.value, (ctx) => collectedMonthlySeries(ctx), db);
+    expect(monthly).toHaveLength(6);
+    expect(monthly.every((m) => m.collectedCents === 0n)).toBe(true);
   });
 });
