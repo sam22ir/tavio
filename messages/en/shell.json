@@ -11,7 +11,8 @@
     "tabs": "App menus",
     "account": "Open account menu",
     "expand": "Expand menu",
-    "collapse": "Collapse menu"
+    "collapse": "Collapse menu",
+    "tasks": "Tasks"
   },
   "company": {
     "label": "Active company",
@@ -34,7 +35,14 @@
       "overdueCount": "{count, plural, =0 {No overdue installments} one {# overdue installment} other {# overdue installments}}",
       "collectedThisMonth": "Collected this month",
       "activeContracts": "Active contracts",
-      "openLeads": "Open leads"
+      "openLeads": "Open leads",
+      "overdueInstallments": "Overdue installments",
+      "avgDaysSub": "Avg. {days} days in stage",
+      "wonSub": "{created} created · {rate} conversion",
+      "wonSubNoRate": "None created this month",
+      "withoutActivitySub": "{share} of {open} open leads",
+      "activeContractsSub": "{count, plural, one {# active contract} other {# active contracts}}",
+      "trend": "{direction, select, up {Up} other {Down}} {pct} vs {period, select, week {last week} other {last month}}"
     },
     "due": {
       "title": "Due today and overdue",
@@ -93,6 +101,23 @@
       "collectedTitle": "Collected per month",
       "last6Months": "Last 6 months",
       "noData": "No data yet"
+    },
+    "funnel": {
+      "title": "Pipeline funnel",
+      "subtitle": "{count, plural, one {# open lead} other {# open leads}} by stage",
+      "other": "Other",
+      "showAll": "Show all stages"
+    },
+    "sources": {
+      "title": "Open leads by source",
+      "subtitle": "Where your open leads come from",
+      "total": "open",
+      "empty": "No open leads yet."
+    },
+    "recent": {
+      "title": "Recent leads",
+      "empty": "No leads yet.",
+      "justNow": "Today"
     }
   },
   "pillars": {
@@ -123,5 +148,39 @@
     "automation": "Automation",
     "subscriptions": "Subscriptions",
     "l10n_dz": "Tax settings"
+  },
+  "tasks": {
+    "title": "Tasks",
+    "subtitle": "Your open activities, grouped by when they are due.",
+    "filterLabel": "Filter tasks",
+    "filters": {
+      "all": "All",
+      "overdue": "Overdue",
+      "today": "Today",
+      "planned": "Upcoming"
+    },
+    "groups": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "upcoming": "Upcoming"
+    },
+    "emptyGroup": {
+      "overdue": "Nothing overdue. Nice work.",
+      "today": "Nothing due today.",
+      "upcoming": "Nothing scheduled ahead."
+    },
+    "empty": {
+      "title": "You're all caught up",
+      "body": "No open activities are assigned to you."
+    },
+    "daysOverdue": "{days, plural, one {# day overdue} other {# days overdue}}",
+    "dueToday": "Due today",
+    "dueOn": "Due {date}",
+    "entity": {
+      "lead": "Lead",
+      "contact": "Contact",
+      "contract": "Contract"
+    },
+    "cap": "Showing your first {count} open activities."
   }
 }

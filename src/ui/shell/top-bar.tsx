@@ -39,7 +39,14 @@ export function TopBar({ apps, companies, activeCompanyId, email }: TopBarProps)
   const current = currentAppFor(apps, pathname);
   const dashboardHref = `/${locale}/dashboard`;
   const activeTab = current && current.app.tabs.length > 1 ? current.app.tabs.find((tab) => tab.href === current.activeHref) : undefined;
-  const title = current ? labelOf(current.app.label) : pathname === dashboardHref ? t('nav.dashboard') : t('appName');
+  const tasksHref = `/${locale}/tasks`;
+  const title = current
+    ? labelOf(current.app.label)
+    : pathname === dashboardHref
+      ? t('nav.dashboard')
+      : pathname === tasksHref
+        ? t('nav.tasks')
+        : t('appName');
 
   return (
     <header className="sticky top-0 z-20 border-b bg-surface print:hidden">

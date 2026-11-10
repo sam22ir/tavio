@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { House, Menu } from 'lucide-react';
+import { CircleCheckBig, House, Menu } from 'lucide-react';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/ui/primitives/sheet';
 import { appIcon, PILLAR_COLOR } from '@/ui/shell/app-icons';
 import { currentAppFor } from '@/ui/shell/current-app';
@@ -21,6 +21,7 @@ export function MobileNav({ apps, className = '' }: { apps: ShellApp[]; classNam
   const labelOf = (key: string) => (tAll.has(key) ? tAll(key) : key);
   const current = currentAppFor(apps, pathname);
   const dashboardHref = `/${locale}/dashboard`;
+  const tasksHref = `/${locale}/tasks`;
 
   const row = (key: string, href: string, label: string, Icon: ReturnType<typeof appIcon>, active: boolean, color?: string) => (
     <SheetClose asChild key={key}>
@@ -59,6 +60,7 @@ export function MobileNav({ apps, className = '' }: { apps: ShellApp[]; classNam
         </SheetHeader>
         <nav aria-label={t('nav.title')} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-6">
           {row('home', dashboardHref, t('nav.dashboard'), House, pathname === dashboardHref)}
+          {row('tasks', tasksHref, t('nav.tasks'), CircleCheckBig, pathname === tasksHref)}
           {groupApps(apps).map((g) => (
             <div key={g.pillar ?? 'settings'} className="flex flex-col gap-1">
               <p className="mt-4 mb-1 px-3 text-[11px] font-semibold tracking-wide text-muted uppercase">

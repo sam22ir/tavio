@@ -11,7 +11,8 @@
     "tabs": "قوائم التطبيق",
     "account": "فتح قائمة الحساب",
     "expand": "توسيع القائمة",
-    "collapse": "طيّ القائمة"
+    "collapse": "طيّ القائمة",
+    "tasks": "المهام"
   },
   "company": {
     "label": "الشركة النشطة",
@@ -34,7 +35,14 @@
       "overdueCount": "{count, plural, =0 {لا توجد أقساط متأخرة} one {قسط متأخر واحد} other {# أقساط متأخرة}}",
       "collectedThisMonth": "المحصّل هذا الشهر",
       "activeContracts": "العقود النشطة",
-      "openLeads": "الفرص المفتوحة"
+      "openLeads": "الفرص المفتوحة",
+      "overdueInstallments": "أقساط متأخرة",
+      "avgDaysSub": "متوسط {days} يومًا في المرحلة",
+      "wonSub": "{created} منشأة · تحويل {rate}",
+      "wonSubNoRate": "لم تُنشأ فرص هذا الشهر",
+      "withoutActivitySub": "{share} من {open} فرصة مفتوحة",
+      "activeContractsSub": "{count, plural, one {عقد نشط واحد} two {عقدان نشطان} few {# عقود نشطة} many {# عقدًا نشطًا} other {# عقد نشط}}",
+      "trend": "{direction, select, up {ارتفاع} other {انخفاض}} {pct} مقارنة بـ{period, select, week {الأسبوع الماضي} other {الشهر الماضي}}"
     },
     "due": {
       "title": "المستحق اليوم والمتأخر",
@@ -93,6 +101,23 @@
       "collectedTitle": "المحصّل شهريًا",
       "last6Months": "آخر 6 أشهر",
       "noData": "لا توجد بيانات بعد"
+    },
+    "funnel": {
+      "title": "قمع المبيعات",
+      "subtitle": "{count, plural, one {فرصة مفتوحة واحدة} two {فرصتان مفتوحتان} few {# فرص مفتوحة} many {# فرصة مفتوحة} other {# فرصة مفتوحة}} حسب المرحلة",
+      "other": "أخرى",
+      "showAll": "عرض كل المراحل"
+    },
+    "sources": {
+      "title": "الفرص المفتوحة حسب المصدر",
+      "subtitle": "من أين تأتي فرصك المفتوحة",
+      "total": "مفتوحة",
+      "empty": "لا توجد فرص مفتوحة بعد."
+    },
+    "recent": {
+      "title": "أحدث الفرص",
+      "empty": "لا توجد فرص بعد.",
+      "justNow": "اليوم"
     }
   },
   "pillars": {
@@ -123,5 +148,39 @@
     "automation": "الأتمتة",
     "subscriptions": "الاشتراكات",
     "l10n_dz": "الضرائب"
+  },
+  "tasks": {
+    "title": "المهام",
+    "subtitle": "أنشطتك المفتوحة، مرتبة حسب موعد الاستحقاق.",
+    "filterLabel": "تصفية المهام",
+    "filters": {
+      "all": "الكل",
+      "overdue": "متأخرة",
+      "today": "اليوم",
+      "planned": "القادمة"
+    },
+    "groups": {
+      "overdue": "متأخرة",
+      "today": "اليوم",
+      "upcoming": "القادمة"
+    },
+    "emptyGroup": {
+      "overdue": "لا توجد مهام متأخرة. أحسنت.",
+      "today": "لا توجد مهام مستحقة اليوم.",
+      "upcoming": "لا توجد مهام مجدولة لاحقًا."
+    },
+    "empty": {
+      "title": "لا شيء متبقٍّ",
+      "body": "لا توجد أنشطة مفتوحة مُسندة إليك."
+    },
+    "daysOverdue": "{days, plural, zero {متأخرة # يوم} one {متأخرة يوم واحد} two {متأخرة يومان} few {متأخرة # أيام} many {متأخرة # يومًا} other {متأخرة # يوم}}",
+    "dueToday": "مستحقة اليوم",
+    "dueOn": "الاستحقاق {date}",
+    "entity": {
+      "lead": "عميل محتمل",
+      "contact": "جهة اتصال",
+      "contract": "عقد"
+    },
+    "cap": "يتم عرض أول {count} نشاط مفتوح لديك."
   }
 }

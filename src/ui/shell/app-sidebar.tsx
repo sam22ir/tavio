@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { House, Search } from 'lucide-react';
+import { CircleCheckBig, House, Search } from 'lucide-react';
 import { AccountMenu } from '@/ui/shell/account-menu';
 import { appIcon, PILLAR_COLOR } from '@/ui/shell/app-icons';
 import { openCommandSearch } from '@/ui/shell/command-search';
@@ -38,9 +38,10 @@ export function AppSidebar({ apps, companies, activeCompanyId, companyName, emai
   const labelOf = (key: string) => (tAll.has(key) ? tAll(key) : key);
   const current = currentAppFor(apps, pathname);
   const dashboardHref = `/${locale}/dashboard`;
+  const tasksHref = `/${locale}/tasks`;
   const groups = groupApps(apps);
 
-  const ROW = `flex h-9 items-center gap-3 rounded-lg text-sm transition-colors ${FOCUS} ${collapsed ? 'w-9 justify-center' : 'px-2'}`;
+  const ROW = `flex h-9 shrink-0 items-center gap-3 rounded-lg text-sm transition-colors ${FOCUS} ${collapsed ? 'w-9 justify-center' : 'px-2'}`;
   const IDLE = 'text-foreground hover:bg-default';
   const ACTIVE = 'bg-accent-soft font-medium text-accent';
 
@@ -91,7 +92,7 @@ export function AppSidebar({ apps, companies, activeCompanyId, companyName, emai
 
       <nav
         aria-label={t('nav.title')}
-        className={`flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pb-3 [scrollbar-width:none] ${collapsed ? 'items-center' : 'px-3'}`}
+        className={`flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pt-2 pb-3 [scrollbar-width:none] ${collapsed ? 'items-center' : 'px-3'}`}
       >
         {collapsed ? (
           <button
@@ -105,8 +106,9 @@ export function AppSidebar({ apps, companies, activeCompanyId, companyName, emai
           </button>
         ) : null}
         {item('home', dashboardHref, t('nav.dashboard'), House, pathname === dashboardHref ? 'active' : 'idle')}
+        {item('tasks', tasksHref, t('nav.tasks'), CircleCheckBig, pathname === tasksHref ? 'active' : 'idle')}
         {groups.map((g) => (
-          <div key={g.pillar ?? 'settings'} className={`flex flex-col gap-0.5 ${collapsed ? 'items-center' : ''}`}>
+          <div key={g.pillar ?? 'settings'} className={`flex shrink-0 flex-col gap-0.5 ${collapsed ? 'items-center' : ''}`}>
             {collapsed ? (
               <div aria-hidden="true" className="my-2 h-px w-6 bg-separator" />
             ) : (

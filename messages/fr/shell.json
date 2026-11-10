@@ -11,7 +11,8 @@
     "tabs": "Menus de l'application",
     "account": "Ouvrir le menu du compte",
     "expand": "Développer le menu",
-    "collapse": "Réduire le menu"
+    "collapse": "Réduire le menu",
+    "tasks": "Tâches"
   },
   "company": {
     "label": "Entreprise active",
@@ -34,7 +35,14 @@
       "overdueCount": "{count, plural, =0 {Aucune échéance en retard} one {# échéance en retard} other {# échéances en retard}}",
       "collectedThisMonth": "Encaissé ce mois-ci",
       "activeContracts": "Contrats actifs",
-      "openLeads": "Prospects ouverts"
+      "openLeads": "Prospects ouverts",
+      "overdueInstallments": "Échéances en retard",
+      "avgDaysSub": "Moy. {days} jours dans l'étape",
+      "wonSub": "{created} créés · {rate} de conversion",
+      "wonSubNoRate": "Aucun créé ce mois-ci",
+      "withoutActivitySub": "{share} des {open} prospects ouverts",
+      "activeContractsSub": "{count, plural, one {# contrat actif} other {# contrats actifs}}",
+      "trend": "{direction, select, up {Hausse de} other {Baisse de}} {pct} vs {period, select, week {la semaine dernière} other {le mois dernier}}"
     },
     "due": {
       "title": "Échéances du jour et en retard",
@@ -93,6 +101,23 @@
       "collectedTitle": "Encaissé par mois",
       "last6Months": "6 derniers mois",
       "noData": "Pas encore de données"
+    },
+    "funnel": {
+      "title": "Entonnoir du pipeline",
+      "subtitle": "{count, plural, one {# prospect ouvert} other {# prospects ouverts}} par étape",
+      "other": "Autres",
+      "showAll": "Voir toutes les étapes"
+    },
+    "sources": {
+      "title": "Prospects ouverts par source",
+      "subtitle": "D'où viennent vos prospects ouverts",
+      "total": "ouverts",
+      "empty": "Aucun prospect ouvert pour le moment."
+    },
+    "recent": {
+      "title": "Derniers prospects",
+      "empty": "Aucun prospect pour le moment.",
+      "justNow": "Aujourd'hui"
     }
   },
   "pillars": {
@@ -123,5 +148,39 @@
     "automation": "Automatisation",
     "subscriptions": "Abonnement",
     "l10n_dz": "Fiscalité"
+  },
+  "tasks": {
+    "title": "Tâches",
+    "subtitle": "Vos activités ouvertes, regroupées par échéance.",
+    "filterLabel": "Filtrer les tâches",
+    "filters": {
+      "all": "Toutes",
+      "overdue": "En retard",
+      "today": "Aujourd'hui",
+      "planned": "À venir"
+    },
+    "groups": {
+      "overdue": "En retard",
+      "today": "Aujourd'hui",
+      "upcoming": "À venir"
+    },
+    "emptyGroup": {
+      "overdue": "Rien en retard. Bravo.",
+      "today": "Rien à faire aujourd'hui.",
+      "upcoming": "Rien de prévu pour la suite."
+    },
+    "empty": {
+      "title": "Tout est à jour",
+      "body": "Aucune activité ouverte ne vous est assignée."
+    },
+    "daysOverdue": "{days, plural, one {# jour de retard} other {# jours de retard}}",
+    "dueToday": "Pour aujourd'hui",
+    "dueOn": "Échéance le {date}",
+    "entity": {
+      "lead": "Piste",
+      "contact": "Contact",
+      "contract": "Contrat"
+    },
+    "cap": "Affichage de vos {count} premières activités ouvertes."
   }
 }
