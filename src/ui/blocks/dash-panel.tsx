@@ -1,0 +1,27 @@
+/** Dashboard panel: white `.app-panel`, title at the start (optional muted subtitle), optional slot at the end. */
+export function DashPanel({
+  title,
+  subtitle,
+  end,
+  children,
+  className = '',
+}: {
+  title: string;
+  subtitle?: string;
+  end?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`app-panel flex min-w-0 flex-col gap-4 p-4 sm:p-5 ${className}`}>
+      <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+          {subtitle ? <p className="text-xs text-muted">{subtitle}</p> : null}
+        </div>
+        {end ? <div className="shrink-0">{end}</div> : null}
+      </header>
+      {children}
+    </section>
+  );
+}

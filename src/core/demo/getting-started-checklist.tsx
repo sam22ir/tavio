@@ -57,7 +57,7 @@ export async function GettingStartedChecklist({ locale }: { locale: Locale }) {
   if (done === items.length) return null;
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4 text-card-foreground">
+    <section className="app-panel flex flex-col gap-3 p-4 sm:p-5">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
           <h2 className="text-base font-semibold">{t('checklist.title')}</h2>
