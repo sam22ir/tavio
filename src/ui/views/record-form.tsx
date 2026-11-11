@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl"
 import { useFormErrorToast } from '@/ui/feedback/use-form-error-toast';
 import type { EntityDef, FormState, Row } from "@/core/entities/types"
 import { Button } from "@/ui/primitives/button"
+import { Card } from "@/ui/primitives/card"
 import { FieldWidget } from "@/ui/views/fields"
 
 export interface RecordFormProps {
@@ -39,7 +40,8 @@ export function RecordForm({
   const fields = entity.fields.filter((f) => f.form !== false && !f.readonly)
 
   return (
-    <form action={formAction} className="app-panel flex w-full max-w-3xl flex-col gap-5 p-6">
+    <form action={formAction} className="w-full max-w-3xl">
+      <Card className="gap-5 p-6">
       {hidden
         ? Object.entries(hidden).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
@@ -72,6 +74,7 @@ export function RecordForm({
           {submitLabel ?? t("views.save")}
         </Button>
       </div>
+      </Card>
     </form>
   )
 }

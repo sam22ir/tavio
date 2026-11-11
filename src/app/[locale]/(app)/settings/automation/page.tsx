@@ -9,6 +9,8 @@ import { routing } from '@/i18n/routing';
 import { createRuleForm, updateRuleForm } from '@/modules/automation/actions';
 import { listRules } from '@/modules/automation/service/rules';
 import { RuleForm, type RuleDefaults } from '@/modules/automation/ui/rule-form';
+import { Card } from '@/ui/primitives/card';
+import { Separator } from '@/ui/primitives/separator';
 
 export default async function AutomationPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -80,20 +82,21 @@ export default async function AutomationPage({ params }: { params: Promise<{ loc
                 </span>
                 <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" />
               </summary>
-              <div className="mt-4 border-t border-separator pt-4">
+              <div className="mt-4 flex flex-col gap-4">
+                <Separator />
                 <RuleForm action={updateRuleForm} defaults={defaults} />
               </div>
             </details>
           );
         })}
       </div>
-      <section className="app-panel flex flex-col gap-4 p-4 sm:p-5">
+      <Card className="gap-4 p-4 sm:p-5">
         <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
           <Plus aria-hidden="true" className="size-5 text-accent" />
           {t('new')}
         </h2>
         <RuleForm action={createRuleForm} />
-      </section>
+      </Card>
     </div>
   );
 }

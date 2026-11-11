@@ -8,6 +8,7 @@ import { listOutboundMessages } from '@/core/messaging/service';
 import { routing } from '@/i18n/routing';
 import { loadShell } from '@/ui/shell/load-shell';
 import { formatDate } from '@/modules/credit_sales/print/shared';
+import { Card } from '@/ui/primitives/card';
 
 const PAGE_SIZE = 50;
 const STATES = ['all', 'queued', 'sent', 'failed', 'manual'] as const;
@@ -65,7 +66,7 @@ export default async function MessagesLogPage({
       ) : (
         <>
           <p className="text-xs text-muted">{t('total', { count: res.value.total })}</p>
-          <section className="app-panel flex flex-col gap-4 p-5">
+          <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-default/40 text-start">
@@ -99,7 +100,7 @@ export default async function MessagesLogPage({
                   </tbody>
                 </table>
               </div>
-          </section>
+          </Card>
           <div className="flex gap-3 text-sm">
             {page > 1 ? <Link href={qs({ page: String(page - 1) })} className="underline">{t('prev')}</Link> : null}
             {page * PAGE_SIZE < res.value.total ? <Link href={qs({ page: String(page + 1) })} className="underline">{t('next')}</Link> : null}

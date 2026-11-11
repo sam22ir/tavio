@@ -12,6 +12,7 @@ import { employeeOptions, getEmployeeForUser } from '@/modules/hr/service/employ
 import { minutesToHours } from '@/modules/hr/logic';
 import { Button } from '@/ui/primitives/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
+import { Card } from '@/ui/primitives/card';
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -91,7 +92,7 @@ export default async function AttendancePage({
           </form>
         </div>
         {data.summary.ok ? (
-            <section className="app-panel flex flex-col gap-4 p-5">
+            <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
@@ -114,7 +115,7 @@ export default async function AttendancePage({
                   </TableBody>
                 </Table>
               </div>
-            </section>
+            </Card>
         ) : (
           <p role="alert" className="text-sm text-danger">
             {t('attendance.error')}

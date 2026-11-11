@@ -3,6 +3,8 @@ import { ArrowUpRight } from 'lucide-react';
 import { appIcon, PILLAR_COLOR } from '@/ui/shell/app-icons';
 import type { ShellApp } from '@/ui/shell/load-shell';
 import { APP_PILLARS, type AppPillar } from '@/core/modules/define';
+import { Avatar, AvatarFallback } from '@/ui/primitives/avatar';
+import { Card } from '@/ui/primitives/card';
 
 /** Launcher grid: apps grouped under their pillar heading. Server-rendered. */
 export function AppTiles({
@@ -30,20 +32,18 @@ export function AppTiles({
                 const color = PILLAR_COLOR[pillar];
                 return (
                   <li key={app.id}>
-                    <Link
-                      href={app.href}
-                      className="app-panel flex h-full flex-col gap-3 rounded-3xl p-4 text-start transition-shadow hover:shadow-md"
-                    >
-                      <span className="flex items-start justify-between">
-                        <span
-                          className="flex size-10 items-center justify-center rounded-full"
-                          style={{ backgroundColor: `${color}1A`, color }}
-                        >
-                          <Icon aria-hidden="true" className="size-5" />
+                    <Link href={app.href} className="group block h-full rounded-[24px]">
+                      <Card className="h-full gap-3 p-4 text-start transition-shadow group-hover:shadow-md">
+                        <span className="flex items-start justify-between">
+                          <Avatar>
+                            <AvatarFallback style={{ backgroundColor: `${color}1A`, color }}>
+                              <Icon aria-hidden="true" className="size-5" />
+                            </AvatarFallback>
+                          </Avatar>
+                          <ArrowUpRight aria-hidden="true" className="size-4 text-muted rtl:-scale-x-100" />
                         </span>
-                        <ArrowUpRight aria-hidden="true" className="size-4 text-muted rtl:-scale-x-100" />
-                      </span>
-                      <span className="text-sm leading-tight font-medium">{labelOf(app.label)}</span>
+                        <span className="text-sm leading-tight font-medium">{labelOf(app.label)}</span>
+                      </Card>
                     </Link>
                   </li>
                 );

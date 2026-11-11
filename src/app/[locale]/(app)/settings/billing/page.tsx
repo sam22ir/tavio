@@ -10,6 +10,7 @@ import { StatusChip, TintIcon, type Tint } from '@/ui/blocks/tint';
 import { routing } from '@/i18n/routing';
 import { SAAS_PLAN_SEED, monthlyTotalCents } from '@/modules/subscriptions';
 import { getCurrentSubscription } from '@/modules/subscriptions/service/subscription';
+import { Card } from '@/ui/primitives/card';
 
 const READ = 'subscriptions.subscription.read';
 
@@ -58,7 +59,7 @@ export default async function BillingPage({ params }: { params: Promise<{ locale
         <p className="text-sm text-muted">{t('subtitle')}</p>
       </header>
 
-      <section className="app-panel flex flex-col gap-6 p-5 sm:p-6">
+      <Card className="gap-6 p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4">
             <TintIcon icon={CreditCard} tint="info" className="size-12" />
@@ -80,9 +81,9 @@ export default async function BillingPage({ params }: { params: Promise<{ locale
             <Stat label={t('periodEnds')} value={fmtDate(periodEnds)} hint={t('daysLeft', { count: daysUntil(periodEnds) })} />
           ) : null}
         </dl>
-      </section>
+      </Card>
 
-      <section className="app-panel flex flex-col gap-4 p-5 sm:p-6">
+      <Card className="gap-4 p-5 sm:p-6">
         <h2 className="text-lg font-semibold tracking-tight">{t('payment.title')}</h2>
         <ul className="flex flex-col gap-3">
           {payments.map(({ icon: Icon, text }, i) => (
@@ -92,7 +93,7 @@ export default async function BillingPage({ params }: { params: Promise<{ locale
             </li>
           ))}
         </ul>
-      </section>
+      </Card>
     </div>
   );
 }

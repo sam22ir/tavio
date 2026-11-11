@@ -7,6 +7,7 @@ import { withPageCtx } from '@/core/actions/page-ctx';
 import { ensureDefaults, listJournals } from '@/modules/accounting/service/chart';
 import { JournalForm } from '@/modules/accounting/ui/journal-form';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
+import { Card } from '@/ui/primitives/card';
 
 export default async function JournalsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -27,7 +28,7 @@ export default async function JournalsPage({ params }: { params: Promise<{ local
         <h2 className="font-medium">{t('journals.new')}</h2>
         <JournalForm />
       </section>
-        <section className="app-panel flex flex-col gap-4 p-5">
+        <Card className="gap-4 p-5">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -50,7 +51,7 @@ export default async function JournalsPage({ params }: { params: Promise<{ local
               </TableBody>
             </Table>
           </div>
-        </section>
+        </Card>
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { employeeOptions } from '@/modules/hr/service/employees';
 import { LeaveRequestForm, LeaveTypeForm } from '@/modules/hr/ui/leave-form';
 import { Button } from '@/ui/primitives/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
+import { Card } from '@/ui/primitives/card';
 
 export default async function LeavePage({
   params,
@@ -91,7 +92,7 @@ export default async function LeavePage({
                 </a>
               ))}
             </nav>
-              <section className="app-panel flex flex-col gap-4 p-5">
+              <Card className="gap-4 p-5">
                 <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
@@ -149,7 +150,7 @@ export default async function LeavePage({
                     </TableBody>
                   </Table>
                 </div>
-              </section>
+              </Card>
           </section>
         </>
       ) : (

@@ -12,6 +12,7 @@ import { OrderActions } from '@/modules/sales/ui/order-actions';
 import { SendMessageButton } from '@/core/messaging/ui/send-message-button';
 import { Chatter } from '@/modules/chatter/ui/chatter';
 import { toMilliText } from '@/modules/inventory/service/delivery-view';
+import { Card } from '@/ui/primitives/card';
 
 const TONE: Record<'warn' | 'info' | 'ok', string> = {
   warn: 'bg-tint-warning text-tint-warning-fg',
@@ -70,7 +71,7 @@ export default async function SaleOrderPage({ params }: { params: Promise<{ loca
         </div>
       </dl>
 
-      <section className="app-panel flex flex-col gap-4 p-5">
+      <Card className="gap-4 p-5">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[32rem] text-sm">
               <thead className="bg-default/50 text-start">
@@ -101,7 +102,7 @@ export default async function SaleOrderPage({ params }: { params: Promise<{ loca
               </tbody>
             </table>
           </div>
-      </section>
+      </Card>
 
       <dl className="ms-auto grid w-full max-w-sm gap-1 text-sm">
         <div className="flex justify-between">

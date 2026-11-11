@@ -2,6 +2,8 @@ import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { TintIcon, type Tint } from '@/ui/blocks/tint';
+import { Card } from '@/ui/primitives/card';
+import { cn } from '@/ui/lib/cn';
 
 /** White rounded panel with a heading row (title, optional count and action) over its content. */
 export function Panel({
@@ -18,14 +20,14 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`app-panel flex min-w-0 flex-col gap-4 p-5 ${className}`}>
+    <Card className={cn('min-w-0 gap-4 p-5', className)}>
       <header className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
         {count ? <span className="text-sm text-muted">{count}</span> : null}
         {action}
       </header>
       {children}
-    </section>
+    </Card>
   );
 }
 

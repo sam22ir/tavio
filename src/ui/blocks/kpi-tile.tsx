@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { TintIcon, type Tint } from '@/ui/blocks/tint';
+import { Card } from '@/ui/primitives/card';
 
 /** One headline figure: label, big value, optional hint line, tinted icon. Becomes a link when `href` is set. */
 export function KpiTile({
@@ -28,12 +29,12 @@ export function KpiTile({
       <span className="min-h-4 text-xs text-muted">{hint}</span>
     </>
   );
-  const cls = 'app-panel flex min-w-0 flex-col gap-2 rounded-3xl p-4 sm:p-5';
+  const cls = 'min-w-0 gap-2 p-4 sm:p-5';
   return href ? (
-    <Link href={href} className={`${cls} transition-shadow hover:shadow-md`}>
-      {body}
+    <Link href={href} className="group flex min-w-0 flex-col rounded-[24px]">
+      <Card className={`${cls} flex-1 transition-shadow group-hover:shadow-md`}>{body}</Card>
     </Link>
   ) : (
-    <div className={cls}>{body}</div>
+    <Card className={cls}>{body}</Card>
   );
 }

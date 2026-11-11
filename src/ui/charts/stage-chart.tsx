@@ -1,3 +1,4 @@
+import { Meter } from '@/ui/primitives/progress';
 import { EmptyChart } from './chart-parts';
 
 export interface StageDatum {
@@ -41,12 +42,15 @@ export function StageChart({
               <span className="truncate" title={s.name}>
                 {s.name}
               </span>
-              <span aria-hidden="true" className="order-last col-span-full h-2 overflow-hidden rounded-full bg-default sm:order-none sm:col-span-1">
-                <span
-                  className="block h-full rounded-full bg-accent"
-                  style={{ width: `${Math.max((s.count / max) * 100, s.count > 0 ? 4 : 0)}%` }}
-                />
-              </span>
+              <Meter
+                aria-label={s.name}
+                value={s.count}
+                maxValue={max}
+                formatOptions={{ maximumFractionDigits: 0 }}
+                className="order-last col-span-full sm:order-none sm:col-span-1"
+                trackClassName="h-2 rounded-full"
+                fillClassName={s.count > 0 ? 'min-w-1 rounded-full' : 'rounded-full'}
+              />
               <span className="min-w-6 text-end font-semibold tabular-nums">{nf.format(s.count)}</span>
               <span className="text-end text-xs text-muted tabular-nums">{pct.format(s.count / total)}</span>
             </li>

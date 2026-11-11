@@ -14,6 +14,7 @@ import {
   revokeInvitationAction,
   type TeamActionResult,
 } from './actions';
+import { Card } from '@/ui/primitives/card';
 
 export interface TeamMemberView {
   membershipId: string;
@@ -115,7 +116,7 @@ export function TeamPanel({
         </p>
       ) : null}
 
-      <section className="app-panel p-5 flex flex-col gap-3">
+      <Card className="p-5 gap-3">
         <h2 className="font-medium">{t('members.title')}</h2>
         {members.length === 0 ? <p className="text-sm text-muted">{t('members.empty')}</p> : null}
         <div className="flex flex-col gap-4">
@@ -176,7 +177,7 @@ export function TeamPanel({
             </TableBody>
           </Table>
         </div>
-      </section>
+      </Card>
 
       <section className="flex flex-col gap-3 rounded-2xl bg-surface-secondary p-4">
         <h2 className="font-medium">{t('invitations.title')}</h2>

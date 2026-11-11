@@ -1,4 +1,7 @@
-/** Dashboard panel: white `.app-panel`, title at the start (optional muted subtitle), optional slot at the end. */
+import { Card } from '@/ui/primitives/card';
+import { cn } from '@/ui/lib/cn';
+
+/** Dashboard panel: a HeroUI Card, title at the start (optional muted subtitle), optional slot at the end. */
 export function DashPanel({
   title,
   subtitle,
@@ -13,7 +16,7 @@ export function DashPanel({
   className?: string;
 }) {
   return (
-    <section className={`app-panel flex min-w-0 flex-col gap-4 p-4 sm:p-5 ${className}`}>
+    <Card className={cn('min-w-0 gap-4 p-4 sm:p-5', className)}>
       <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="text-base font-semibold tracking-tight">{title}</h2>
@@ -22,6 +25,6 @@ export function DashPanel({
         {end ? <div className="shrink-0">{end}</div> : null}
       </header>
       {children}
-    </section>
+    </Card>
   );
 }

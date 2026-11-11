@@ -13,6 +13,7 @@ import { formatCell } from '@/ui/views/format';
 import { ok, type Result } from '@/core/result';
 import type { Locale } from '@/core/ctx';
 import type { ProjectTask, Timesheet } from '@/modules/projects/schema';
+import { Card } from '@/ui/primitives/card';
 
 interface Detail {
   task: ProjectTask;
@@ -71,7 +72,7 @@ export default async function TaskDetailPage({
         {timesheets.length === 0 ? (
           <p className="text-sm text-muted">{t('task.noTimesheets')}</p>
         ) : (
-          <section className="app-panel flex flex-col gap-4 p-5">
+          <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="text-start">
@@ -92,7 +93,7 @@ export default async function TaskDetailPage({
                   </tbody>
                 </table>
               </div>
-          </section>
+          </Card>
         )}
         <div className="max-w-xl">
           <RecordForm

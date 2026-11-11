@@ -1,11 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { Search } from 'lucide-react';
+import { Label, ListBox, SearchField } from '@heroui/react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/ui/primitives/dialog';
-import { Input } from '@/ui/primitives/input';
 import { interpretQuery } from '@/modules/ai_features/search/actions';
 import type { SearchResponse } from '@/modules/ai_features/search/search';
 
@@ -78,30 +77,40 @@ export function CommandSearch({ className = '' }: { className?: string }) {
             <DialogTitle>{t('palette.title')}</DialogTitle>
             <DialogDescription>{t('palette.hint')}</DialogDescription>
           </DialogHeader>
-          <Input
-            autoFocus
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('palette.placeholder')}
-            aria-label={t('palette.placeholder')}
-          />
+          <SearchField autoFocus fullWidth aria-label={t('palette.placeholder')} value={query} onChange={setQuery}>
+            <SearchField.Group>
+              <SearchField.SearchIcon />
+              <SearchField.Input placeholder={t('palette.placeholder')} />
+              <SearchField.ClearButton />
+            </SearchField.Group>
+          </SearchField>
           <div className="flex max-h-80 flex-col gap-1 overflow-y-auto" aria-live="polite">
-            {pending ? <p className="text-sm text-muted-foreground">{t('palette.searching')}</p> : null}
-            {visibleError ? <p className="text-sm text-destructive">{visibleError}</p> : null}
-            {visible?.href ? (
-              <Link href={visible.href} onClick={() => setOpen(false)} className="rounded-md border p-2 text-sm font-medium underline">
-                {t('palette.go')}
-              </Link>
-            ) : null}
+            {pending ? <p className="text-sm text-muted">{t('palette.searching')}</p> : null}
+            {visibleError ? <p className="text-sm text-danger">{visibleError}</p> : null}
             {visible && visible.hits.length === 0 && !visible.href && !pending ? (
-              <p className="text-sm text-muted-foreground">{t('palette.empty')}</p>
+              <p className="text-sm text-muted">{t('palette.empty')}</p>
             ) : null}
-            {visible?.hits.map((hit) => (
-              <Link key={`${hit.kind}-${hit.href}`} href={hit.href} onClick={() => setOpen(false)} className="flex items-center justify-between rounded-md px-2 py-2 text-sm hover:bg-default">
-                <span>{hit.label}</span>
-                <span className="text-xs text-muted-foreground">{t(`palette.kind.${hit.kind}`)}</span>
-              </Link>
-            ))}
+            {visible && (visible.href || visible.hits.length > 0) ? (
+              <ListBox aria-label={t('palette.title')} selectionMode="none" className="w-full p-0">
+                {visible.href ? (
+                  <ListBox.Item id="go" textValue={t('palette.go')} href={visible.href} onAction={() => setOpen(false)}>
+                    <Label className="font-medium text-accent">{t('palette.go')}</Label>
+                  </ListBox.Item>
+                ) : null}
+                {visible.hits.map((hit) => (
+                  <ListBox.Item
+                    key={`${hit.kind}-${hit.href}`}
+                    id={`${hit.kind}-${hit.href}`}
+                    textValue={hit.label}
+                    href={hit.href}
+                    onAction={() => setOpen(false)}
+                  >
+                    <Label>{hit.label}</Label>
+                    <span className="ms-auto text-xs text-muted">{t(`palette.kind.${hit.kind}`)}</span>
+                  </ListBox.Item>
+                ))}
+              </ListBox>
+            ) : null}
           </div>
         </DialogContent>
       </Dialog>

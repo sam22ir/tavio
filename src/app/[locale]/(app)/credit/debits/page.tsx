@@ -12,6 +12,7 @@ import { StatusChip, TintIcon, type Tint } from '@/ui/blocks/tint';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
 import { listBatches } from '@/modules/credit_sales/service/debits';
 import { NewBatchForm } from '@/modules/credit_sales/ui/debit-controls';
+import { Card } from '@/ui/primitives/card';
 
 const BATCH_TINT: Record<string, Tint> = { draft: 'neutral', exported: 'info', closed: 'success', cancelled: 'neutral' };
 
@@ -49,7 +50,7 @@ export default async function DebitsPage({ params }: { params: Promise<{ locale:
         </Panel>
       ) : null}
 
-      <section className="app-panel flex flex-col gap-4 p-5">
+      <Card className="gap-4 p-5">
         {data.batches.length === 0 ? (
           <p className="rounded-2xl bg-surface-secondary p-8 text-center text-sm text-muted">{t('debits.empty')}</p>
         ) : (
@@ -89,7 +90,7 @@ export default async function DebitsPage({ params }: { params: Promise<{ locale:
             </Table>
           </div>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { Chip } from '@heroui/react';
 import { cn } from '@/ui/lib/cn';
+import { Avatar, AvatarFallback } from '@/ui/primitives/avatar';
 
 export type Tint = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'violet';
 
@@ -14,11 +15,14 @@ export const TINT: Record<Tint, string> = {
   violet: 'bg-tint-violet text-tint-violet-fg',
 };
 
+/** Round icon tile: a HeroUI Avatar whose fallback carries the tint and an icon. */
 export function TintIcon({ icon: Icon, tint = 'info', className }: { icon: LucideIcon; tint?: Tint; className?: string }) {
   return (
-    <span aria-hidden="true" className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', TINT[tint], className)}>
-      <Icon className="size-5" />
-    </span>
+    <Avatar aria-hidden="true" className={cn('size-10', className)}>
+      <AvatarFallback className={TINT[tint]}>
+        <Icon className="size-5" />
+      </AvatarFallback>
+    </Avatar>
   );
 }
 

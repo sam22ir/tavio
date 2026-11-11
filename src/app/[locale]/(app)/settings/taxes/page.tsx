@@ -12,6 +12,7 @@ import { Badge } from '@/ui/primitives/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
 import { ArchiveTaxButton, LoadDefaultsButton, TaxForm } from './tax-forms';
 import { RegimeForm, StampSettingsForm } from './settings-forms';
+import { Card } from '@/ui/primitives/card';
 
 export default async function TaxesSettingsPage({
   params,
@@ -53,7 +54,7 @@ export default async function TaxesSettingsPage({
         {rows.length === 0 ? (
           <p className="text-sm text-muted">{t('taxes.empty')}</p>
         ) : (
-          <section className="app-panel flex flex-col gap-4 p-5">
+          <Card className="gap-4 p-5">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -86,7 +87,7 @@ export default async function TaxesSettingsPage({
                 ))}
               </TableBody>
             </Table>
-          </section>
+          </Card>
         )}
       </section>
 

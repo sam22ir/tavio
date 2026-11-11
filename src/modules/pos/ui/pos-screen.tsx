@@ -10,6 +10,7 @@ import { TicketLayout } from '@/ui/print/ticket-layout';
 import { ticketLabels } from '@/ui/print/labels';
 import type { CompanyIdentity } from '@/ui/print/document-layout';
 import { Input } from '@/ui/primitives/input';
+import { Separator } from '@/ui/primitives/separator';
 import { payOrderAct, type WirePaidOrder } from '../actions';
 import { changeDue, lineAmounts, orderTotals } from '../service/totals';
 import { CloseSessionDialog } from './close-session-dialog';
@@ -220,9 +221,12 @@ export function PosScreen({
           </ul>
         )}
 
-        <div className="flex items-center justify-between border-t pt-3 font-semibold">
-          <span>{t('sale.total')}</span>
-          <span className="tabular-nums">{money(totals.totalCents)}</span>
+        <div className="flex flex-col gap-3">
+          <Separator />
+          <div className="flex items-center justify-between font-semibold">
+            <span>{t('sale.total')}</span>
+            <span className="tabular-nums">{money(totals.totalCents)}</span>
+          </div>
         </div>
 
         <label className="flex flex-col gap-1 text-sm">

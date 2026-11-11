@@ -8,6 +8,7 @@ import { validateMoveForm } from '@/modules/inventory/actions';
 import { listMoves } from '@/modules/inventory/service/moves';
 import { Button, buttonVariants } from '@/ui/primitives/button';
 import { cn } from '@/ui/lib/cn';
+import { Card } from '@/ui/primitives/card';
 
 export default async function MovesPage({
   params,
@@ -38,7 +39,7 @@ export default async function MovesPage({
         result.value.length === 0 ? (
           <p className="text-sm text-muted">{t('common.empty')}</p>
         ) : (
-          <section className="app-panel flex flex-col gap-4 p-5">
+          <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-default/50">
@@ -80,7 +81,7 @@ export default async function MovesPage({
                   </tbody>
                 </table>
               </div>
-          </section>
+          </Card>
         )
       ) : (
         <p role="alert" className="text-sm text-danger">

@@ -10,6 +10,7 @@ import { routing } from '@/i18n/routing';
 import { loadShell } from '@/ui/shell/load-shell';
 import { Badge } from '@/ui/primitives/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
+import { Card } from '@/ui/primitives/card';
 
 export default async function AiSettingsPage({
   params,
@@ -88,7 +89,7 @@ export default async function AiSettingsPage({
         {usage.length === 0 ? (
           <p className="text-sm text-muted">{t('usage.empty')}</p>
         ) : (
-          <section className="app-panel flex flex-col gap-4 p-5">
+          <Card className="gap-4 p-5">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -109,7 +110,7 @@ export default async function AiSettingsPage({
                 ))}
               </TableBody>
             </Table>
-          </section>
+          </Card>
         )}
       </section>
 

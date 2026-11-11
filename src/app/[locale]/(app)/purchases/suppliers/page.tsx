@@ -7,6 +7,7 @@ import { addSupplierForm } from '@/modules/purchases/actions';
 import { listProductSuppliers, productSupplierOptions } from '@/modules/purchases/service/product-suppliers';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
+import { Card } from '@/ui/primitives/card';
 
 const selectClass =
   'w-full text-sm focus-visible:outline-none focus-visible:ring-2';
@@ -69,7 +70,7 @@ export default async function PurchaseSuppliersPage({
         </table>
       </div>
 
-            <section className="app-panel flex flex-col gap-4 p-5">
+            <Card className="gap-4 p-5">
  <form action={addSupplierForm} className="flex flex-col gap-3 sm:max-w-xl">
         <h2 className="text-base font-medium">{t('suppliers.add')}</h2>
         <label className="flex flex-col gap-1.5 text-sm">
@@ -94,7 +95,7 @@ export default async function PurchaseSuppliersPage({
         </label>
         <Button type="submit" className="min-h-11 sm:w-fit">{t('suppliers.save')}</Button>
       </form>
-      </section>
+      </Card>
     </div>
   );
 }

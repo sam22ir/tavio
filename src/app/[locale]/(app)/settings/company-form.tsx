@@ -6,6 +6,7 @@ import { useActionState } from 'react';
 import { useTranslations } from 'next-intl';
 import { WILAYAS } from '@/core/tenancy/wilayas';
 import { updateCompanyIdentity, type CompanyFormState } from './actions';
+import { Card } from '@/ui/primitives/card';
 
 export interface CompanyFormValues {
   legalName: string;
@@ -37,7 +38,7 @@ export function CompanyForm({ values }: { values: CompanyFormValues }) {
   );
 
   return (
-        <section className="app-panel flex flex-col gap-4 p-5">
+        <Card className="gap-4 p-5">
     <form action={action} className="flex flex-col gap-6">
       {state.status === 'error' ? (
         <p role="alert" className="text-sm text-danger">{t(state.key.replace(/^errors\./, 'errors.'))}</p>
@@ -101,6 +102,6 @@ export function CompanyForm({ values }: { values: CompanyFormValues }) {
         {t('save')}
       </button>
     </form>
-    </section>
+    </Card>
   );
 }

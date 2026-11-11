@@ -11,6 +11,7 @@ import { DraftEntryForm } from '@/modules/accounting/ui/draft-entry-form';
 import { ReverseButton } from '@/modules/accounting/ui/reverse-button';
 import { Chatter } from '@/modules/chatter/ui/chatter';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
+import { Card } from '@/ui/primitives/card';
 
 export default async function EntryDetailPage({
   params,
@@ -76,7 +77,7 @@ export default async function EntryDetailPage({
         {canReverse ? <ReverseButton entryId={entry.id} /> : null}
       </header>
 
-        <section className="app-panel flex flex-col gap-4 p-5">
+        <Card className="gap-4 p-5">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -106,7 +107,7 @@ export default async function EntryDetailPage({
               </TableBody>
             </Table>
           </div>
-        </section>
+        </Card>
 
       <Chatter entity="accounting.journal_entry" recordId={entry.id} />
     </section>

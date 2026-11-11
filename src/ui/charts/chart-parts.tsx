@@ -1,4 +1,6 @@
 import type { TooltipContentProps } from 'recharts';
+import { Card } from '@/ui/primitives/card';
+import { cn } from '@/ui/lib/cn';
 
 /** Series colours come from the theme: the accent and a lighter tint of it. */
 export const SERIES_COLOR = {
@@ -48,13 +50,13 @@ export function ChartPanel({
   children: React.ReactNode;
 }) {
   return (
-    <section className={`app-panel flex min-w-0 flex-col gap-4 p-5 ${className}`}>
+    <Card className={cn('min-w-0 gap-4 p-5', className)}>
       <header className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
         {legend}
       </header>
       {children}
-    </section>
+    </Card>
   );
 }
 

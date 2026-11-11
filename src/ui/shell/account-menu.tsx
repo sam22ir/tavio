@@ -9,6 +9,7 @@ import { routing, type Locale } from '@/i18n/routing';
 import { authClient } from '@/core/auth/client';
 import { switchCompany } from '@/ui/shell/actions';
 import type { ShellCompany } from '@/ui/shell/load-shell';
+import { Avatar, AvatarFallback } from '@/ui/primitives/avatar';
 import { Button } from '@/ui/primitives/button';
 import {
   DropdownMenu,
@@ -73,9 +74,9 @@ export function AccountMenu({ email, companies, activeCompanyId, trigger = 'avat
             aria-label={t('nav.account')}
             disabled={pending}
           >
-            <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent">
-              {initial}
-            </span>
+            <Avatar aria-hidden="true" size="sm" color="accent" variant="soft" className="size-7">
+              <AvatarFallback className="text-xs font-semibold">{initial}</AvatarFallback>
+            </Avatar>
             <span className="min-w-0 flex-1 truncate text-start text-sm" dir="ltr">
               {email}
             </span>
@@ -85,11 +86,13 @@ export function AccountMenu({ email, companies, activeCompanyId, trigger = 'avat
           <Button
             variant="ghost"
             size="icon"
-            className="size-11 rounded-full bg-accent-soft font-semibold text-accent"
+            className="size-11 rounded-full p-0"
             aria-label={t('nav.account')}
             disabled={pending}
           >
-            <span aria-hidden="true">{initial}</span>
+            <Avatar aria-hidden="true" color="accent" variant="soft" className="size-11">
+              <AvatarFallback className="font-semibold">{initial}</AvatarFallback>
+            </Avatar>
           </Button>
         )}
       </DropdownMenuTrigger>

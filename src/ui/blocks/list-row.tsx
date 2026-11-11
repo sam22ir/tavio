@@ -2,16 +2,16 @@ import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/ui/lib/cn';
 import { TINT, type Tint } from '@/ui/blocks/tint';
+import { Avatar, AvatarFallback } from '@/ui/primitives/avatar';
 
-/** Small rounded-square avatar: initials, or an icon when `icon` is given. */
+/** Small rounded-square HeroUI Avatar: initials, or an icon when `icon` is given. */
 export function SquareAvatar({ text, icon: Icon, tint = 'neutral' }: { text?: string; icon?: LucideIcon; tint?: Tint }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl text-sm font-semibold', TINT[tint])}
-    >
-      {Icon ? <Icon className="size-4.5" /> : text}
-    </span>
+    <Avatar aria-hidden="true" className="size-10 rounded-xl">
+      <AvatarFallback className={cn('rounded-xl font-semibold', TINT[tint])}>
+        {Icon ? <Icon className="size-4.5" /> : text}
+      </AvatarFallback>
+    </Avatar>
   );
 }
 

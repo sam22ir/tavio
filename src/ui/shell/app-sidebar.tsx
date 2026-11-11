@@ -11,6 +11,7 @@ import { currentAppFor } from '@/ui/shell/current-app';
 import { groupApps } from '@/ui/shell/nav-groups';
 import { useSidebarCollapsed } from '@/ui/shell/sidebar-state';
 import type { ShellApp, ShellCompany } from '@/ui/shell/load-shell';
+import { Separator } from '@/ui/primitives/separator';
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
@@ -155,7 +156,8 @@ export function AppSidebar({ apps, companies, activeCompanyId, companyName, emai
         ))}
       </nav>
 
-      <div className={`shrink-0 border-t py-2 ${collapsed ? '' : 'px-3'}`}>
+      <Separator />
+      <div className={`shrink-0 py-2 ${collapsed ? '' : 'px-3'}`}>
         <AccountMenu
           email={email}
           companies={companies}

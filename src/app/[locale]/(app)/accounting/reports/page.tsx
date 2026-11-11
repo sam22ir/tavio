@@ -12,6 +12,7 @@ import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
 import { Button } from '@/ui/primitives/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
+import { Card } from '@/ui/primitives/card';
 
 type Search = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -130,7 +131,7 @@ export default async function ReportsPage({
 
       {data.kind === 'trial' ? (
         <div className="flex flex-col gap-2">
-            <section className="app-panel flex flex-col gap-4 p-5">
+            <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
@@ -158,14 +159,14 @@ export default async function ReportsPage({
                   </TableBody>
                 </Table>
               </div>
-            </section>
+            </Card>
           <p className="text-sm">{data.value.balanced ? t('reports.balanced') : t('reports.notBalanced')}</p>
         </div>
       ) : null}
 
       {data.kind === 'ledger' ? (
         data.value ? (
-            <section className="app-panel flex flex-col gap-4 p-5">
+            <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
@@ -192,14 +193,14 @@ export default async function ReportsPage({
                   </TableBody>
                 </Table>
               </div>
-            </section>
+            </Card>
         ) : (
           <p className="text-sm text-muted">{t('reports.pickAccount')}</p>
         )
       ) : null}
 
       {data.kind === 'partners' ? (
-          <section className="app-panel flex flex-col gap-4 p-5">
+          <Card className="gap-4 p-5">
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -222,7 +223,7 @@ export default async function ReportsPage({
                 </TableBody>
               </Table>
             </div>
-          </section>
+          </Card>
       ) : null}
 
       {data.kind === 'g50' ? (
@@ -239,7 +240,7 @@ export default async function ReportsPage({
       {data.kind === 'bilan' ? (
         <div className="grid gap-6 md:grid-cols-2">
           {(['actif', 'passif'] as const).map((side) => (
-            <section key={side} className="app-panel flex flex-col gap-4 p-5">
+            <Card key={side} className="gap-4 p-5">
                 <div className="overflow-x-auto">
                   <h2 className="mb-2 font-medium">{t(`reports.bilan.${side}`)}</h2>
                   <Table>
@@ -263,7 +264,7 @@ export default async function ReportsPage({
                     </TableBody>
                   </Table>
                 </div>
-            </section>
+            </Card>
           ))}
           <p className="text-sm md:col-span-2">
             {data.value.bilan.balanced ? t('reports.bilan.balanced') : t('reports.bilan.notBalanced')}
@@ -272,7 +273,7 @@ export default async function ReportsPage({
       ) : null}
 
       {data.kind === 'tcr' ? (
-          <section className="app-panel flex flex-col gap-4 p-5">
+          <Card className="gap-4 p-5">
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -301,11 +302,11 @@ export default async function ReportsPage({
                 </TableBody>
               </Table>
             </div>
-          </section>
+          </Card>
       ) : null}
 
       {data.kind === 'aging' ? (
-          <section className="app-panel flex flex-col gap-4 p-5">
+          <Card className="gap-4 p-5">
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -330,7 +331,7 @@ export default async function ReportsPage({
                 </TableBody>
               </Table>
             </div>
-          </section>
+          </Card>
       ) : null}
 
     </div>

@@ -12,6 +12,7 @@ import { Badge } from '@/ui/primitives/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
 import { G50Actions } from './g50-actions';
 import { figureCents } from './figures';
+import { Card } from '@/ui/primitives/card';
 
 export default async function G50Page({
   params,
@@ -53,7 +54,7 @@ export default async function G50Page({
         </div>
       </header>
 
-        <section className="app-panel flex flex-col gap-4 p-5">
+        <Card className="gap-4 p-5">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -100,7 +101,7 @@ export default async function G50Page({
               </TableBody>
             </Table>
           </div>
-        </section>
+        </Card>
     </div>
   );
 }

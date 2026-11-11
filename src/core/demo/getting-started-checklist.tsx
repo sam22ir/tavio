@@ -12,6 +12,7 @@ import { creditContracts } from '@/modules/credit_sales/schema';
 import { cookies } from 'next/headers';
 import { ChecklistHideButton } from './checklist-hide-button';
 import { CHECKLIST_HIDDEN_COOKIE } from './checklist-cookie';
+import { Card } from '@/ui/primitives/card';
 
 /**
  * First-steps list for the active company. Each step is checked by one count query.
@@ -57,7 +58,7 @@ export async function GettingStartedChecklist({ locale }: { locale: Locale }) {
   if (done === items.length) return null;
 
   return (
-    <section className="app-panel flex flex-col gap-3 p-4 sm:p-5">
+    <Card className="gap-3 p-4 sm:p-5">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
           <h2 className="text-base font-semibold">{t('checklist.title')}</h2>
@@ -80,6 +81,6 @@ export async function GettingStartedChecklist({ locale }: { locale: Locale }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

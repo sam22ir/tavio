@@ -8,6 +8,7 @@ import { cancelDeliveryForm, validateDeliveryForm } from '@/modules/inventory/ac
 import { listDeliveries, partnerDisplayNames, SIGNED_BY_REQUIRED } from '@/modules/inventory/service/deliveries';
 import { ErrorToast } from '@/ui/feedback/error-toast';
 import { Button } from '@/ui/primitives/button';
+import { Card } from '@/ui/primitives/card';
 
 export default async function DeliveriesPage({
   params,
@@ -39,7 +40,7 @@ export default async function DeliveriesPage({
         result.value.length === 0 ? (
           <p className="text-sm text-muted">{t('common.empty')}</p>
         ) : (
-          <section className="app-panel flex flex-col gap-4 p-5">
+          <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-default/50">
@@ -91,7 +92,7 @@ export default async function DeliveriesPage({
                   </tbody>
                 </table>
               </div>
-          </section>
+          </Card>
         )
       ) : (
         <p role="alert" className="text-sm text-danger">

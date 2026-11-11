@@ -15,7 +15,7 @@ function Card({ className, children, ...props }: DivProps) {
     <HeroCard
       variant="default"
       className={cn(
-        "gap-6 rounded-3xl border-0 py-6 text-card-foreground shadow-[0_1px_2px_rgb(20_23_28/0.04),0_8px_24px_-12px_rgb(20_23_28/0.1)]",
+        "gap-6 rounded-[24px] border-0 py-6 text-card-foreground shadow-[0_1px_2px_rgb(20_23_28/0.04),0_8px_24px_-12px_rgb(20_23_28/0.1)]",
         className
       )}
       {...props}

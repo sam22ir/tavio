@@ -26,6 +26,8 @@ import { RelatedLinks } from '@/ui/views/related-links';
 import { RecordTabs } from '@/ui/views/record-tabs';
 import { StatusChip } from '@/ui/blocks/tint';
 import { toneForStatus } from '@/ui/blocks/status';
+import { Card } from '@/ui/primitives/card';
+import { Meter } from '@/ui/primitives/progress';
 
 const SECTION_LABEL = 'text-xs font-medium tracking-wide text-muted uppercase';
 const TILE = 'flex flex-col gap-0.5 rounded-xl bg-surface-secondary p-3';
@@ -95,7 +97,7 @@ export default async function LeadPage({
       </Link>
 
       {/* Header: who the lead is, then what you can do with it. */}
-      <header className="app-panel flex flex-col gap-4 p-4 md:p-5">
+      <Card className="gap-4 p-4 md:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -137,11 +139,11 @@ export default async function LeadPage({
           </div>
         </div>
         <RelatedLinks source="crm.lead" id={id} />
-      </header>
+      </Card>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         {/* Summary: first on phones, at the side on wide screens. */}
-        <aside className="app-panel flex flex-col gap-5 p-4 md:p-5 xl:order-2">
+        <Card className="gap-5 p-4 md:p-5 xl:order-2">
           <section className="flex flex-col gap-2">
             <h2 className={SECTION_LABEL}>{t('pipelineFilter')}</h2>
             <dl className="grid grid-cols-2 gap-2">
@@ -157,8 +159,14 @@ export default async function LeadPage({
               <div className={TILE}>
                 <dt className={TILE_LABEL}>{tCrm('fields.probability')}</dt>
                 <dd className="font-semibold tabular-nums">{lead.probability}%</dd>
-                <dd aria-hidden="true" className="mt-1 h-1 rounded-full bg-default">
-                  <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, Math.max(0, lead.probability))}%` }} />
+                <dd className="mt-1">
+                  <Meter
+                    aria-label={tCrm('fields.probability')}
+                    value={Math.min(100, Math.max(0, lead.probability))}
+                    size="sm"
+                    trackClassName="rounded-full"
+                    fillClassName="rounded-full"
+                  />
                 </dd>
               </div>
               <div className={TILE}>
@@ -222,7 +230,7 @@ export default async function LeadPage({
               <p className="text-sm whitespace-pre-line">{requirements}</p>
             </section>
           ) : null}
-        </aside>
+        </Card>
 
         <RecordTabs
           tabs={[
@@ -245,9 +253,9 @@ export default async function LeadPage({
               value: 'activity',
               label: tViews('activity'),
               content: (
-                <div className="app-panel max-w-3xl p-4 md:p-6">
+                <Card className="max-w-3xl p-4 md:p-6 gap-0">
                   <Chatter entity="crm.lead" recordId={id} hideTitle />
-                </div>
+                </Card>
               ),
             },
           ]}

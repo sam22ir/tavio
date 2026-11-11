@@ -15,6 +15,7 @@ import { formatQty, parseQty, remainingQty } from '@/modules/purchases/service/m
 import { canBill, canCancel, canConfirm, canReceive } from '@/modules/purchases/service/state';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
+import { Card } from '@/ui/primitives/card';
 
 type Locale = 'fr' | 'ar' | 'en';
 
@@ -104,7 +105,7 @@ export default async function PurchaseOrderDetailPage({
         ) : null}
       </div>
 
-      <section className="app-panel flex flex-col gap-4 p-5">
+      <Card className="gap-4 p-5">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[36rem] text-sm">
               <thead className="bg-default/50 text-start">
@@ -131,7 +132,7 @@ export default async function PurchaseOrderDetailPage({
               </tbody>
             </table>
           </div>
-      </section>
+      </Card>
 
       <dl className="grid w-full max-w-sm grid-cols-2 gap-2 text-sm sm:ms-auto">
         <dt className="text-muted">{t('fields.untaxed')}</dt>
@@ -142,7 +143,7 @@ export default async function PurchaseOrderDetailPage({
         <dd className="text-end font-medium tabular-nums">{formatDzd(order.totalCents, currentLocale)}</dd>
       </dl>
 
-      <section className="app-panel p-5 flex flex-col gap-3">
+      <Card className="p-5 gap-3">
         <h2 className="text-base font-medium">{t('bills.title')}</h2>
         {bills.length === 0 ? (
           <p className="text-sm text-muted">{t('bills.empty')}</p>
@@ -176,7 +177,7 @@ export default async function PurchaseOrderDetailPage({
               </div>
             </div>
         )}
-      </section>
+      </Card>
 
       {canReceive(order.state) ? (
         <section className="flex flex-col gap-3 rounded-2xl bg-surface-secondary p-4">

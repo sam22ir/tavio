@@ -9,6 +9,7 @@ import { Badge } from '@/ui/primitives/badge';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Separator } from '@/ui/primitives/separator';
 import {
   addManualLine,
   closeBankStatement,
@@ -174,7 +175,8 @@ export function StatementWorkbench({ statement }: { statement: StatementDto }) {
                 {t('workbench.matchSelection')}
               </Button>
 
-              <div className="flex flex-col gap-2 border-t pt-3">
+              <div className="flex flex-col gap-2">
+                <Separator className="mb-1" />
                 <Label htmlFor="counter-account">{t('workbench.counterAccount')}</Label>
                 <select
                   id="counter-account"

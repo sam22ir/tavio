@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
+import { Avatar, AvatarFallback } from '@/ui/primitives/avatar';
+import { Card } from '@/ui/primitives/card';
 
 /** Dashboard assistant card: a greeting and a few starter questions that open the existing /assistant page. */
 export function AssistantPanel({
@@ -16,14 +18,13 @@ export function AssistantPanel({
   openLabel: string;
 }) {
   return (
-    <section className="app-panel flex flex-col gap-4 p-5">
+    <Card className="gap-4 p-5">
       <div className="flex flex-col items-center gap-3 text-center">
-        <span
-          aria-hidden="true"
-          className="flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-[#7fb2ff] to-accent text-accent-foreground shadow-[0_8px_20px_-8px_rgb(8_64_157/0.6)]"
-        >
-          <Sparkles className="size-6" />
-        </span>
+        <Avatar aria-hidden="true" className="size-14 shadow-[0_8px_20px_-8px_rgb(8_64_157/0.6)]">
+          <AvatarFallback className="bg-gradient-to-br from-[#7fb2ff] to-accent text-accent-foreground">
+            <Sparkles className="size-6" />
+          </AvatarFallback>
+        </Avatar>
         <h2 className="text-base font-semibold tracking-tight">{title}</h2>
         <p className="text-sm text-muted">{hint}</p>
       </div>
@@ -44,6 +45,6 @@ export function AssistantPanel({
       <Link href={href} className="text-center text-sm font-medium text-accent hover:underline">
         {openLabel}
       </Link>
-    </section>
+    </Card>
   );
 }

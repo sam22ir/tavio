@@ -9,6 +9,7 @@ import {
 import { buttonVariants } from '@/ui/primitives/button';
 import { cn } from '@/ui/lib/cn';
 import { importBatch, importWhole, previewImport, type BatchError, type PreviewRow } from '../_lib/actions';
+import { Card } from '@/ui/primitives/card';
 
 const BATCH_ROWS = 200;
 const MAX_ROWS = 10000;
@@ -321,7 +322,7 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
         <div className="flex flex-col gap-4">
           <p className="text-sm font-medium">{t('preview')}</p>
           <p className="text-sm text-muted">{duplicateRule}</p>
-          <section className="app-panel flex flex-col gap-4 p-5">
+          <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-default/50">
@@ -346,7 +347,7 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
                   </tbody>
                 </table>
               </div>
-          </section>
+          </Card>
           <div className="flex gap-2">
             <button type="button" className={buttonVariants({ variant: 'outline' })} onClick={() => setStage('map')}>
               {t('back')}

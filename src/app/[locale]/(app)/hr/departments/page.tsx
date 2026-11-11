@@ -7,6 +7,7 @@ import { createDepartmentForm } from '@/modules/hr/actions';
 import { listDepartments } from '@/modules/hr/service/employees';
 import { DepartmentForm } from '@/modules/hr/ui/department-form';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
+import { Card } from '@/ui/primitives/card';
 
 export default async function DepartmentsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -21,7 +22,7 @@ export default async function DepartmentsPage({ params }: { params: Promise<{ lo
       <h1 className="text-2xl font-semibold tracking-tight">{t('department.title')}</h1>
       <DepartmentForm action={createDepartmentForm} />
       {result.ok ? (
-        <section className="app-panel flex flex-col gap-4 p-5">
+        <Card className="gap-4 p-5">
           <Table>
             <TableHeader>
               <TableRow>
@@ -38,7 +39,7 @@ export default async function DepartmentsPage({ params }: { params: Promise<{ lo
               ))}
             </TableBody>
           </Table>
-        </section>
+        </Card>
       ) : (
         <p role="alert" className="text-sm text-danger">
           {t('department.error')}

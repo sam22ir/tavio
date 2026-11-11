@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { Button } from '@/ui/primitives/button';
+import { Card } from '@/ui/primitives/card';
+import { cn } from '@/ui/lib/cn';
 
 /**
  * "More" disclosure for secondary page actions. The panel stays mounted while hidden: the buttons inside own their dialogs,
@@ -34,12 +36,15 @@ export function MoreActions({ label, children }: { label: string; children: Reac
         <MoreHorizontal aria-hidden="true" className="size-4" />
         {label}
       </Button>
-      <div
+      <Card
         hidden={!open}
-        className="absolute end-0 top-full z-30 mt-2 flex min-w-56 flex-col gap-2 rounded-2xl bg-surface p-3 shadow-[0_8px_30px_-8px_rgb(20_23_28/0.25)] [&_a]:w-full [&_a]:justify-start [&_button]:w-full [&_button]:justify-start"
+        className={cn(
+          'absolute end-0 top-full z-30 mt-2 min-w-56 gap-2 rounded-2xl p-3 shadow-[0_8px_30px_-8px_rgb(20_23_28/0.25)] [&_a]:w-full [&_a]:justify-start [&_button]:w-full [&_button]:justify-start',
+          !open && 'hidden',
+        )}
       >
         {children}
-      </div>
+      </Card>
     </div>
   );
 }

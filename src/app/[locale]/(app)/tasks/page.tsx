@@ -13,6 +13,7 @@ import { daysBetween, groupActivities } from '@/modules/chatter/ui/group-activit
 import { Panel } from '@/ui/blocks/feed';
 import { StatusChip, TintIcon, type Tint } from '@/ui/blocks/tint';
 import { cn } from '@/ui/lib/cn';
+import { Card } from '@/ui/primitives/card';
 
 // Same cap as the dashboard's "My activities" query (myOpenActivities clamps to 100).
 const LIMIT = 100;
@@ -117,21 +118,21 @@ export default async function TasksPage({
 
       <div className="grid grid-cols-3 gap-2 sm:max-w-md sm:gap-3">
         {GROUPS.map((g) => (
-          <div key={g} className="app-panel flex min-w-0 flex-col gap-0.5 rounded-2xl px-3 py-2.5">
+          <Card key={g} className="min-w-0 gap-0.5 rounded-2xl px-3 py-2.5">
             <span className="truncate text-xs text-muted">{t(`groups.${g}`)}</span>
             <span className={cn('text-2xl font-semibold tabular-nums', g === 'overdue' && grouped.overdue.length > 0 && 'text-danger')}>
               {grouped[g].length}
             </span>
-          </div>
+          </Card>
         ))}
       </div>
 
       {rows.length === 0 ? (
-        <div className="app-panel flex flex-col items-center gap-3 px-6 py-12 text-center">
+        <Card className="items-center gap-3 px-6 py-12 text-center">
           <TintIcon icon={CircleCheckBig} tint="success" className="size-12" />
           <h2 className="text-lg font-semibold tracking-tight">{t('empty.title')}</h2>
           <p className="text-sm text-muted">{t('empty.body')}</p>
-        </div>
+        </Card>
       ) : (
         <>
           <nav aria-label={t('filterLabel')} className="flex flex-wrap gap-2">

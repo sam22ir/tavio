@@ -12,6 +12,7 @@ import { cn } from '@/ui/lib/cn';
 import { Chatter } from '@/modules/chatter/ui/chatter';
 import { Button } from '@/ui/primitives/button';
 import { ErrorToast } from '@/ui/feedback/error-toast';
+import { Card } from '@/ui/primitives/card';
 
 type Locale = 'fr' | 'ar' | 'en';
 
@@ -77,7 +78,7 @@ export default async function WebOrderDetailPage({
         <Item label={t('fields.address')} value={order.address} />
       </dl>
 
-      <section className="app-panel flex flex-col gap-4 p-5">
+      <Card className="gap-4 p-5">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[360px] text-sm">
               <thead className="bg-default text-start">
@@ -104,7 +105,7 @@ export default async function WebOrderDetailPage({
               </tfoot>
             </table>
           </div>
-      </section>
+      </Card>
 
       <section aria-labelledby="order-sales" className="flex flex-col gap-3">
         <h2 id="order-sales" className="text-base font-semibold">{t('orders.linked.title')}</h2>

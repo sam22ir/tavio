@@ -8,6 +8,7 @@ import type { NextSuggestion } from '../service';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Separator } from '@/ui/primitives/separator';
 import { Textarea } from '@/ui/primitives/textarea';
 
 interface Common {
@@ -222,11 +223,14 @@ export function ActivityActions({
   if (!open) {
     if (!next) return null;
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm">
-        <span>{t('suggestedNext', { date: next.dueDate })}</span>
-        <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => scheduleNext(next)}>
-          {t('scheduleNext')}
-        </Button>
+      <div className="flex flex-col gap-2">
+        <Separator />
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span>{t('suggestedNext', { date: next.dueDate })}</span>
+          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => scheduleNext(next)}>
+            {t('scheduleNext')}
+          </Button>
+        </div>
       </div>
     );
   }
@@ -242,7 +246,8 @@ export function ActivityActions({
   }
 
   return (
-    <div className="flex flex-col gap-2 border-t pt-2">
+    <div className="flex flex-col gap-2">
+      <Separator />
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Input
           aria-label={t('result')}

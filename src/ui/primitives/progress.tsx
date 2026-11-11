@@ -7,18 +7,20 @@ import { Label, Meter as HeroMeter, ProgressBar as HeroProgressBar } from "@hero
 // Both take the React Aria props (value, minValue, maxValue, formatOptions, aria-label, ...) plus HeroUI's color and size.
 // `label` renders a visible label; `showValue` renders the formatted value. Without a label, pass aria-label.
 
-type ProgressProps = React.ComponentProps<typeof HeroProgressBar> & { label?: React.ReactNode; showValue?: boolean }
-type MeterProps = React.ComponentProps<typeof HeroMeter> & { label?: React.ReactNode; showValue?: boolean }
+// trackClassName / fillClassName reach the Track and Fill parts (e.g. a thinner, fully rounded bar).
+type BarExtras = { label?: React.ReactNode; showValue?: boolean; trackClassName?: string; fillClassName?: string }
+type ProgressProps = React.ComponentProps<typeof HeroProgressBar> & BarExtras
+type MeterProps = React.ComponentProps<typeof HeroMeter> & BarExtras
 
-function Progress({ label, showValue, children, ...props }: ProgressProps) {
+function Progress({ label, showValue, trackClassName, fillClassName, children, ...props }: ProgressProps) {
   return (
     <HeroProgressBar data-slot="progress" {...props}>
       {(renderProps) => (
         <>
           {label ? <Label>{label}</Label> : null}
           {showValue ? <HeroProgressBar.Output /> : null}
-          <HeroProgressBar.Track>
-            <HeroProgressBar.Fill />
+          <HeroProgressBar.Track className={trackClassName}>
+            <HeroProgressBar.Fill className={fillClassName} />
           </HeroProgressBar.Track>
           {typeof children === "function" ? children(renderProps) : children}
         </>
@@ -27,15 +29,15 @@ function Progress({ label, showValue, children, ...props }: ProgressProps) {
   )
 }
 
-function Meter({ label, showValue, children, ...props }: MeterProps) {
+function Meter({ label, showValue, trackClassName, fillClassName, children, ...props }: MeterProps) {
   return (
     <HeroMeter data-slot="meter" {...props}>
       {(renderProps) => (
         <>
           {label ? <Label>{label}</Label> : null}
           {showValue ? <HeroMeter.Output /> : null}
-          <HeroMeter.Track>
-            <HeroMeter.Fill />
+          <HeroMeter.Track className={trackClassName}>
+            <HeroMeter.Fill className={fillClassName} />
           </HeroMeter.Track>
           {typeof children === "function" ? children(renderProps) : children}
         </>

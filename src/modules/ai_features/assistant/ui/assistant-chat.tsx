@@ -11,6 +11,7 @@ import { ArrowUp, Sparkles } from 'lucide-react';
 import { cn } from '@/ui/lib/cn';
 import { Button } from '@/ui/primitives/button';
 import { TintIcon } from '@/ui/blocks/tint';
+import { Card } from '@/ui/primitives/card';
 
 const INPUT = cn(inputVariants({ variant: 'primary' }), 'min-h-11 flex-1 rounded-full px-4 text-sm');
 
@@ -41,7 +42,7 @@ export function AssistantChat() {
   const starters = [tShell('prompts.overdue'), tShell('prompts.collected'), tShell('prompts.leads')];
 
   return (
-    <div className="app-panel flex min-h-[28rem] flex-col gap-4 p-4 sm:p-5">
+    <Card className="min-h-[28rem] gap-4 p-4 sm:p-5">
       <div className="flex flex-1 flex-col gap-4">
         {turns.length === 0 ? (
           <div className="m-auto flex max-w-md flex-col items-center gap-4 py-8 text-center">
@@ -97,6 +98,6 @@ export function AssistantChat() {
           <ArrowUp aria-hidden="true" className="size-5" />
         </Button>
       </form>
-    </div>
+    </Card>
   );
 }

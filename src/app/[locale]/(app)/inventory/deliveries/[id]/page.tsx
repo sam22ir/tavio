@@ -26,6 +26,7 @@ import {
   DELIVERY_QTY_INVALID,
   DELIVERY_QTY_OVER,
 } from '@/modules/inventory/service/delivery-plan';
+import { Card } from '@/ui/primitives/card';
 
 export default async function DeliveryDetailPage({
   params,
@@ -119,7 +120,7 @@ export default async function DeliveryDetailPage({
         <input type="hidden" name="returnTo" value="detail" />
         <section className="flex flex-col gap-3">
           <h2 className="text-base font-semibold">{t('deliveries.lines_title')}</h2>
-          <section className="app-panel flex flex-col gap-4 p-5">
+          <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-default/50">
@@ -156,7 +157,7 @@ export default async function DeliveryDetailPage({
                   </tbody>
                 </table>
               </div>
-          </section>
+          </Card>
           {open ? (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <label className="flex min-h-11 items-center gap-2 text-sm">

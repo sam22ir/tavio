@@ -6,6 +6,7 @@ import { routing } from '@/i18n/routing';
 import { stockValuation } from '@/modules/inventory/service/valuation-report';
 import { listWarehouses } from '@/modules/inventory/service/warehouses';
 import { formatDzd } from '@/core/money';
+import { Card } from '@/ui/primitives/card';
 
 export default async function ValuationPage({
   params,
@@ -53,7 +54,7 @@ export default async function ValuationPage({
         report.value.rows.length === 0 ? (
           <p className="text-sm text-muted">{t('common.empty')}</p>
         ) : (
-          <section className="app-panel flex flex-col gap-4 p-5">
+          <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-default/50">
@@ -82,7 +83,7 @@ export default async function ValuationPage({
                   </tfoot>
                 </table>
               </div>
-          </section>
+          </Card>
         )
       ) : (
         <p role="alert" className="text-sm text-danger">{t('common.error')}</p>

@@ -13,6 +13,7 @@ import { StatusChip, type Tint } from '@/ui/blocks/tint';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
 import { getBatch } from '@/modules/credit_sales/service/debits';
 import { BatchToolbar, DebitDateProvider, ItemActions } from '@/modules/credit_sales/ui/debit-controls';
+import { Card } from '@/ui/primitives/card';
 
 const ITEM_TINT: Record<string, Tint> = { pending: 'warning', paid: 'success', rejected: 'danger', needs_review: 'violet', cancelled: 'neutral' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -65,9 +66,9 @@ export default async function DebitBatchPage({ params }: { params: Promise<{ loc
 
       <DebitDateProvider defaultDate={today}>
       {canWrite ? (
-        <section className="app-panel p-5">
+        <Card className="p-5 gap-0">
           <BatchToolbar batchId={batch.id} status={batch.status} hasPending={batch.pending > 0} />
-        </section>
+        </Card>
       ) : null}
 
       {batch.needsReview > 0 ? (
@@ -76,7 +77,7 @@ export default async function DebitBatchPage({ params }: { params: Promise<{ loc
         </p>
       ) : null}
 
-      <section className="app-panel flex flex-col gap-4 p-5">
+      <Card className="gap-4 p-5">
         <div className="overflow-x-auto rounded-2xl bg-surface-secondary/60">
           <Table>
             <TableHeader>
@@ -125,7 +126,7 @@ export default async function DebitBatchPage({ params }: { params: Promise<{ loc
             </TableBody>
           </Table>
         </div>
-      </section>
+      </Card>
       </DebitDateProvider>
     </div>
   );

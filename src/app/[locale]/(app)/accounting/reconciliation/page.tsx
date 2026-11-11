@@ -10,6 +10,7 @@ import { getBookBalance, listStatements, listStatementAccounts } from '@/modules
 import { BankStatementImport } from '@/modules/accounting/ui/bank-statement-import';
 import { CashCountForm } from '@/modules/accounting/ui/cash-count-form';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
+import { Card } from '@/ui/primitives/card';
 
 function todayAlgiers(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -43,7 +44,7 @@ export default async function ReconciliationPage({ params }: { params: Promise<{
         {data.statements.length === 0 ? (
           <p className="text-sm text-muted">{t('noStatements')}</p>
         ) : (
-            <section className="app-panel flex flex-col gap-4 p-5">
+            <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
@@ -70,7 +71,7 @@ export default async function ReconciliationPage({ params }: { params: Promise<{
                   </TableBody>
                 </Table>
               </div>
-            </section>
+            </Card>
         )}
       </section>
 
