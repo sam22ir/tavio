@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/ui/primitives/toast';
 
 /**
  * Shows an error toast once when the page mounts. Pages render it when a server action redirected

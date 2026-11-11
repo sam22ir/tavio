@@ -1,6 +1,6 @@
 'use client';
 
-import { toast } from 'sonner';
+import { toast } from '@/ui/primitives/toast';
 import { useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { saveCustomValuesAction } from '../actions';

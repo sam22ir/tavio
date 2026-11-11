@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { formatDzd, type Cents } from '@/core/money';
 import type { Locale } from '@/core/ctx';
-import { toast } from 'sonner';
+import { toast } from '@/ui/primitives/toast';
 import { recordPaymentAction } from '../actions/payments';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';

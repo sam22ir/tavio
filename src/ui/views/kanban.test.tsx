@@ -10,7 +10,7 @@ vi.mock("next-intl", () => ({
 }))
 
 const toastError = vi.fn()
-vi.mock("sonner", () => ({
+vi.mock("@/ui/primitives/toast", () => ({
   toast: { error: (...args: unknown[]) => toastError(...args) },
 }))
 

@@ -1,53 +1,20 @@
+@layer theme, base, components, utilities;
+
 @import "tailwindcss";
 /* HeroUI v3 styles. Loaded once for every route; the marketing site layers its own tokens on top via .site. */
 @import "@heroui/styles";
+/* Revora theme (HeroUI theme-builder format), applied through data-theme="revora" on <html>. Same layer as HeroUI's default theme, imported after it so it wins. */
+@import "./themes/revora.css" layer(theme);
 @source "../../node_modules/@heroui/react/dist";
 
 /* Light only: dark: utilities follow the .dark class (as HeroUI does), never the OS setting. */
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Revora theme on HeroUI's token names (cool gray canvas, white surfaces, Revora blue accent). Light only.
- * HeroUI derives -hover, -soft and -soft-foreground variants from these, so only the base values are set.
- * The shadcn-only names at the bottom of the block are aliases so older utility classes keep resolving.
+ * Tokens that live outside the HeroUI theme (themes/revora.css): shadcn-style aliases so older utility classes keep
+ * resolving, chart colours and the pastel status tints. Later phases retire these.
  */
 :root {
-  color-scheme: light;
-  --radius: 0.75rem;
-  --field-radius: 0.75rem;
-
-  --background: #eef0f3;
-  --foreground: #14171c;
-  --surface: #ffffff;
-  --surface-foreground: #14171c;
-  --surface-secondary: #f6f7f9;
-  --surface-secondary-foreground: #14171c;
-  --overlay: #ffffff;
-  --overlay-foreground: #14171c;
-
-  --accent: #08409d;
-  --accent-foreground: #ffffff;
-  --default: #e8eaee;
-  --default-foreground: #14171c;
-  --muted: #667085;
-  --border: rgb(20 23 28 / 0.08);
-  --separator: rgb(20 23 28 / 0.08);
-  --focus: #08409d;
-  --link: #08409d;
-
-  --field-background: #ffffff;
-  --field-foreground: #14171c;
-  --field-placeholder: #8a93a3;
-  --field-border-width: 1px;
-  --field-border: rgb(20 23 28 / 0.14);
-
-  --success: #1f9d55;
-  --success-foreground: #ffffff;
-  --warning: #d9930d;
-  --warning-foreground: #14171c;
-  --danger: #d6362d;
-  --danger-foreground: #ffffff;
-
   /* shadcn-only names kept as aliases */
   --card: var(--surface);
   --card-foreground: var(--surface-foreground);
@@ -84,6 +51,8 @@
 
 /* Aliases that HeroUI's @theme does not map. Names HeroUI already maps (background, foreground, muted, accent, border) are left to it. */
 @theme inline {
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);

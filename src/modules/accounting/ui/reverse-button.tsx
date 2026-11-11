@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react';
 import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
+import { toast } from '@/ui/primitives/toast';
 import { useRouter } from 'next/navigation';
 import { reverseEntryButton } from '../actions';
 import { Button } from '@/ui/primitives/button';

@@ -1,13 +1,15 @@
+"use client"
+
 import * as React from "react"
-import { labelVariants } from "@heroui/styles"
+import { Label as HeroLabel } from "@heroui/react"
 import { cn } from "@/ui/lib/cn"
 
-// Native <label>: no client boundary needed, so server pages can render it directly.
+// HeroUI's Label is React Aria's <Label>: a plain <label> (htmlFor and the rest are forwarded). Standalone, so no required asterisk is added.
 function Label({ className, ...props }: React.ComponentProps<"label">) {
   return (
-    <label
+    <HeroLabel
       data-slot="label"
-      className={cn(labelVariants(), "flex items-center gap-2 text-sm leading-none font-medium select-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50", className)}
+      className={cn("flex items-center gap-2 text-sm leading-none font-medium select-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50", className)}
       {...props}
     />
   )

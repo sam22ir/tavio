@@ -8,7 +8,7 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'fr',
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/ui/primitives/toast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('../actions/payments', () => ({ recordPaymentAction: (input: unknown) => action(input) }));
 
 import { RecordPaymentButton } from './record-payment';

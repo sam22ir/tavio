@@ -52,7 +52,7 @@ export function MobileNav({ apps, className = '' }: { apps: ShellApp[]; classNam
       <SheetContent
         side="start"
         showCloseButton
-        className="w-[85%] max-w-xs gap-0 bg-surface p-0 rtl:data-[state=open]:slide-in-from-right rtl:data-[state=closed]:slide-out-to-right"
+        className="w-[85%] max-w-xs gap-0 bg-surface p-0"
       >
         <SheetHeader className="pe-14">
           <SheetTitle className="text-lg">{t('appName')}</SheetTitle>

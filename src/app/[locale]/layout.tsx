@@ -33,7 +33,7 @@ export default async function LocaleLayout({
   const fontClass = locale === 'ar' ? notoArabic.variable : inter.variable;
 
   return (
-    <html lang={locale} dir={dirFor(locale)} className={`${fontClass} h-full antialiased`}>
+    <html lang={locale} dir={dirFor(locale)} data-theme="revora" className={`${fontClass} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <NextIntlClientProvider messages={messages}>
           <HeroProviders locale={locale}>{children}</HeroProviders>

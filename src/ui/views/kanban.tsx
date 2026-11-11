@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { useOptimistic, useRef, useState, startTransition } from "react"
 import { MoreHorizontal } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/ui/primitives/toast"
 
 import type { EntityDef, Row } from "@/core/entities/types"
 import type { Result } from "@/core/result"

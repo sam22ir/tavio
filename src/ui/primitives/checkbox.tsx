@@ -1,31 +1,39 @@
 "use client"
 
 import * as React from "react"
-import { cn } from "@/ui/lib/cn"
-import { CheckIcon } from "lucide-react"
-import { Checkbox as CheckboxPrimitive } from "radix-ui"
+import { Checkbox as HeroCheckbox } from "@heroui/react"
 
-function Checkbox({
-  className,
-  ...props
-}: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
+// HeroUI Checkbox with its control, indicator and label wired up. It renders a real <input type="checkbox">, so in a <form>
+// `name`/`value`/`form` submit through FormData like a native checkbox (value "on" unless `value` is set).
+// `defaultChecked` makes it uncontrolled; `checked` + `onCheckedChange` controls it. `children` is the label (else pass aria-label).
+type CheckboxProps = Omit<React.ComponentProps<typeof HeroCheckbox>, "children" | "isSelected" | "defaultSelected" | "isDisabled" | "isRequired" | "onChange"> & {
+  children?: React.ReactNode
+  checked?: boolean
+  defaultChecked?: boolean
+  onCheckedChange?: (checked: boolean) => void
+  disabled?: boolean
+  required?: boolean
+}
+
+function Checkbox({ children, checked, defaultChecked, onCheckedChange, disabled, required, ...props }: CheckboxProps) {
   return (
-    <CheckboxPrimitive.Root
-      data-slot="checkbox"
-      className={cn(
-        "peer size-4 shrink-0 rounded-[4px] border border-input shadow-xs transition-shadow outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:data-[state=checked]:bg-primary",
-        className
-      )}
+    <HeroCheckbox
+      isSelected={checked}
+      defaultSelected={defaultChecked}
+      onChange={onCheckedChange}
+      isDisabled={disabled}
+      isRequired={required}
       {...props}
     >
-      <CheckboxPrimitive.Indicator
-        data-slot="checkbox-indicator"
-        className="grid place-content-center text-current transition-none"
-      >
-        <CheckIcon className="size-3.5" />
-      </CheckboxPrimitive.Indicator>
-    </CheckboxPrimitive.Root>
+      <HeroCheckbox.Content>
+        <HeroCheckbox.Control>
+          <HeroCheckbox.Indicator />
+        </HeroCheckbox.Control>
+        {children}
+      </HeroCheckbox.Content>
+    </HeroCheckbox>
   )
 }
 
 export { Checkbox }
+export type { CheckboxProps }

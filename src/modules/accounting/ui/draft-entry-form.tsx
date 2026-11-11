@@ -3,7 +3,7 @@
 import { useActionState, useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
+import { toast } from '@/ui/primitives/toast';
 import { useFormErrorToast } from '@/ui/feedback/use-form-error-toast';
 import { deleteDraftButton, postDraftButton, saveDraftForm } from '../actions';
 import { Button } from '@/ui/primitives/button';

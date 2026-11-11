@@ -5,7 +5,7 @@ import { routing, type Locale } from '@/i18n/routing';
 import { loadShell } from '@/ui/shell/load-shell';
 import { AppSidebar } from '@/ui/shell/app-sidebar';
 import { TopBar } from '@/ui/shell/top-bar';
-import { Toaster } from '@/ui/primitives/sonner';
+import { Toaster } from '@/ui/primitives/toast';
 
 // Every page here reads the session; never prerender at build time.
 export const dynamic = 'force-dynamic';

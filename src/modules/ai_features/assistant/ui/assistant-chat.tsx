@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
+import { toast } from '@/ui/primitives/toast';
 import { askAssistantAction } from '../actions';
 import { errorKey } from '../../errors';
 import type { AssistantTable } from '../tools';

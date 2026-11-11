@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useTransition } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/ui/primitives/toast';
 import { prepareG50Action, validateG50Action } from '@/modules/l10n_dz/actions';
 import { Button } from '@/ui/primitives/button';
 

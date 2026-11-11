@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import { Chip } from '@heroui/react';
 import { cn } from '@/ui/lib/cn';
 
 export type Tint = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'violet';
@@ -21,10 +22,20 @@ export function TintIcon({ icon: Icon, tint = 'info', className }: { icon: Lucid
   );
 }
 
+/** HeroUI Chip colour per tint (soft variant). Violet has no HeroUI colour, so it keeps its own tint classes on a default chip. */
+const CHIP_COLOR = {
+  success: 'success',
+  warning: 'warning',
+  danger: 'danger',
+  info: 'accent',
+  neutral: 'default',
+  violet: 'default',
+} as const satisfies Record<Tint, 'success' | 'warning' | 'danger' | 'accent' | 'default'>;
+
 export function StatusChip({ tint = 'neutral', children, className }: { tint?: Tint; children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap', TINT[tint], className)}>
+    <Chip color={CHIP_COLOR[tint]} variant="soft" className={cn('gap-1 px-2 leading-4 whitespace-nowrap', tint === 'violet' && TINT.violet, className)}>
       {children}
-    </span>
+    </Chip>
   );
 }

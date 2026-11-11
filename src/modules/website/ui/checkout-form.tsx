@@ -1,6 +1,6 @@
 'use client';
 
-import { toast } from 'sonner';
+import { toast } from '@/ui/primitives/toast';
 import { WILAYA_CODE_PATTERN } from '@/core/tenancy/wilayas';
 import Link from 'next/link';
 import { useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';

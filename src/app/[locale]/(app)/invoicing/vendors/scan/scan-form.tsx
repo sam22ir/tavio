@@ -5,7 +5,7 @@ import { cn } from '@/ui/lib/cn';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
+import { toast } from '@/ui/primitives/toast';
 import { confirmVendorBillAction, scanVendorBillAction } from '@/modules/ai_features/ocr/actions';
 import { errorKey } from '@/modules/ai_features/errors';
 

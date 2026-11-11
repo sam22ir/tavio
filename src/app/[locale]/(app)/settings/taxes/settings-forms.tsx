@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/ui/primitives/toast';
 import { saveStampSettingsAction, setTaxRegimeAction } from '@/modules/l10n_dz/actions';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
