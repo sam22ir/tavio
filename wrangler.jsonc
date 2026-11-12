@@ -8,6 +8,10 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  // Pin the Worker near the database: Supabase aws-1-eu-west-3 (Paris) behind Hyperdrive. Each request makes several
+  // sequential Postgres round trips, so running next to the origin beats running next to the visitor.
+  // Static assets are still served from the edge nearest the visitor. Placement applies to fetch handlers only.
+  "placement": { "region": "aws:eu-west-3" },
   "triggers": { "crons": ["*/5 * * * *", "0 6 * * *"] },
   "hyperdrive": [
     {

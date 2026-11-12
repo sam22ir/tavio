@@ -3,6 +3,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { Bricolage_Grotesque, IBM_Plex_Sans_Arabic } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { routing, type Locale } from '@/i18n/routing';
+import { IntlScope } from '@/i18n/intl-scope';
 import { SiteFooter, SiteHeader } from '@/site/components';
 import '@/site/site.css';
 
@@ -30,10 +31,12 @@ export default async function SiteLayout({
     locale === 'ar' ? [plexArabic.variable] : [bricolage.variable];
 
   return (
+    <IntlScope namespaces={['site.nav', 'site_company.contact']}>
     <div data-locale={locale} className={`site flex min-h-[100dvh] flex-col ${fontVars.join(' ')}`}>
       <SiteHeader locale={locale} />
       <main className="flex-1">{children}</main>
       <SiteFooter locale={locale} />
     </div>
+    </IntlScope>
   );
 }
