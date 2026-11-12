@@ -235,6 +235,16 @@ export const leads = pgTable(
     index('leads_company_id_partner_id_idx').on(t.companyId, t.partnerId),
     index('leads_company_id_team_id_idx').on(t.companyId, t.teamId),
     index('leads_company_id_phone_idx').on(t.companyId, t.phone),
+    // List and board default sort, newest first.
+    index('leads_company_id_created_at_idx').on(t.companyId, t.createdAt.desc().nullsFirst()),
+    // Serves the "won this month" KPI (company, active, stage in won stages, won_at >= month start).
+    index('leads_company_id_active_won_at_idx').on(t.companyId, t.active, t.wonAt),
+    // Trigram indexes for the ilike '%term%' search. Created CONCURRENTLY by hand in prod: see drizzle/manual.
+    index('leads_name_trgm_idx').using('gin', t.name.op('gin_trgm_ops')),
+    index('leads_reference_trgm_idx').using('gin', t.reference.op('gin_trgm_ops')),
+    index('leads_contact_name_trgm_idx').using('gin', t.contactName.op('gin_trgm_ops')),
+    index('leads_phone_trgm_idx').using('gin', t.phone.op('gin_trgm_ops')),
+    index('leads_email_trgm_idx').using('gin', t.email.op('gin_trgm_ops')),
     uniqueIndex('leads_company_id_reference_key')
       .on(t.companyId, t.reference)
       .where(sql`${t.reference} is not null`),

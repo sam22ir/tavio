@@ -82,6 +82,11 @@ export const partners = pgTable(
     index('partners_company_id_active_idx').on(t.companyId, t.active),
     index('partners_company_id_display_name_idx').on(t.companyId, t.displayName),
     index('partners_company_id_phone_idx').on(t.companyId, t.phone),
+    // Trigram indexes for the ilike '%term%' search (partner list, lead and order search joins).
+    // Created CONCURRENTLY by hand in prod: see drizzle/manual.
+    index('partners_display_name_trgm_idx').using('gin', t.displayName.op('gin_trgm_ops')),
+    index('partners_phone_trgm_idx').using('gin', t.phone.op('gin_trgm_ops')),
+    index('partners_nif_trgm_idx').using('gin', t.nif.op('gin_trgm_ops')),
     index('partners_company_id_is_customer_idx')
       .on(t.companyId, t.isCustomer)
       .where(sql`${t.isCustomer}`),

@@ -231,6 +231,8 @@ export const creditPayments = pgTable(
       t.receivedAt,
     ),
     index('credit_sales_payments_company_state_idx').on(t.companyId, t.state),
+    // Serves the "received this month" KPI (company, state = posted, received_at >= month start).
+    index('credit_sales_payments_company_state_received_idx').on(t.companyId, t.state, t.receivedAt),
     uniqueIndex('credit_sales_payments_company_reference_key').on(t.companyId, t.reference),
     uniqueIndex('credit_sales_payments_company_method_external_ref_key')
       .on(t.companyId, t.method, t.externalRef)

@@ -56,6 +56,8 @@ export const saleOrders = pgTable(
     index('sale_orders_company_id_partner_id_idx').on(t.companyId, t.partnerId),
     index('sale_orders_company_id_order_date_idx').on(t.companyId, t.orderDate),
     index('sale_orders_company_id_number_idx').on(t.companyId, t.number),
+    // Trigram index for the ilike '%term%' search. Created CONCURRENTLY by hand in prod: see drizzle/manual.
+    index('sale_orders_number_trgm_idx').using('gin', t.number.op('gin_trgm_ops')),
     check('sale_orders_state_check', sql`${t.state} in ('draft', 'sent', 'confirmed', 'cancelled', 'done')`),
     check(
       'sale_orders_totals_check',
