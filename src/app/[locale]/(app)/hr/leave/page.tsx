@@ -94,10 +94,10 @@ export default async function LeavePage({
             </nav>
               <Card className="gap-4 p-5">
                 <div className="overflow-x-auto">
-                  <Table>
+                  <Table aria-label={t('leave.list')}>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>{t('fields.employee')}</TableHead>
+                        <TableHead isRowHeader>{t('fields.employee')}</TableHead>
                         <TableHead>{t('fields.leaveType')}</TableHead>
                         <TableHead>{t('fields.period')}</TableHead>
                         <TableHead>{t('fields.days')}</TableHead>

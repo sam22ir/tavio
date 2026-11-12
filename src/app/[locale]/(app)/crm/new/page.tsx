@@ -3,6 +3,8 @@ import { hasLocale } from 'next-intl';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import { withPageCtx } from '@/core/actions/page-ctx';
+import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import { RecordForm } from '@/ui/views/record-form';
 import * as crm from '@/modules/crm/service';
 import { createLeadFormAction } from '@/modules/crm/actions';
@@ -46,14 +48,19 @@ export default async function NewLeadPage({
       {pipeline ? (
         <>
           <form method="get" className="flex items-center gap-2 text-sm">
-            <label htmlFor="pipeline-select">{t('pipelineFilter')}</label>
-            <select id="pipeline-select" name="pipeline" defaultValue={pipeline.pipelineId}>
-              {pipeline.pipelines.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+            <Label id="pipeline-select-label">{t('pipelineFilter')}</Label>
+            <div className="w-52">
+              <Select name="pipeline" aria-labelledby="pipeline-select-label" defaultValue={pipeline.pipelineId}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {pipeline.pipelines.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <button type="submit" className="h-9 rounded-2xl border border-separator px-3">
               {t('applyFilter')}
             </button>

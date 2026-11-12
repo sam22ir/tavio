@@ -12,11 +12,10 @@ import {
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 
 type Status = { kind: 'ok' | 'error'; text: string } | null;
 
-const SELECT_CLASS =
-  'w-full text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
 
 export function LoadDefaultsButton() {
   const t = useTranslations('l10n');
@@ -95,27 +94,27 @@ export function TaxForm() {
         <Label htmlFor="tax-name">{t('fields.name')}</Label>
         <Input id="tax-name" name="name" required maxLength={100} />
       </div>
-      <div className="grid gap-1.5">
-        <Label htmlFor="tax-kind">{t('fields.kind')}</Label>
-        <select id="tax-kind" name="kind" className={SELECT_CLASS} defaultValue="tva">
-          <option value="tva">{t('options.kind.tva')}</option>
-          <option value="tap">{t('options.kind.tap')}</option>
-          <option value="retenue_source">{t('options.kind.retenue_source')}</option>
-          <option value="other">{t('options.kind.other')}</option>
-        </select>
-      </div>
+      <Select name="kind" label={t('fields.kind')} defaultValue="tva">
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="tva">{t('options.kind.tva')}</SelectItem>
+          <SelectItem value="tap">{t('options.kind.tap')}</SelectItem>
+          <SelectItem value="retenue_source">{t('options.kind.retenue_source')}</SelectItem>
+          <SelectItem value="other">{t('options.kind.other')}</SelectItem>
+        </SelectContent>
+      </Select>
       <div className="grid gap-1.5">
         <Label htmlFor="tax-rate">{t('fields.rate')}</Label>
         <Input id="tax-rate" name="rate" inputMode="decimal" required placeholder="19" />
       </div>
-      <div className="grid gap-1.5">
-        <Label htmlFor="tax-scope">{t('fields.scope')}</Label>
-        <select id="tax-scope" name="scope" className={SELECT_CLASS} defaultValue="both">
-          <option value="sale">{t('options.scope.sale')}</option>
-          <option value="purchase">{t('options.scope.purchase')}</option>
-          <option value="both">{t('options.scope.both')}</option>
-        </select>
-      </div>
+      <Select name="scope" label={t('fields.scope')} defaultValue="both">
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="sale">{t('options.scope.sale')}</SelectItem>
+          <SelectItem value="purchase">{t('options.scope.purchase')}</SelectItem>
+          <SelectItem value="both">{t('options.scope.both')}</SelectItem>
+        </SelectContent>
+      </Select>
       <div className="grid gap-1.5">
         <Label htmlFor="tax-legal">{t('fields.legalRef')}</Label>
         <Input id="tax-legal" name="legalRef" maxLength={500} />
@@ -131,12 +130,8 @@ export function TaxForm() {
         <Input id="tax-to" name="validTo" type="date" />
       </div>
       <div className="flex flex-col gap-2 text-sm sm:col-span-2">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="isDefaultSale" className="size-4" /> {t('fields.isDefaultSale')}
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="isDefaultPurchase" className="size-4" /> {t('fields.isDefaultPurchase')}
-        </label>
+        <Input type="checkbox" name="isDefaultSale" label={t('fields.isDefaultSale')} />
+        <Input type="checkbox" name="isDefaultPurchase" label={t('fields.isDefaultPurchase')} />
       </div>
       <div className="flex flex-col gap-2 sm:col-span-2">
         <Button type="submit" disabled={pending} className="w-full sm:w-auto">

@@ -10,6 +10,7 @@ import { openSessionForm } from '@/modules/pos/actions';
 import { listSessions } from '@/modules/pos/service/queries';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
+import { Field } from '@/ui/primitives/field';
 import { Card } from '@/ui/primitives/card';
 
 export default async function PosSessionsPage({
@@ -34,10 +35,9 @@ export default async function PosSessionsPage({
 
             <Card className="gap-4 p-5">
  <form action={openSessionForm} className="flex flex-col gap-2 sm:max-w-sm">
-        <label className="flex flex-col gap-1 text-sm">
-          {t('sessions.openingCash')}
-          <Input name="openingCash" inputMode="decimal" required className="min-h-11" />
-        </label>
+        <Field label={t('sessions.openingCash')}>
+          <Input name="openingCash" inputMode="decimal" required />
+        </Field>
         <Button type="submit" className="min-h-11">
           {t('sessions.open')}
         </Button>

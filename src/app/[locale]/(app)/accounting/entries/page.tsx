@@ -36,6 +36,7 @@ export default async function EntriesPage({
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t('entries.title')}</h1>
       <DataList
+        label={t('entries.title')}
         entity={entryEntity}
         result={result}
         query={query}

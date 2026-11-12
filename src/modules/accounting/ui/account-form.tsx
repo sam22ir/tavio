@@ -8,6 +8,7 @@ import { archiveAccountButton, createAccountForm, updateAccountForm } from '../a
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import type { FormState } from '@/core/entities/types';
 
 export interface AccountFormValues {
@@ -52,18 +53,15 @@ export function AccountForm({ account, locale }: { account?: AccountFormValues; 
           <Label htmlFor="acc-name">{t('fields.name')}</Label>
           <Input id="acc-name" name="name" defaultValue={account?.name ?? ''} required maxLength={160} />
         </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="acc-type">{t('fields.type')}</Label>
-          <select id="acc-type" name="type" defaultValue={account?.type ?? 'asset'} className="text-sm">
+        <Select name="type" label={t('fields.type')} defaultValue={account?.type ?? 'asset'}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
             {TYPES.map((ty) => (
-              <option key={ty} value={ty}>{t(`options.type.${ty}`)}</option>
+              <SelectItem key={ty} value={ty}>{t(`options.type.${ty}`)}</SelectItem>
             ))}
-          </select>
-        </div>
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" name="reconcilable" defaultChecked={account?.reconcilable ?? false} className="size-4" />
-          {t('fields.reconcilable')}
-        </label>
+          </SelectContent>
+        </Select>
+        <Input type="checkbox" name="reconcilable" label={t('fields.reconcilable')} defaultChecked={account?.reconcilable ?? false} className="min-h-11" />
         <div className="flex flex-wrap gap-2 sm:col-span-2">
           <Button type="submit" className="min-h-11" disabled={pending || account?.archived}>
             {account ? t('form.save') : t('form.create')}

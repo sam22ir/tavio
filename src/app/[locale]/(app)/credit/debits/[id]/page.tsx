@@ -78,54 +78,52 @@ export default async function DebitBatchPage({ params }: { params: Promise<{ loc
       ) : null}
 
       <Card className="gap-4 p-5">
-        <div className="overflow-x-auto rounded-2xl bg-surface-secondary/60">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('debits.table.reference')}</TableHead>
-                <TableHead>{t('debits.table.contract')}</TableHead>
-                <TableHead>{t('debits.table.customer')}</TableHead>
-                <TableHead>{t('debits.table.account')}</TableHead>
-                <TableHead>{t('debits.table.due')}</TableHead>
-                <TableHead className="text-end">{t('debits.table.amount')}</TableHead>
-                <TableHead>{t('debits.table.status')}</TableHead>
-                {open && canWrite ? <TableHead>{t('debits.table.actions')}</TableHead> : null}
+        <Table aria-label={t('debits.title')}>
+          <TableHeader>
+            <TableRow>
+              <TableHead isRowHeader>{t('debits.table.reference')}</TableHead>
+              <TableHead>{t('debits.table.contract')}</TableHead>
+              <TableHead>{t('debits.table.customer')}</TableHead>
+              <TableHead>{t('debits.table.account')}</TableHead>
+              <TableHead>{t('debits.table.due')}</TableHead>
+              <TableHead className="text-end">{t('debits.table.amount')}</TableHead>
+              <TableHead>{t('debits.table.status')}</TableHead>
+              {open && canWrite ? <TableHead>{t('debits.table.actions')}</TableHead> : null}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map((i) => (
+              <TableRow key={i.id}>
+                <TableCell dir="ltr" className="text-start">{i.reference}</TableCell>
+                <TableCell>
+                  <Link href={`/credit/contracts/${i.contractId}`} className="underline">
+                    {i.contractReference}
+                  </Link>
+                </TableCell>
+                <TableCell>{i.partnerName}</TableCell>
+                <TableCell dir="ltr" className="text-start">{maskCcpAccount(i.ccpAccount)}</TableCell>
+                <TableCell dir="ltr" className="text-start">{i.dueDate}</TableCell>
+                <TableCell className="text-end tabular-nums">{formatDzd(i.amountCents as Cents, loc)}</TableCell>
+                <TableCell>
+                  <div className="flex flex-col gap-1">
+                    <StatusChip tint={ITEM_TINT[i.status] ?? 'neutral'}>{t(`debits.item.${i.status}`)}</StatusChip>
+                    {i.reason ? <span className="text-xs text-muted">{reasonText(i.reason)}</span> : null}
+                    {i.settledOn ? (
+                      <span className="text-xs text-muted" dir="ltr">
+                        {i.settledOn}
+                      </span>
+                    ) : null}
+                  </div>
+                </TableCell>
+                {open && canWrite ? (
+                  <TableCell>
+                    <ItemActions itemId={i.id} status={i.status} />
+                  </TableCell>
+                ) : null}
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((i) => (
-                <TableRow key={i.id}>
-                  <TableCell dir="ltr" className="text-start">{i.reference}</TableCell>
-                  <TableCell>
-                    <Link href={`/credit/contracts/${i.contractId}`} className="underline">
-                      {i.contractReference}
-                    </Link>
-                  </TableCell>
-                  <TableCell>{i.partnerName}</TableCell>
-                  <TableCell dir="ltr" className="text-start">{maskCcpAccount(i.ccpAccount)}</TableCell>
-                  <TableCell dir="ltr" className="text-start">{i.dueDate}</TableCell>
-                  <TableCell className="text-end tabular-nums">{formatDzd(i.amountCents as Cents, loc)}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-col gap-1">
-                      <StatusChip tint={ITEM_TINT[i.status] ?? 'neutral'}>{t(`debits.item.${i.status}`)}</StatusChip>
-                      {i.reason ? <span className="text-xs text-muted">{reasonText(i.reason)}</span> : null}
-                      {i.settledOn ? (
-                        <span className="text-xs text-muted" dir="ltr">
-                          {i.settledOn}
-                        </span>
-                      ) : null}
-                    </div>
-                  </TableCell>
-                  {open && canWrite ? (
-                    <TableCell>
-                      <ItemActions itemId={i.id} status={i.status} />
-                    </TableCell>
-                  ) : null}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </Table>
       </Card>
       </DebitDateProvider>
     </div>

@@ -36,16 +36,10 @@ export function DocumentRequirementsSettings({ rows }: { rows: RequirementView[]
         {rows.map((row) => (
           <li key={row.id} className="flex flex-wrap items-center gap-4 text-sm">
             <span className="grow">{row.name}</span>
-            <label className="flex items-center gap-1">
-              <input type="checkbox" checked={row.required} disabled={pending}
-                onChange={(e) => save({ id: row.id, name: row.name, required: e.target.checked, active: row.active })} />
-              {t('required')}
-            </label>
-            <label className="flex items-center gap-1">
-              <input type="checkbox" checked={row.active} disabled={pending}
-                onChange={(e) => save({ id: row.id, name: row.name, required: row.required, active: e.target.checked })} />
-              {t('active')}
-            </label>
+            <Input type="checkbox" label={t('required')} checked={row.required} disabled={pending}
+              onChange={(e) => save({ id: row.id, name: row.name, required: e.target.checked, active: row.active })} />
+            <Input type="checkbox" label={t('active')} checked={row.active} disabled={pending}
+              onChange={(e) => save({ id: row.id, name: row.name, required: row.required, active: e.target.checked })} />
           </li>
         ))}
       </ul>

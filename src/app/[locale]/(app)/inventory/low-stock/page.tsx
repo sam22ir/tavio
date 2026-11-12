@@ -9,6 +9,7 @@ import { lowStock } from '@/modules/inventory/service/stock';
 import { listWarehouses } from '@/modules/inventory/service/warehouses';
 import { ActionForm } from '@/modules/inventory/ui/action-form';
 import { Card } from '@/ui/primitives/card';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/ui/primitives/table';
 
 export default async function LowStockPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -28,28 +29,28 @@ export default async function LowStockPage({ params }: { params: Promise<{ local
         ) : (
           <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-default/50">
-                    <tr>
-                      <th className="p-3 text-start font-medium">{t('fields.product')}</th>
-                      <th className="p-3 text-start font-medium">{t('fields.warehouse')}</th>
-                      <th className="p-3 text-end font-medium">{t('fields.on_hand')}</th>
-                      <th className="p-3 text-end font-medium">{t('fields.min_qty')}</th>
-                      <th className="p-3 text-end font-medium">{t('fields.to_order')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table aria-label={t('low_stock.title')}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead isRowHeader>{t('fields.product')}</TableHead>
+                      <TableHead>{t('fields.warehouse')}</TableHead>
+                      <TableHead className="text-end">{t('fields.on_hand')}</TableHead>
+                      <TableHead className="text-end">{t('fields.min_qty')}</TableHead>
+                      <TableHead className="text-end">{t('fields.to_order')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {low.value.map((row) => (
-                      <tr key={row.reorderRuleId} className="border-t">
-                        <td className="p-3 break-words">{row.productName}</td>
-                        <td className="p-3 break-words">{row.warehouseName}</td>
-                        <td className="p-3 text-end tabular-nums">{row.onHand}</td>
-                        <td className="p-3 text-end tabular-nums">{row.minQty}</td>
-                        <td className="p-3 text-end tabular-nums">{row.toOrder}</td>
-                      </tr>
+                      <TableRow key={row.reorderRuleId}>
+                        <TableCell className="break-words">{row.productName}</TableCell>
+                        <TableCell className="break-words">{row.warehouseName}</TableCell>
+                        <TableCell className="text-end">{row.onHand}</TableCell>
+                        <TableCell className="text-end">{row.minQty}</TableCell>
+                        <TableCell className="text-end">{row.toOrder}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
           </Card>
         )

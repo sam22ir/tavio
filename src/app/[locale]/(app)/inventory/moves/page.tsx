@@ -9,6 +9,7 @@ import { listMoves } from '@/modules/inventory/service/moves';
 import { Button, buttonVariants } from '@/ui/primitives/button';
 import { cn } from '@/ui/lib/cn';
 import { Card } from '@/ui/primitives/card';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/ui/primitives/table';
 
 export default async function MovesPage({
   params,
@@ -41,32 +42,32 @@ export default async function MovesPage({
         ) : (
           <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-default/50">
-                    <tr>
-                      <th className="p-3 text-start font-medium">{t('fields.reference')}</th>
-                      <th className="p-3 text-start font-medium">{t('fields.product')}</th>
-                      <th className="p-3 text-end font-medium">{t('fields.quantity')}</th>
-                      <th className="p-3 text-start font-medium">{t('fields.from')} → {t('fields.to')}</th>
-                      <th className="p-3 text-start font-medium">{t('fields.state')}</th>
-                      <th className="p-3 text-start font-medium" />
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table aria-label={t('moves.title')}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead isRowHeader>{t('fields.reference')}</TableHead>
+                      <TableHead>{t('fields.product')}</TableHead>
+                      <TableHead className="text-end">{t('fields.quantity')}</TableHead>
+                      <TableHead>{t('fields.from')} → {t('fields.to')}</TableHead>
+                      <TableHead>{t('fields.state')}</TableHead>
+                      <TableHead />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {result.value.map((row) => (
-                      <tr key={row.id} className="border-t">
-                        <td className="p-3">
+                      <TableRow key={row.id}>
+                        <TableCell>
                           <Link href={`/${currentLocale}/inventory/moves/${row.id}`} className="hover:underline">
                             {row.reference}
                           </Link>
-                        </td>
-                        <td className="p-3 break-words">{row.productName}</td>
-                        <td className="p-3 text-end tabular-nums">{row.quantity}</td>
-                        <td className="p-3 break-words">
+                        </TableCell>
+                        <TableCell className="break-words">{row.productName}</TableCell>
+                        <TableCell className="text-end">{row.quantity}</TableCell>
+                        <TableCell className="break-words">
                           {row.fromLocationName} → {row.toLocationName}
-                        </td>
-                        <td className="p-3">{t(`options.state.${row.state}`)}</td>
-                        <td className="p-3">
+                        </TableCell>
+                        <TableCell>{t(`options.state.${row.state}`)}</TableCell>
+                        <TableCell>
                           {row.state === 'draft' ? (
                             <form action={validateMoveForm}>
                               <input type="hidden" name="id" value={row.id} />
@@ -75,11 +76,11 @@ export default async function MovesPage({
                               </Button>
                             </form>
                           ) : null}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
           </Card>
         )

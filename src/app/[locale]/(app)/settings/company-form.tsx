@@ -1,12 +1,13 @@
 'use client';
 
-import { inputVariants } from '@heroui/styles';
-import { cn } from '@/ui/lib/cn';
 import { useActionState } from 'react';
 import { useTranslations } from 'next-intl';
 import { WILAYAS } from '@/core/tenancy/wilayas';
 import { updateCompanyIdentity, type CompanyFormState } from './actions';
 import { Card } from '@/ui/primitives/card';
+import { Field } from '@/ui/primitives/field';
+import { Input } from '@/ui/primitives/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 
 export interface CompanyFormValues {
   legalName: string;
@@ -24,17 +25,14 @@ export interface CompanyFormValues {
   logoUrl: string | null;
 }
 
-const inputCls = cn(inputVariants({ variant: 'primary' }), 'min-h-11 w-full rounded-full px-4 text-sm');
-
 export function CompanyForm({ values }: { values: CompanyFormValues }) {
   const t = useTranslations('settings.company');
   const [state, action, pending] = useActionState<CompanyFormState, FormData>(updateCompanyIdentity, { status: 'idle' });
 
   const field = (name: keyof Omit<CompanyFormValues, 'logoUrl' | 'wilayaCode'>, required = false) => (
-    <label key={name} className="flex flex-col gap-1 text-sm">
-      {t(`fields.${name}`)}
-      <input name={name} defaultValue={values[name]} required={required} maxLength={255} className={inputCls} />
-    </label>
+    <Field key={name} label={t(`fields.${name}`)}>
+      <Input name={name} defaultValue={values[name]} required={required} maxLength={255} />
+    </Field>
   );
 
   return (
@@ -59,21 +57,20 @@ export function CompanyForm({ values }: { values: CompanyFormValues }) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {field('legalName', true)}
         {field('displayName', true)}
-        <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-          {t('fields.address')}
-          <input name="address" defaultValue={values.address} maxLength={255} className={inputCls} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {t('fields.wilayaCode')}
-          <select name="wilayaCode" defaultValue={values.wilayaCode} className="min-h-11 w-full text-sm">
-            <option value="">—</option>
+        <Field label={t('fields.address')} className="sm:col-span-2">
+          <Input name="address" defaultValue={values.address} maxLength={255} />
+        </Field>
+        <Select name="wilayaCode" label={t('fields.wilayaCode')} placeholder="—" defaultValue={values.wilayaCode}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">—</SelectItem>
             {WILAYAS.map((w) => (
-              <option key={w.code} value={w.code}>
-                {w.code} · {w.name}
-              </option>
+              <SelectItem key={w.code} value={w.code}>
+                {`${w.code} · ${w.name}`}
+              </SelectItem>
             ))}
-          </select>
-        </label>
+          </SelectContent>
+        </Select>
         {field('phone')}
         {field('email')}
         {field('nif')}
@@ -95,7 +92,7 @@ export function CompanyForm({ values }: { values: CompanyFormValues }) {
         ) : (
           <p className="text-muted">{t('noLogo')}</p>
         )}
-        <input type="file" name="logo" accept="image/jpeg,image/png,image/webp,application/pdf" className="text-sm" />
+        <Input type="file" name="logo" aria-label={t('fields.logo')} accept="image/jpeg,image/png,image/webp,application/pdf" className="text-sm" />
       </div>
 
       <button type="submit" disabled={pending} className="min-h-11 w-fit rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-50">

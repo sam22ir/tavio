@@ -27,6 +27,7 @@ export default async function PaymentsPage({
     <section className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t('menu.payments')}</h1>
       <DataList
+        label={t('menu.payments')}
         entity={paymentEntity}
         result={result}
         query={query}

@@ -40,6 +40,7 @@ export default async function ContractsPage({
       </div>
 
       <DataList
+        label={t('contract.title')}
         entity={contractEntity}
         result={{ ...result, rows }}
         query={query}

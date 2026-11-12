@@ -32,6 +32,7 @@ export default async function MarketingPage({
       <h1 className="text-2xl font-semibold tracking-tight">{t('page.title')}</h1>
       {result.ok ? (
         <DataList
+          label={t('page.title')}
           entity={campaignEntity}
           result={result.value}
           query={query}

@@ -48,8 +48,7 @@ function GuarantorFields({ defaults, idPrefix }: { defaults?: GuarantorView; idP
       </div>
       <div className="flex flex-col gap-1 sm:col-span-2">
         <Label htmlFor={`${idPrefix}-idDocument`}>{t('idDocument')}</Label>
-        <input id={`${idPrefix}-idDocument`} name="idDocument" type="file" accept={ID_ACCEPT}
-          className="block text-sm file:me-3 file:rounded-md file:border file:px-3 file:py-2" />
+        <Input id={`${idPrefix}-idDocument`} name="idDocument" type="file" accept={ID_ACCEPT} />
         {defaults?.hasIdDocument ? <span className="text-xs text-muted">{t('idDocumentAttached')}</span> : null}
       </div>
     </div>

@@ -30,10 +30,10 @@ export default async function JournalsPage({ params }: { params: Promise<{ local
       </section>
         <Card className="gap-4 p-5">
           <div className="overflow-x-auto">
-            <Table>
+            <Table aria-label={t('journals.title')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('fields.code')}</TableHead>
+                  <TableHead isRowHeader>{t('fields.code')}</TableHead>
                   <TableHead>{t('fields.name')}</TableHead>
                   <TableHead>{t('fields.type')}</TableHead>
                 </TableRow>

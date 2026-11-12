@@ -3,15 +3,16 @@ import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { EntityDef, FieldDef, ListQuery, ListResult, Row } from '@/core/entities/types';
 import { toSearchParams } from '@/core/entities/list-query';
-import { cn } from '@/ui/lib/cn';
 import { SearchBar } from './search-bar';
 import { Pagination } from './pagination';
 import { isStatusField, toneForStatus } from '@/ui/blocks/status';
 import { StatusChip, TintIcon } from '@/ui/blocks/tint';
-import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown, Inbox } from 'lucide-react';
+import { Inbox } from 'lucide-react';
 import { formatCell } from './format';
 import { isExportableEntity } from './io-columns';
-import { buttonVariants } from '@/ui/primitives/button';
+import { Card } from '@/ui/primitives/card';
+import { DataTable } from './data-table';
+import { ExportMenu as ExportMenuClient } from './export-menu';
 
 interface DataListProps {
   entity: EntityDef;
@@ -20,6 +21,8 @@ interface DataListProps {
   basePath: string;
   rowHref?: (r: Row) => string;
   actions?: ReactNode;
+  /** Accessible name of the table. Defaults to the record-title field's label. */
+  label?: string;
 }
 
 type Locale = 'fr' | 'ar' | 'en';
@@ -34,7 +37,7 @@ function sortHref(basePath: string, query: ListQuery, field: string): string {
   return `${basePath}?${qs}`;
 }
 
-export async function DataList({ entity, result, query, basePath, rowHref, actions }: DataListProps) {
+export async function DataList({ entity, result, query, basePath, rowHref, actions, label }: DataListProps) {
   const t = await getTranslations();
   const locale = (await getLocale()) as Locale;
 
@@ -66,12 +69,12 @@ export async function DataList({ entity, result, query, basePath, rowHref, actio
   };
 
   return (
-    <section className="app-panel flex flex-col">
+    <Card className="gap-0 py-0">
       {/* Toolbar: search and filter chips, then the page's actions. Its controls are compact on desktop. */}
       <div className="flex flex-col gap-3 border-b p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between md:px-4">
         <SearchBar entity={entity} query={query} />
         {actions || exportable ? (
-          <div className="flex flex-wrap items-center gap-2 md:[&_a]:min-h-9 md:[&_summary]:min-h-9">
+          <div className="flex flex-wrap items-center gap-2 md:[&_a]:min-h-9 md:[&_button]:min-h-9">
             {actions}
             {exportable ? <ExportMenu entityName={entity.name} query={query} locale={locale} /> : null}
           </div>
@@ -85,60 +88,24 @@ export async function DataList({ entity, result, query, basePath, rowHref, actio
         </div>
       ) : (
         <>
-          {/* Desktop: table with sortable headers */}
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full text-sm">
-              <thead className="text-xs text-muted">
-                <tr className="border-b">
-                  {listFields.map((field) => {
-                    const active = query.sort === field.name;
-                    const SortIcon = active ? (query.dir === 'desc' ? ArrowDown : ArrowUp) : ChevronsUpDown;
-                    return (
-                      <th key={field.name} scope="col" className="h-10 px-4 text-start font-medium whitespace-nowrap">
-                        <Link
-                          href={sortHref(basePath, query, field.name)}
-                          aria-sort={active ? (query.dir === 'desc' ? 'descending' : 'ascending') : undefined}
-                          className={cn('group inline-flex items-center gap-1 hover:text-foreground', active && 'text-foreground')}
-                        >
-                          {t(field.label)}
-                          <SortIcon aria-hidden="true" className={cn('size-3', !active && 'opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60')} />
-                        </Link>
-                      </th>
-                    );
-                  })}
-                  {rowHref ? <th scope="col" className="w-10" /> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {result.rows.map((row) => (
-                  <tr key={row.id} className="group border-b last:border-b-0 hover:bg-surface-secondary">
-                    {listFields.map((field, i) => (
-                      <td key={field.name} className={cn('h-12 max-w-72 truncate px-4 text-start tabular-nums', i === 0 && 'font-medium')}>
-                        {i === 0 && rowHref ? (
-                          <Link href={rowHref(row)} className="hover:underline">
-                            {cell(field, row)}
-                          </Link>
-                        ) : (
-                          cell(field, row)
-                        )}
-                      </td>
-                    ))}
-                    {rowHref ? (
-                      <td className="w-10 pe-2 text-end">
-                        <Link
-                          href={rowHref(row)}
-                          aria-label={t('views.open')}
-                          title={t('views.open')}
-                          className="inline-flex size-8 items-center justify-center rounded-lg text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:bg-default hover:text-foreground focus-visible:opacity-100"
-                        >
-                          <ChevronRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
-                        </Link>
-                      </td>
-                    ) : null}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          {/* Desktop: HeroUI table, sorted by the URL */}
+          <div className="hidden md:block">
+            <DataTable
+              label={label ?? (labelField ? t(labelField.label) : entity.name)}
+              openLabel={rowHref ? t('views.open') : undefined}
+              columns={listFields.map((field) => ({
+                id: field.name,
+                label: t(field.label),
+                sortHref: sortHref(basePath, query, field.name),
+                active: query.sort === field.name,
+                dir: query.dir === 'desc' ? 'desc' : 'asc',
+              }))}
+              rows={result.rows.map((row) => ({
+                id: String(row.id),
+                href: rowHref?.(row),
+                cells: Object.fromEntries(listFields.map((field) => [field.name, cell(field, row)])),
+              }))}
+            />
           </div>
 
           {/* Mobile: one stacked row per record */}
@@ -167,11 +134,11 @@ export async function DataList({ entity, result, query, basePath, rowHref, actio
       <div className="border-t px-4 py-2.5">
         <Pagination basePath={basePath} query={query} total={result.total} />
       </div>
-    </section>
+    </Card>
   );
 }
 
-/** Export dropdown. Plain links, so it works without client JS. Keeps the current filters, search and sort. */
+/** Export dropdown. Plain download links. Keeps the current filters, search and sort. */
 async function ExportMenu({ entityName, query, locale }: { entityName: string; query: ListQuery; locale: Locale }) {
   const t = await getTranslations('io.export');
   const base = `/${locale}/export/${entityName}`;
@@ -182,18 +149,5 @@ async function ExportMenu({ entityName, query, locale }: { entityName: string; q
     { href: href('format=csv&sep=;'), label: t('csv_semicolon') },
     { href: href('format=xlsx'), label: t('xlsx') },
   ];
-  return (
-    <details className="relative">
-      <summary className={cn(buttonVariants({ variant: 'outline' }), 'cursor-pointer list-none')}>{t('button')}</summary>
-      <ul className="absolute end-0 z-10 mt-1 min-w-56 rounded-2xl bg-surface p-1.5 shadow-lg">
-        {items.map((item) => (
-          <li key={item.label}>
-            <a href={item.href} className="block rounded-xl px-3 py-2 text-sm hover:bg-default/40">
-              {item.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
+  return <ExportMenuClient label={t('button')} items={items} />;
 }

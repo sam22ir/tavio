@@ -26,7 +26,7 @@
     "typeKey": "Clé du type d'activité",
     "summary": "Résumé de l'activité",
     "dueInDays": "Échéance (jours)",
-    "body": "Texte de la note. Utilisez {champ} pour les valeurs",
+    "body": "Texte de la note. Utilisez '{champ}' pour les valeurs",
     "url": "URL du webhook (https)",
     "active": "Active",
     "kind": "Type de règle",
@@ -36,14 +36,14 @@
     "ownerField": "Champ de la charge contenant le responsable (optionnel)",
     "cancelPrevious": "Annuler d'abord les plans précédents du dossier",
     "updates": "Champs à modifier, un par ligne : champ=valeur",
-    "steps": "Étapes (liste JSON de {action, config})"
+    "steps": "Étapes (liste JSON de '{action, config}')"
   },
   "hints": {
     "condition": "Laissez le champ vide pour exécuter sur chaque événement. Les montants sont comparés comme des nombres.",
-    "body": "Exemple : paiement de {totalCents} centimes enregistré.",
+    "body": "Exemple : paiement de '{totalCents}' centimes enregistré.",
     "time": "Exécutée une fois par dossier, le premier jour où la date plus le délai est passée. Utilisez le nom de colonne, par exemple stage_entered_at.",
     "updates": "Champs autorisés : prospect channel, expected_close_date, probability, status (pas lost ni won). Contrat : bo_owner_id, decision_reason, next_action, bank_name, bank_reference, central_risk_result. L'état du contrat ne se modifie pas ici.",
-    "steps": "Chaque étape : {\"action\": \"post_note\", \"config\": {...}}. 10 étapes au maximum, pas de multi imbriqué."
+    "steps": "Chaque étape : '{\"action\": \"post_note\", \"config\": {...}}'. 10 étapes au maximum, pas de multi imbriqué."
   },
   "triggers": {
     "sales_order_confirmed": "Commande client confirmée",

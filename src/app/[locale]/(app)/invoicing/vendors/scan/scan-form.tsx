@@ -1,15 +1,15 @@
 'use client';
 
-import { inputVariants } from '@heroui/styles';
-import { cn } from '@/ui/lib/cn';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
+import { Field } from '@/ui/primitives/field';
+import { Input } from '@/ui/primitives/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import { toast } from '@/ui/primitives/toast';
 import { confirmVendorBillAction, scanVendorBillAction } from '@/modules/ai_features/ocr/actions';
 import { errorKey } from '@/modules/ai_features/errors';
 
-const INPUT = cn(inputVariants({ variant: 'primary' }), 'min-h-11 w-full rounded-full px-4 text-sm');
 const MAX_BYTES = 5 * 1024 * 1024;
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -87,7 +87,7 @@ export function ScanForm({ lookups, today }: {
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3">
         <p className="text-sm text-muted">{t('scan.hint')}</p>
-        <input type="file" accept={TYPES.join(',')} capture="environment" onChange={(e) => pick(e.target.files?.[0])} className="text-sm" />
+        <Input type="file" aria-label={t('scan.hint')} accept={TYPES.join(',')} capture="environment" onChange={(e) => pick(e.target.files?.[0])} className="text-sm" />
         {file ? <p className="text-sm">{file.name}</p> : null}
         <button type="button" disabled={!file || pending} onClick={scan} className="min-h-11 rounded-md bg-primary px-4 text-primary-foreground disabled:opacity-50">
           {pending && !lines ? t('scan.scanning') : t('scan.run')}
@@ -97,32 +97,33 @@ export function ScanForm({ lookups, today }: {
       {lines ? (
         <section className="flex flex-col gap-4">
           <h2 className="font-medium">{t('scan.review')}</h2>
-          <label className="flex flex-col gap-1 text-sm">
-            {t('scan.supplier')}
-            <select className="min-h-11 w-full text-sm" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
-              <option value="">—</option>
-              {lookups.partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </label>
+          <Select label={t('scan.supplier')} placeholder="—" value={supplierId} onValueChange={setSupplierId}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">—</SelectItem>
+              {lookups.partners.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
           <div className="grid gap-3 md:grid-cols-2">
-            <label className="flex flex-col gap-1 text-sm">
-              {t('scan.number')}
-              <input className={INPUT} value={number} onChange={(e) => setNumber(e.target.value)} />
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              {t('scan.date')}
-              <input type="date" className={INPUT} value={date} onChange={(e) => setDate(e.target.value)} />
-            </label>
+            <Field label={t('scan.number')}>
+              <Input value={number} onChange={(e) => setNumber(e.target.value)} />
+            </Field>
+            <Field label={t('scan.date')}>
+              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </Field>
           </div>
           {lines.map((l, i) => (
             <div key={i} className="grid gap-2 rounded-2xl bg-surface-secondary p-3 md:grid-cols-[2fr_1fr_1fr_1fr]">
-              <input className={INPUT} aria-label={t('scan.description')} value={l.description} onChange={(e) => patchLine(i, { description: e.target.value })} />
-              <input className={INPUT} aria-label={t('scan.qty')} inputMode="decimal" value={l.quantity} onChange={(e) => patchLine(i, { quantity: e.target.value })} />
-              <input className={INPUT} aria-label={t('scan.unitPrice')} inputMode="decimal" value={l.unitPrice} onChange={(e) => patchLine(i, { unitPrice: e.target.value })} />
-              <select className="min-h-11 w-full text-sm" aria-label={t('scan.tax')} value={l.taxId} onChange={(e) => patchLine(i, { taxId: e.target.value })}>
-                <option value="">—</option>
-                {lookups.taxes.map((tx) => <option key={tx.id} value={tx.id}>{tx.name}</option>)}
-              </select>
+              <Input aria-label={t('scan.description')} value={l.description} onChange={(e) => patchLine(i, { description: e.target.value })} />
+              <Input aria-label={t('scan.qty')} inputMode="decimal" value={l.quantity} onChange={(e) => patchLine(i, { quantity: e.target.value })} />
+              <Input aria-label={t('scan.unitPrice')} inputMode="decimal" value={l.unitPrice} onChange={(e) => patchLine(i, { unitPrice: e.target.value })} />
+              <Select aria-label={t('scan.tax')} placeholder="—" value={l.taxId} onValueChange={(v) => patchLine(i, { taxId: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">—</SelectItem>
+                  {lookups.taxes.map((tx) => <SelectItem key={tx.id} value={tx.id}>{tx.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
           ))}
           <button type="button" disabled={pending || !supplierId} onClick={confirm} className="min-h-11 rounded-md bg-primary px-4 text-primary-foreground disabled:opacity-50">

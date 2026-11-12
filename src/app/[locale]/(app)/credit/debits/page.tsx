@@ -54,41 +54,39 @@ export default async function DebitsPage({ params }: { params: Promise<{ locale:
         {data.batches.length === 0 ? (
           <p className="rounded-2xl bg-surface-secondary p-8 text-center text-sm text-muted">{t('debits.empty')}</p>
         ) : (
-          <div className="overflow-x-auto rounded-2xl bg-surface-secondary/60">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('debits.cols.number')}</TableHead>
-                  <TableHead>{t('debits.cols.month')}</TableHead>
-                  <TableHead>{t('debits.cols.status')}</TableHead>
-                  <TableHead>{t('debits.cols.items')}</TableHead>
-                  <TableHead>{t('debits.cols.progress')}</TableHead>
-                  <TableHead className="text-end">{t('debits.cols.total')}</TableHead>
+          <Table aria-label={t('debits.title')}>
+            <TableHeader>
+              <TableRow>
+                <TableHead isRowHeader>{t('debits.cols.number')}</TableHead>
+                <TableHead>{t('debits.cols.month')}</TableHead>
+                <TableHead>{t('debits.cols.status')}</TableHead>
+                <TableHead>{t('debits.cols.items')}</TableHead>
+                <TableHead>{t('debits.cols.progress')}</TableHead>
+                <TableHead className="text-end">{t('debits.cols.total')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.batches.map((b) => (
+                <TableRow key={b.id}>
+                  <TableCell>
+                    <Link href={`/credit/debits/${b.id}`} className="font-medium underline">
+                      {b.number}
+                    </Link>
+                  </TableCell>
+                  <TableCell dir="ltr" className="text-start">{b.periodMonth.slice(0, 7)}</TableCell>
+                  <TableCell>
+                    <StatusChip tint={BATCH_TINT[b.status] ?? 'neutral'}>{t(`debits.batch.${b.status}`)}</StatusChip>
+                  </TableCell>
+                  <TableCell className="tabular-nums">{b.items}</TableCell>
+                  <TableCell className="text-sm text-muted">
+                    {t('debits.summary.paid')} {b.paid} · {t('debits.summary.rejected')} {b.rejected}
+                    {b.needsReview > 0 ? ` · ${t('debits.summary.review')} ${b.needsReview}` : ''}
+                  </TableCell>
+                  <TableCell className="text-end tabular-nums">{formatDzd(b.totalCents as Cents, loc)}</TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.batches.map((b) => (
-                  <TableRow key={b.id}>
-                    <TableCell>
-                      <Link href={`/credit/debits/${b.id}`} className="font-medium underline">
-                        {b.number}
-                      </Link>
-                    </TableCell>
-                    <TableCell dir="ltr" className="text-start">{b.periodMonth.slice(0, 7)}</TableCell>
-                    <TableCell>
-                      <StatusChip tint={BATCH_TINT[b.status] ?? 'neutral'}>{t(`debits.batch.${b.status}`)}</StatusChip>
-                    </TableCell>
-                    <TableCell className="tabular-nums">{b.items}</TableCell>
-                    <TableCell className="text-sm text-muted">
-                      {t('debits.summary.paid')} {b.paid} · {t('debits.summary.rejected')} {b.rejected}
-                      {b.needsReview > 0 ? ` · ${t('debits.summary.review')} ${b.needsReview}` : ''}
-                    </TableCell>
-                    <TableCell className="text-end tabular-nums">{formatDzd(b.totalCents as Cents, loc)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+              ))}
+            </TableBody>
+          </Table>
         )}
       </Card>
     </div>

@@ -7,6 +7,7 @@ import type { FormState } from "@/core/entities/types"
 import { Button } from "@/ui/primitives/button"
 import { Input } from "@/ui/primitives/input"
 import { Label } from "@/ui/primitives/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/primitives/select"
 
 export interface TeamFormMember {
   userId: string
@@ -25,7 +26,6 @@ export function TeamForm({ team, members, action }: TeamFormProps) {
   const t = useTranslations("crm.ui")
   const [state, formAction, pending] = useActionState<FormState, FormData>(action, INITIAL_STATE)
   const nameId = `team-name-${team?.id ?? "new"}`
-  const leaderId = `team-leader-${team?.id ?? "new"}`
 
   return (
     <form action={formAction} className="flex flex-col gap-4 rounded-2xl bg-surface-secondary p-4">
@@ -36,35 +36,31 @@ export function TeamForm({ team, members, action }: TeamFormProps) {
         <Input id={nameId} name="name" required maxLength={120} defaultValue={team?.name ?? ""} />
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={leaderId}>{t("teamLeader")}</Label>
-        <select
-          id={leaderId}
-          name="leaderId"
-          defaultValue={team?.leaderId ?? ""}
-          className="text-sm"
-        >
-          <option value="">{t("noLeader")}</option>
+      <Select name="leaderId" label={t("teamLeader")} placeholder={t("noLeader")} defaultValue={team?.leaderId ?? ""}>
+        <SelectTrigger>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="">{t("noLeader")}</SelectItem>
           {members.map((m) => (
-            <option key={m.userId} value={m.userId}>
+            <SelectItem key={m.userId} value={m.userId}>
               {m.name}
-            </option>
+            </SelectItem>
           ))}
-        </select>
-      </div>
+        </SelectContent>
+      </Select>
 
       <fieldset className="flex flex-col gap-2">
         <legend className="text-sm font-medium">{t("teamMembers")}</legend>
         {members.map((m) => (
-          <label key={m.userId} className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="userIds"
-              value={m.userId}
-              defaultChecked={team?.memberIds.includes(m.userId) ?? false}
-            />
-            {m.name}
-          </label>
+          <Input
+            key={m.userId}
+            type="checkbox"
+            name="userIds"
+            value={m.userId}
+            label={m.name}
+            defaultChecked={team?.memberIds.includes(m.userId) ?? false}
+          />
         ))}
       </fieldset>
 

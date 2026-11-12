@@ -172,15 +172,12 @@ export function RecordPaymentButton({
               />
             </div>
           )}
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={isDownPayment}
-              onChange={(e) => setIsDownPayment(e.target.checked)}
-              className="size-4"
-            />
-            {t('payment.down_payment')}
-          </label>
+          <Input
+            type="checkbox"
+            label={t('payment.down_payment')}
+            checked={isDownPayment}
+            onChange={(e) => setIsDownPayment(e.target.checked)}
+          />
           <DialogFooter>
             <Button type="submit" disabled={pending}>
               {t('payment.record')}

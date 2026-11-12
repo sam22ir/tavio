@@ -32,6 +32,7 @@ export default async function EmployeesPage({
       <h1 className="text-2xl font-semibold tracking-tight">{t('employee.title')}</h1>
       {result.ok ? (
         <DataList
+          label={t('employee.title')}
           entity={employeeEntity}
           result={result.value}
           query={query}

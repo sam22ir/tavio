@@ -46,10 +46,10 @@ export default async function ReconciliationPage({ params }: { params: Promise<{
         ) : (
             <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
-                <Table>
+                <Table aria-label={t('statementsTitle')}>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>{t('columns.name')}</TableHead>
+                      <TableHead isRowHeader>{t('columns.name')}</TableHead>
                       <TableHead>{t('columns.account')}</TableHead>
                       <TableHead>{t('columns.period')}</TableHead>
                       <TableHead>{t('columns.closing')}</TableHead>

@@ -9,6 +9,7 @@ import { seedSampleDataAction } from '@/core/demo/actions';
 import { BUSINESS_TYPES, type BusinessType } from '@/core/tenancy/business-types';
 import { WILAYAS } from '@/core/tenancy/wilayas';
 import { createCompanyStep, inviteTeamStep, saveBusinessTypeStep, type InviteRowResult } from './actions';
+import { Input } from '@/ui/primitives/input';
 
 const ROLE_KEYS = ['admin', 'manager', 'staff'] as const;
 type RoleKey = (typeof ROLE_KEYS)[number];
@@ -231,14 +232,14 @@ export function OnboardingWizard() {
             <label htmlFor="logo" className="text-sm font-medium text-[#0F172A]">
               {t('basics.logo')}
             </label>
-            <input
+            <Input
               id="logo"
               name="logo"
               type="file"
               accept="image/jpeg,image/png,image/webp"
               disabled={!!companyId}
               onChange={(e) => setLogo(e.target.files?.[0] ?? null)}
-              className="text-sm text-[#0F172A]/75 file:me-4 file:rounded-full file:border-0 file:bg-[#08409D]/10 file:px-4 file:py-2 file:text-[#08409D]"
+              className="text-sm"
             />
             <span className="text-xs text-[#0F172A]/55">{t('basics.logoHint')}</span>
           </div>

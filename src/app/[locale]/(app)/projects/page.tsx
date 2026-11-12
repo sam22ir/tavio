@@ -32,6 +32,7 @@ export default async function ProjectsPage({
       <h1 className="text-2xl font-semibold tracking-tight">{t('project.title')}</h1>
       {result.ok ? (
         <DataList
+          label={t('project.title')}
           entity={projectEntity}
           result={result.value}
           query={query}

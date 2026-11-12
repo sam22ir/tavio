@@ -6,6 +6,7 @@ import { toast } from '@/ui/primitives/toast';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import type { FormState } from '@/core/entities/types';
 
 export interface OrderFormOption { value: string; label: string }
@@ -30,8 +31,6 @@ interface LineDraft {
 
 const INITIAL_ROWS = 3;
 const MAX_ROWS = 100;
-const selectClass =
-  'w-full text-sm focus-visible:outline-none focus-visible:ring-2';
 
 // New purchase order. Lines are indexed line-0..line-N; the server skips empty rows.
 export function OrderForm({ action, partners, products, taxes }: OrderFormProps) {
@@ -72,19 +71,16 @@ export function OrderForm({ action, partners, products, taxes }: OrderFormProps)
   return (
     <form action={formAction} className="flex flex-col gap-6" noValidate>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="partnerId">{t('fields.partner')}</Label>
-          <select id="partnerId" name="partnerId" required className={selectClass} defaultValue="">
-            <option value="" disabled>
-              {t('form.choose')}
-            </option>
+        <Select name="partnerId" label={t('fields.partner')} required placeholder={t('form.choose')}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
             {partners.map((p) => (
-              <option key={p.value} value={p.value}>
+              <SelectItem key={p.value} value={p.value}>
                 {p.label}
-              </option>
+              </SelectItem>
             ))}
-          </select>
-        </div>
+          </SelectContent>
+        </Select>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="expectedDate">{t('fields.expectedDate')}</Label>
           <Input id="expectedDate" name="expectedDate" type="date" className="h-11" />
@@ -99,23 +95,24 @@ export function OrderForm({ action, partners, products, taxes }: OrderFormProps)
         <legend className="text-sm font-medium">{t('form.lines')}</legend>
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="grid grid-cols-1 gap-3 rounded-2xl bg-surface-secondary p-3 sm:grid-cols-12">
-            <div className="flex flex-col gap-1.5 sm:col-span-3">
-              <Label htmlFor={`line-${i}-productId`}>{t('fields.product')}</Label>
-              <select
-                id={`line-${i}-productId`}
-                name={`line-${i}-productId`}
-                className={selectClass}
-                value={lineDraft(i).productId}
-                onChange={(e) => pickProduct(i, e.target.value)}
-              >
-                <option value="">{t('form.noProduct')}</option>
+            <Select
+              name={`line-${i}-productId`}
+              label={t('fields.product')}
+              className="sm:col-span-3"
+              placeholder={t('form.noProduct')}
+              value={lineDraft(i).productId}
+              onValueChange={(v) => pickProduct(i, v)}
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">{t('form.noProduct')}</SelectItem>
                 {products.map((p) => (
-                  <option key={p.value} value={p.value}>
+                  <SelectItem key={p.value} value={p.value}>
                     {p.label}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-            </div>
+              </SelectContent>
+            </Select>
             <div className="flex flex-col gap-1.5 sm:col-span-3">
               <Label htmlFor={`line-${i}-description`}>{t('fields.description')}</Label>
               <Input
@@ -141,17 +138,17 @@ export function OrderForm({ action, partners, products, taxes }: OrderFormProps)
                 onChange={(e) => setLineField(i, { unitPrice: e.target.value })}
               />
             </div>
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <Label htmlFor={`line-${i}-taxId`}>{t('fields.tax')}</Label>
-              <select id={`line-${i}-taxId`} name={`line-${i}-taxId`} className={selectClass} defaultValue="">
-                <option value="">{t('form.noTax')}</option>
+            <Select name={`line-${i}-taxId`} label={t('fields.tax')} className="sm:col-span-2" placeholder={t('form.noTax')} defaultValue="">
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">{t('form.noTax')}</SelectItem>
                 {taxes.map((x) => (
-                  <option key={x.value} value={x.value}>
+                  <SelectItem key={x.value} value={x.value}>
                     {x.label}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-            </div>
+              </SelectContent>
+            </Select>
           </div>
         ))}
         {rows < MAX_ROWS ? (

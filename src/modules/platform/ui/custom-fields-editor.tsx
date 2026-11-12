@@ -8,6 +8,7 @@ import type { CustomEntity } from '../constants';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 
 export interface CustomFieldView {
   key: string;
@@ -18,9 +19,6 @@ export interface CustomFieldView {
   options: string[];
   required: boolean;
 }
-
-const SELECT_CLASS =
-  'h-11 w-full rounded-xl border border-separator bg-surface px-3 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
 
 /** Reads and writes a record's custom values. Mounted by the integrator on the contact detail page. */
 export function CustomFieldsEditor({
@@ -64,28 +62,33 @@ export function CustomFieldsEditor({
         const current = draft[f.key];
         if (f.fieldType === 'boolean') {
           return (
-            <label key={f.key} className="flex min-h-11 items-center gap-3 text-sm">
-              <input
-                type="checkbox"
-                className="size-5"
-                checked={current === true}
-                onChange={(e) => setDraft({ ...draft, [f.key]: e.target.checked })}
-              />
-              {labelOf(f)}
-            </label>
+            <Input
+              key={f.key}
+              type="checkbox"
+              className="min-h-11"
+              label={labelOf(f)}
+              checked={current === true}
+              onChange={(e) => setDraft({ ...draft, [f.key]: e.target.checked })}
+            />
           );
         }
         if (f.fieldType === 'select') {
           return (
-            <div key={f.key} className="flex flex-col gap-2">
-              <Label htmlFor={id}>{labelOf(f)}</Label>
-              <select id={id} className={SELECT_CLASS} value={typeof current === 'string' ? current : ''} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}>
-                <option value="">{t('custom.none')}</option>
+            <Select
+              key={f.key}
+              label={labelOf(f)}
+              placeholder={t('custom.none')}
+              value={typeof current === 'string' ? current : ''}
+              onValueChange={(v) => setDraft({ ...draft, [f.key]: v })}
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">{t('custom.none')}</SelectItem>
                 {f.options.map((o) => (
-                  <option key={o} value={o}>{o}</option>
+                  <SelectItem key={o} value={o}>{o}</SelectItem>
                 ))}
-              </select>
-            </div>
+              </SelectContent>
+            </Select>
           );
         }
         const type = f.fieldType === 'number' ? 'number' : f.fieldType === 'date' ? 'date' : 'text';

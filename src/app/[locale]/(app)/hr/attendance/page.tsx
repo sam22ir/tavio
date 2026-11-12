@@ -1,5 +1,3 @@
-import { inputVariants } from '@heroui/styles';
-import { cn } from '@/ui/lib/cn';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { ErrorToast } from '@/ui/feedback/error-toast';
 import { hasLocale } from 'next-intl';
@@ -11,6 +9,8 @@ import { listAttendance, monthlyAttendanceSummary, openSpan } from '@/modules/hr
 import { employeeOptions, getEmployeeForUser } from '@/modules/hr/service/employees';
 import { minutesToHours } from '@/modules/hr/logic';
 import { Button } from '@/ui/primitives/button';
+import { Field } from '@/ui/primitives/field';
+import { Input } from '@/ui/primitives/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
 import { Card } from '@/ui/primitives/card';
 
@@ -82,10 +82,9 @@ export default async function AttendancePage({
             {t('attendance.summary')}
           </h2>
           <form method="get" className="flex items-end gap-2">
-            <label className="flex flex-col text-xs text-muted">
-              {t('attendance.month')}
-              <input type="month" name="month" defaultValue={month} className={cn(inputVariants({ variant: 'primary' }), 'min-h-11 rounded-full px-4 text-sm')} />
-            </label>
+            <Field label={t('attendance.month')} className="text-xs text-muted">
+              <Input type="month" name="month" defaultValue={month} />
+            </Field>
             <Button type="submit" variant="outline" size="sm">
               {t('actions.show')}
             </Button>
@@ -94,10 +93,10 @@ export default async function AttendancePage({
         {data.summary.ok ? (
             <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
-                <Table>
+                <Table aria-label={t('attendance.summary')}>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>{t('fields.employee')}</TableHead>
+                      <TableHead isRowHeader>{t('fields.employee')}</TableHead>
                       <TableHead>{t('attendance.daysPresent')}</TableHead>
                       <TableHead>{t('attendance.hours')}</TableHead>
                       <TableHead>{t('attendance.open')}</TableHead>

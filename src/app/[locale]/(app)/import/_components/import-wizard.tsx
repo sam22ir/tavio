@@ -10,6 +10,10 @@ import { buttonVariants } from '@/ui/primitives/button';
 import { cn } from '@/ui/lib/cn';
 import { importBatch, importWhole, previewImport, type BatchError, type PreviewRow } from '../_lib/actions';
 import { Card } from '@/ui/primitives/card';
+import { Field } from '@/ui/primitives/field';
+import { Input } from '@/ui/primitives/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/ui/primitives/table';
 
 const BATCH_ROWS = 200;
 const MAX_ROWS = 10000;
@@ -239,15 +243,13 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
 
       {stage === 'pick' && (
         <div className="flex flex-col gap-3">
-          <label className="flex flex-col gap-2 text-sm">
-            <span className="font-medium">{t('pick')}</span>
-            <input
+          <Field label={t('pick')}>
+            <Input
               type="file"
               accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={(e) => onFile(e.target.files?.[0])}
-              className="file:me-3 file:rounded-md file:border file:px-3 file:py-2"
             />
-          </label>
+          </Field>
           <a href={templateHref} className={cn(buttonVariants({ variant: 'ghost' }), 'w-fit')} download>
             {t('template')}
           </a>
@@ -263,38 +265,41 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
             ) : null}
           </p>
           {workbook !== null && workbook.sheets.length > 1 ? (
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">{t('sheet')}</span>
-              <select value={workbook.sheet} onChange={(e) => onSheetChange(e.target.value)}>
+            <Select label={t('sheet')} value={workbook.sheet} onValueChange={onSheetChange}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
                 {workbook.sheets.map((name) => (
-                  <option key={name} value={name}>
+                  <SelectItem key={name} value={name}>
                     {name}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-            </label>
+              </SelectContent>
+            </Select>
           ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
             {fields.map((f) => (
-              <label key={f.key} className="flex flex-col gap-1 text-sm">
-                <span className="font-medium">
-                  {f.label}
-                  {f.required ? ' *' : ''}
-                </span>
-                <select
-                  value={mapping[f.key] ?? ''}
-                  onChange={(e) =>
-                    setMapping((m) => ({ ...m, [f.key]: e.target.value === '' ? null : Number(e.target.value) }))
-                  }
-                >
-                  <option value="">{t('field_ignore')}</option>
+              <Select
+                key={f.key}
+                label={
+                  <>
+                    {f.label}
+                    {f.required ? ' *' : ''}
+                  </>
+                }
+                placeholder={t('field_ignore')}
+                value={mapping[f.key] === null || mapping[f.key] === undefined ? '' : String(mapping[f.key])}
+                onValueChange={(v) => setMapping((m) => ({ ...m, [f.key]: v === '' ? null : Number(v) }))}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">{t('field_ignore')}</SelectItem>
                   {headers.map((h, i) => (
-                    <option key={i} value={i}>
+                    <SelectItem key={i} value={String(i)}>
                       {h || `#${i + 1}`}
-                    </option>
+                    </SelectItem>
                   ))}
-                </select>
-              </label>
+                </SelectContent>
+              </Select>
             ))}
           </div>
           {missing.length > 0 ? (
@@ -324,28 +329,28 @@ export function ImportWizard({ entityName, fields, duplicateRule, backHref, whol
           <p className="text-sm text-muted">{duplicateRule}</p>
           <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-default/50">
-                    <tr>
-                      <th className="px-3 py-2 text-start font-medium">{t('line')}</th>
-                      <th className="px-3 py-2 text-start font-medium">{t('status_ok')}</th>
-                      <th className="px-3 py-2 text-start font-medium">{fields[0]?.label ?? ''}</th>
-                      <th className="px-3 py-2 text-start font-medium">{t('errors')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table aria-label={t('preview')}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead isRowHeader>{t('line')}</TableHead>
+                      <TableHead>{t('status_ok')}</TableHead>
+                      <TableHead>{fields[0]?.label ?? ''}</TableHead>
+                      <TableHead>{t('errors')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {preview.map((p) => (
-                      <tr key={p.line} className="border-t">
-                        <td className="px-3 py-2 tabular-nums">{p.line}</td>
-                        <td className={cn('px-3 py-2', p.status === 'error' && 'text-danger')}>
+                      <TableRow key={p.line}>
+                        <TableCell>{p.line}</TableCell>
+                        <TableCell className={cn(p.status === 'error' && 'text-danger')}>
                           {p.status === 'ok' ? t('status_ok') : p.status === 'duplicate' ? t('status_duplicate') : t('status_error')}
-                        </td>
-                        <td className="px-3 py-2">{p.values[0] ?? ''}</td>
-                        <td className="px-3 py-2 text-danger">{p.messages.join(' · ')}</td>
-                      </tr>
+                        </TableCell>
+                        <TableCell>{p.values[0] ?? ''}</TableCell>
+                        <TableCell className="text-danger">{p.messages.join(' · ')}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
           </Card>
           <div className="flex gap-2">

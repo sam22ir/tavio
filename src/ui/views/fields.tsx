@@ -2,10 +2,9 @@
 
 import * as React from "react"
 import type { FieldDef } from "@/core/entities/types"
-import { inputVariants } from "@heroui/styles"
-import { cn } from "@/ui/lib/cn"
 import { Input } from "@/ui/primitives/input"
 import { Label } from "@/ui/primitives/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/primitives/select"
 import { Textarea } from "@/ui/primitives/textarea"
 
 export interface FieldOptionItem {
@@ -36,7 +35,7 @@ function toInputValue(v: unknown): string {
   return String(v)
 }
 
-/** One labelled form control for a field definition. Renders a native control so FormData carries its value. */
+/** One labelled form control for a field definition. Every control submits through FormData under `field.name` (select/relation: the option value; boolean: "on" when checked, absent otherwise). */
 export function FieldWidget({ field, label, defaultValue, error, options }: FieldWidgetProps) {
   const id = React.useId()
   const errorId = `${id}-error`
@@ -44,18 +43,33 @@ export function FieldWidget({ field, label, defaultValue, error, options }: Fiel
   const required = field.required || undefined
   const name = field.name
 
+  // Select/relation: HeroUI draws the required asterisk itself (CSS ::after on its Label, `text-danger`), so it gets the bare label.
+  // The separate Label below (text, date, ...) has no such mark, so it adds the same asterisk here, in the same style.
+  const labelContent = (
+    <>
+      {label}
+      {required ? (
+        <span aria-hidden="true" data-slot="required-mark" className="ms-0.5 text-danger">
+          *
+        </span>
+      ) : null}
+    </>
+  )
+
+  // Checkbox and Select name themselves (visible label inside the control), so they skip the separate Label below.
+  let selfLabelled = false
   let control: React.ReactNode
   if (field.type === "boolean") {
+    selfLabelled = true
     control = (
-      <input
+      <Input
         id={id}
         name={name}
         type="checkbox"
         value="on"
+        label={label}
         defaultChecked={Boolean(defaultValue)}
         aria-describedby={describedBy}
-        aria-invalid={error ? true : undefined}
-        className="size-5 accent-primary"
       />
     )
   } else if (field.type === "textarea") {
@@ -71,23 +85,29 @@ export function FieldWidget({ field, label, defaultValue, error, options }: Fiel
     )
   } else if (field.type === "select" || field.type === "relation") {
     const opts = options ?? []
+    selfLabelled = true
     control = (
-      <select
-        id={id}
+      <Select
         name={name}
+        label={label}
+        placeholder="—"
         required={required}
         defaultValue={toInputValue(defaultValue)}
         aria-describedby={describedBy}
         aria-invalid={error ? true : undefined}
-        className={cn(inputVariants({ variant: "primary" }), "min-h-11 w-full pe-8")}
       >
-        <option value="" />
-        {opts.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="">—</SelectItem>
+          {opts.map((o) => (
+            <SelectItem key={o.value} value={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     )
   } else {
     control = (
@@ -107,10 +127,11 @@ export function FieldWidget({ field, label, defaultValue, error, options }: Fiel
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id} className="text-sm font-medium">
-        {label}
-        {required ? <span aria-hidden="true"> *</span> : null}
-      </Label>
+      {selfLabelled ? null : (
+        <Label htmlFor={id} className="text-sm font-medium">
+          {labelContent}
+        </Label>
+      )}
       {control}
       {error ? (
         <p id={errorId} role="alert" className="text-xs text-danger">

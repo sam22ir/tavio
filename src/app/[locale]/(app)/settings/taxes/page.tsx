@@ -55,10 +55,10 @@ export default async function TaxesSettingsPage({
           <p className="text-sm text-muted">{t('taxes.empty')}</p>
         ) : (
           <Card className="gap-4 p-5">
-            <Table>
+            <Table aria-label={t('taxes.title')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('fields.code')}</TableHead>
+                  <TableHead isRowHeader>{t('fields.code')}</TableHead>
                   <TableHead>{t('fields.name')}</TableHead>
                   <TableHead>{t('fields.kind')}</TableHead>
                   <TableHead className="text-end">{t('fields.rate')}</TableHead>

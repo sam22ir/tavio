@@ -8,6 +8,7 @@ import { formatDzd } from '@/core/money';
 import { Button } from '@/ui/primitives/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/ui/primitives/dialog';
 import { Input } from '@/ui/primitives/input';
+import { Field } from '@/ui/primitives/field';
 import { closeSessionAct, type WireSessionReport } from '../actions';
 
 export function CloseSessionDialog({ sessionId }: { sessionId: string }) {
@@ -60,10 +61,9 @@ export function CloseSessionDialog({ sessionId }: { sessionId: string }) {
             <dd className="tabular-nums">{money(report.differenceCents)}</dd>
           </dl>
         ) : (
-          <label className="flex flex-col gap-1 text-sm">
-            {t('session.closingCash')}
-            <Input inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} className="min-h-11" />
-          </label>
+          <Field label={t('session.closingCash')}>
+            <Input inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} />
+          </Field>
         )}
 
         {error ? (

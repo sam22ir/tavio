@@ -10,7 +10,7 @@ import { getEntry } from '@/modules/accounting/service/entries';
 import { DraftEntryForm } from '@/modules/accounting/ui/draft-entry-form';
 import { ReverseButton } from '@/modules/accounting/ui/reverse-button';
 import { Chatter } from '@/modules/chatter/ui/chatter';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
+import { PlainTable, PlainTableHeader, PlainTableBody, PlainTableRow, PlainTableHead, PlainTableCell } from '@/ui/primitives/plain-table';
 import { Card } from '@/ui/primitives/card';
 
 export default async function EntryDetailPage({
@@ -79,33 +79,33 @@ export default async function EntryDetailPage({
 
         <Card className="gap-4 p-5">
           <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('fields.account')}</TableHead>
-                  <TableHead>{t('fields.partner')}</TableHead>
-                  <TableHead>{t('fields.label')}</TableHead>
-                  <TableHead className="text-end">{t('fields.debit')}</TableHead>
-                  <TableHead className="text-end">{t('fields.credit')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <PlainTable aria-label={t('entries.draftTitle')}>
+              <PlainTableHeader>
+                <PlainTableRow>
+                  <PlainTableHead>{t('fields.account')}</PlainTableHead>
+                  <PlainTableHead>{t('fields.partner')}</PlainTableHead>
+                  <PlainTableHead>{t('fields.label')}</PlainTableHead>
+                  <PlainTableHead className="text-end">{t('fields.debit')}</PlainTableHead>
+                  <PlainTableHead className="text-end">{t('fields.credit')}</PlainTableHead>
+                </PlainTableRow>
+              </PlainTableHeader>
+              <PlainTableBody>
                 {lines.map((l) => (
-                  <TableRow key={l.id}>
-                    <TableCell className="font-mono">{`${l.accountCode} · ${l.accountName}`}</TableCell>
-                    <TableCell>{l.partnerName ?? '—'}</TableCell>
-                    <TableCell>{l.label ?? ''}</TableCell>
-                    <TableCell className="text-end tabular-nums">{l.debitCents > BigInt(0) ? fmt(l.debitCents) : ''}</TableCell>
-                    <TableCell className="text-end tabular-nums">{l.creditCents > BigInt(0) ? fmt(l.creditCents) : ''}</TableCell>
-                  </TableRow>
+                  <PlainTableRow key={l.id}>
+                    <PlainTableCell className="font-mono">{`${l.accountCode} · ${l.accountName}`}</PlainTableCell>
+                    <PlainTableCell>{l.partnerName ?? '—'}</PlainTableCell>
+                    <PlainTableCell>{l.label ?? ''}</PlainTableCell>
+                    <PlainTableCell className="text-end tabular-nums">{l.debitCents > BigInt(0) ? fmt(l.debitCents) : ''}</PlainTableCell>
+                    <PlainTableCell className="text-end tabular-nums">{l.creditCents > BigInt(0) ? fmt(l.creditCents) : ''}</PlainTableCell>
+                  </PlainTableRow>
                 ))}
-                <TableRow className="font-semibold">
-                  <TableCell colSpan={3}>{t('detail.total')}</TableCell>
-                  <TableCell className="text-end tabular-nums">{fmt(totalDebit)}</TableCell>
-                  <TableCell className="text-end tabular-nums">{fmt(totalCredit)}</TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
+                <PlainTableRow className="font-semibold">
+                  <PlainTableCell colSpan={3}>{t('detail.total')}</PlainTableCell>
+                  <PlainTableCell className="text-end tabular-nums">{fmt(totalDebit)}</PlainTableCell>
+                  <PlainTableCell className="text-end tabular-nums">{fmt(totalCredit)}</PlainTableCell>
+                </PlainTableRow>
+              </PlainTableBody>
+            </PlainTable>
           </div>
         </Card>
 

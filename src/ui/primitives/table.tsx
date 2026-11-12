@@ -1,113 +1,55 @@
-import * as React from "react"
-import { cn } from "@/ui/lib/cn"
+import { Children, isValidElement, type ComponentProps, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { Table as HeroTable } from '@heroui/react';
+import { cn } from '@/ui/lib/cn';
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+/**
+ * Static data table on HeroUI's Table (same look as the sortable DataTable in `@/ui/views/data-table`).
+ * Keeps the old shadcn-style composition (Table > TableHeader > TableRow > TableHead, TableBody > TableRow > TableCell)
+ * so call sites stay simple. Every table needs an `aria-label`.
+ * Tables that need merged cells (colSpan/rowSpan) use the plain `<table>` primitives in `plain-table.tsx` instead.
+ */
+function Table({ 'aria-label': ariaLabel, className, children }: { 'aria-label': string; className?: string; children: ReactNode }) {
   return (
-    <div
-      data-slot="table-container"
-      className="relative w-full overflow-x-auto"
-    >
-      <table
-        data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
-        {...props}
-      />
-    </div>
-  )
+    <HeroTable variant="secondary" className={cn('px-2 pb-2', className)}>
+      <HeroTable.ScrollContainer>
+        <HeroTable.Content aria-label={ariaLabel}>{children}</HeroTable.Content>
+      </HeroTable.ScrollContainer>
+    </HeroTable>
+  );
 }
 
-function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
+/** React Aria headers hold columns directly (no row), so the `<TableRow>` wrapper used at call sites is unwrapped here. */
+function TableHeader({ children }: { children: ReactNode }) {
+  const columns = Children.toArray(children).flatMap((child) =>
+    isValidElement(child) && child.type === TableRow ? Children.toArray((child as ReactElement<{ children?: ReactNode }>).props.children) : [child],
+  );
+  return <HeroTable.Header>{columns}</HeroTable.Header>;
+}
+
+function TableBody({ renderEmptyState, children }: { renderEmptyState?: () => ReactNode; children?: ReactNode }) {
+  return <HeroTable.Body renderEmptyState={renderEmptyState}>{children}</HeroTable.Body>;
+}
+
+function TableRow({ className, children }: { className?: string; children: ReactNode }) {
+  return <HeroTable.Row className={className}>{children}</HeroTable.Row>;
+}
+
+function TableHead({ className, isRowHeader, children }: { className?: string; isRowHeader?: boolean; children?: ReactNode }) {
   return (
-    <thead
-      data-slot="table-header"
-      className={cn("[&_tr]:border-b [&_tr]:border-separator", className)}
-      {...props}
-    />
-  )
+    <HeroTable.Column isRowHeader={isRowHeader} className={cn('whitespace-nowrap', className)}>
+      {children}
+    </HeroTable.Column>
+  );
 }
 
-function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
+/** `dir` is applied as CSS direction because React Aria cells do not forward arbitrary DOM attributes. */
+function TableCell({ className, dir, children }: { className?: string; dir?: ComponentProps<'td'>['dir']; children?: ReactNode }) {
+  const style: CSSProperties | undefined = dir === 'ltr' || dir === 'rtl' ? { direction: dir } : undefined;
   return (
-    <tbody
-      data-slot="table-body"
-      className={cn("[&_tr:last-child]:border-0", className)}
-      {...props}
-    />
-  )
+    <HeroTable.Cell className={cn('tabular-nums', className)} style={style}>
+      {children}
+    </HeroTable.Cell>
+  );
 }
 
-function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
-  return (
-    <tfoot
-      data-slot="table-footer"
-      className={cn(
-        "border-t bg-default/50 font-medium [&>tr]:last:border-b-0",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
-  return (
-    <tr
-      data-slot="table-row"
-      className={cn(
-        "border-b border-separator transition-colors hover:bg-default/40 has-aria-expanded:bg-default/40 data-[state=selected]:bg-default",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-function TableHead({ className, ...props }: React.ComponentProps<"th">) {
-  return (
-    <th
-      data-slot="table-head"
-      className={cn(
-        "h-11 px-3 text-start align-middle text-xs font-medium tracking-wide whitespace-nowrap text-muted uppercase [&:has([role=checkbox])]:pe-0 [&>[role=checkbox]]:translate-y-[2px]",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-function TableCell({ className, ...props }: React.ComponentProps<"td">) {
-  return (
-    <td
-      data-slot="table-cell"
-      className={cn(
-        "px-3 py-3 align-middle whitespace-nowrap [&:has([role=checkbox])]:pe-0 [&>[role=checkbox]]:translate-y-[2px]",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-function TableCaption({
-  className,
-  ...props
-}: React.ComponentProps<"caption">) {
-  return (
-    <caption
-      data-slot="table-caption"
-      className={cn("mt-4 text-sm text-muted-foreground", className)}
-      {...props}
-    />
-  )
-}
-
-export {
-  Table,
-  TableHeader,
-  TableBody,
-  TableFooter,
-  TableHead,
-  TableRow,
-  TableCell,
-  TableCaption,
-}
+export { Table, TableHeader, TableBody, TableHead, TableRow, TableCell };

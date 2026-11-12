@@ -9,10 +9,10 @@ import type { SaleLookups } from '../service/orders';
 
 export type { OrderLineDraft, OrderFormInitial } from './order-form-defaults';
 import { newLine, type OrderFormInitial, type OrderLineDraft } from './order-form-defaults';
-import { textAreaVariants } from '@heroui/styles';
-import { cn } from '@/ui/lib/cn';
-
-const INPUT = 'min-h-11 w-full rounded-xl border border-separator bg-surface px-3 text-sm';
+import { Field } from '@/ui/primitives/field';
+import { Input } from '@/ui/primitives/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
+import { Textarea } from '@/ui/primitives/textarea';
 
 export function OrderForm({
   lookups,
@@ -88,116 +88,77 @@ export function OrderForm({
       }}
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm">
-          {t('fields.partnerId')}
-          <select
-            required
-            className={INPUT}
-            value={form.partnerId}
-            onChange={(e) => setForm((f) => ({ ...f, partnerId: e.target.value }))}
-          >
-            <option value="" />
+        <Select label={t('fields.partnerId')} required placeholder="—" value={form.partnerId} onValueChange={(v) => setForm((f) => ({ ...f, partnerId: v }))}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
             {lookups.partners.map((p) => (
-              <option key={p.value} value={p.value}>
+              <SelectItem key={p.value} value={p.value}>
                 {p.label}
-              </option>
+              </SelectItem>
             ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {t('fields.orderDate')}
-          <input
-            type="date"
-            required
-            className={INPUT}
-            value={form.orderDate}
-            onChange={(e) => setForm((f) => ({ ...f, orderDate: e.target.value }))}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {t('fields.validityDate')}
-          <input
-            type="date"
-            className={INPUT}
-            value={form.validityDate}
-            onChange={(e) => setForm((f) => ({ ...f, validityDate: e.target.value }))}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-          {t('fields.note')}
-          <textarea
-            className={cn(textAreaVariants({ variant: 'primary' }), 'min-h-11 w-full rounded-2xl px-4 py-2 text-sm')}
-            rows={2}
-            value={form.note}
-            onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
-          />
-        </label>
+          </SelectContent>
+        </Select>
+        <Field label={t('fields.orderDate')}>
+          <Input type="date" required value={form.orderDate} onChange={(e) => setForm((f) => ({ ...f, orderDate: e.target.value }))} />
+        </Field>
+        <Field label={t('fields.validityDate')}>
+          <Input type="date" value={form.validityDate} onChange={(e) => setForm((f) => ({ ...f, validityDate: e.target.value }))} />
+        </Field>
+        <Field label={t('fields.note')} className="sm:col-span-2">
+          <Textarea rows={2} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} />
+        </Field>
       </div>
 
       <div className="flex flex-col gap-3">
         {form.lines.map((line, index) => (
           <fieldset key={line.key} className="grid gap-2 rounded-2xl bg-surface-secondary p-3 sm:grid-cols-12">
             <legend className="px-1 text-xs text-muted">#{index + 1}</legend>
-            <label className="flex flex-col gap-1 text-sm sm:col-span-4">
-              {t('fields.product')}
-              <select className={INPUT} value={line.productId} onChange={(e) => pickProduct(line.key, e.target.value)}>
-                <option value="">{t('hint.noProduct')}</option>
+            <Select
+              label={t('fields.product')}
+              className="sm:col-span-4"
+              placeholder={t('hint.noProduct')}
+              value={line.productId}
+              onValueChange={(v) => pickProduct(line.key, v)}
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">{t('hint.noProduct')}</SelectItem>
                 {lookups.products.map((p) => (
-                  <option key={p.value} value={p.value}>
+                  <SelectItem key={p.value} value={p.value}>
                     {p.label}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-sm sm:col-span-4">
-              {t('fields.description')}
-              <input
-                required
-                className={INPUT}
-                value={line.description}
-                onChange={(e) => setLine(line.key, { description: e.target.value })}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-              {t('fields.quantity')}
-              <input
-                required
-                inputMode="decimal"
-                className={INPUT}
-                value={line.quantity}
-                onChange={(e) => setLine(line.key, { quantity: e.target.value })}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm sm:col-span-3">
-              {t('fields.unitPrice')}
-              <input
-                required
-                inputMode="decimal"
-                className={INPUT}
-                value={line.unitPrice}
-                onChange={(e) => setLine(line.key, { unitPrice: e.target.value })}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-              {t('fields.discount')}
-              <input
-                inputMode="decimal"
-                className={INPUT}
-                value={line.discount}
-                onChange={(e) => setLine(line.key, { discount: e.target.value })}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm sm:col-span-3">
-              {t('fields.tax')}
-              <select className={INPUT} value={line.taxId} onChange={(e) => setLine(line.key, { taxId: e.target.value })}>
-                <option value="" />
+              </SelectContent>
+            </Select>
+            <Field label={t('fields.description')} className="sm:col-span-4">
+              <Input required value={line.description} onChange={(e) => setLine(line.key, { description: e.target.value })} />
+            </Field>
+            <Field label={t('fields.quantity')} className="sm:col-span-2">
+              <Input required inputMode="decimal" value={line.quantity} onChange={(e) => setLine(line.key, { quantity: e.target.value })} />
+            </Field>
+            <Field label={t('fields.unitPrice')} className="sm:col-span-3">
+              <Input required inputMode="decimal" value={line.unitPrice} onChange={(e) => setLine(line.key, { unitPrice: e.target.value })} />
+            </Field>
+            <Field label={t('fields.discount')} className="sm:col-span-2">
+              <Input inputMode="decimal" value={line.discount} onChange={(e) => setLine(line.key, { discount: e.target.value })} />
+            </Field>
+            <Select
+              label={t('fields.tax')}
+              className="sm:col-span-3"
+              placeholder="—"
+              value={line.taxId}
+              onValueChange={(v) => setLine(line.key, { taxId: v })}
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">—</SelectItem>
                 {lookups.taxes.map((tx) => (
-                  <option key={tx.value} value={tx.value}>
+                  <SelectItem key={tx.value} value={tx.value}>
                     {tx.label}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-            </label>
+              </SelectContent>
+            </Select>
             <div className="flex items-end sm:col-span-12">
               <button
                 type="button"

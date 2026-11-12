@@ -233,6 +233,7 @@ export default async function ContractDetailPage({
           }))}
           locale={locale as 'fr' | 'ar' | 'en'}
           labels={{
+            title: t('contract.installments'),
             seq: t('contract.form.seq'),
             dueDate: t('contract.table.due_date'),
             amount: t('contract.table.amount'),

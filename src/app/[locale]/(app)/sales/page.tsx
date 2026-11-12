@@ -32,6 +32,7 @@ export default async function SalesPage({
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold tracking-tight">{t('title.list')}</h1>
       <DataList
+        label={t('title.list')}
         entity={saleOrderEntity}
         result={result.value}
         query={query}

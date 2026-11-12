@@ -7,6 +7,7 @@ import { createWarehouseForm } from '@/modules/inventory/actions';
 import { listWarehouses } from '@/modules/inventory/service/warehouses';
 import { ActionForm } from '@/modules/inventory/ui/action-form';
 import { Card } from '@/ui/primitives/card';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/ui/primitives/table';
 
 export default async function WarehousesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -21,24 +22,24 @@ export default async function WarehousesPage({ params }: { params: Promise<{ loc
       {result.ok ? (
         <Card className="gap-4 p-5">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-default/50">
-                  <tr>
-                    <th className="p-3 text-start font-medium">{t('fields.code')}</th>
-                    <th className="p-3 text-start font-medium">{t('fields.name')}</th>
-                    <th className="p-3 text-start font-medium">{t('fields.wilaya_code')}</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table aria-label={t('warehouses.title')}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead isRowHeader>{t('fields.code')}</TableHead>
+                    <TableHead>{t('fields.name')}</TableHead>
+                    <TableHead>{t('fields.wilaya_code')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {result.value.map((w) => (
-                    <tr key={w.id} className="border-t">
-                      <td className="p-3">{w.code}</td>
-                      <td className="p-3 break-words">{w.name}</td>
-                      <td className="p-3">{w.wilayaCode ?? '–'}</td>
-                    </tr>
+                    <TableRow key={w.id}>
+                      <TableCell>{w.code}</TableCell>
+                      <TableCell className="break-words">{w.name}</TableCell>
+                      <TableCell>{w.wilayaCode ?? '–'}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
         </Card>
       ) : (

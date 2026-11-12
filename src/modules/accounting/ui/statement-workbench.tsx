@@ -9,6 +9,7 @@ import { Badge } from '@/ui/primitives/badge';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import { Separator } from '@/ui/primitives/separator';
 import {
   addManualLine,
@@ -177,17 +178,14 @@ export function StatementWorkbench({ statement }: { statement: StatementDto }) {
 
               <div className="flex flex-col gap-2">
                 <Separator className="mb-1" />
-                <Label htmlFor="counter-account">{t('workbench.counterAccount')}</Label>
-                <select
-                  id="counter-account"
-                  className="text-sm"
-                  value={counterId}
-                  onChange={(e) => setCounterId(e.target.value)}
-                >
-                  {statement.counterAccounts.map((a) => (
-                    <option key={a.id} value={a.id}>{`${a.code} · ${a.name}`}</option>
-                  ))}
-                </select>
+                <Select label={t('workbench.counterAccount')} value={counterId} onValueChange={setCounterId}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {statement.counterAccounts.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>{`${a.code} · ${a.name}`}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
@@ -243,13 +241,13 @@ export function StatementWorkbench({ statement }: { statement: StatementDto }) {
               <div className="flex flex-col gap-1"><Label htmlFor="ml-label">{t('fields.label')}</Label><Input id="ml-label" name="label" required maxLength={200} /></div>
               <div className="flex flex-col gap-1"><Label htmlFor="ml-ref">{t('fields.reference')}</Label><Input id="ml-ref" name="reference" maxLength={120} /></div>
               <div className="flex flex-col gap-1"><Label htmlFor="ml-amount">{t('workbench.amount')}</Label><Input id="ml-amount" name="amount" inputMode="decimal" required /></div>
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="ml-sign">{t('workbench.in')} / {t('workbench.out')}</Label>
-                <select id="ml-sign" name="sign" className="text-sm">
-                  <option value="in">{t('workbench.in')}</option>
-                  <option value="out">{t('workbench.out')}</option>
-                </select>
-              </div>
+              <Select name="sign" label={`${t('workbench.in')} / ${t('workbench.out')}`} defaultValue="in">
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="in">{t('workbench.in')}</SelectItem>
+                  <SelectItem value="out">{t('workbench.out')}</SelectItem>
+                </SelectContent>
+              </Select>
               <Button type="submit" className="min-h-11 self-end" disabled={pending}>{t('workbench.addLine')}</Button>
             </form>
           )}
@@ -320,9 +318,9 @@ function CandidateRow({
   const t = useTranslations('accounting.reconciliation');
   return (
     <li className={`flex items-start gap-3 rounded-2xl bg-surface-secondary p-3 ${proposed ? 'ring-1 ring-primary' : ''}`}>
-      <input
+      <Input
         type="checkbox"
-        className="mt-1 size-5"
+        className="mt-1"
         aria-label={`${candidate.entryNumber}`}
         checked={checked}
         disabled={disabled}

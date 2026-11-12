@@ -6,11 +6,9 @@ import type { FormState } from '@/core/entities/types';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 
 export interface SelectOption { value: string; label: string }
-
-const SELECT_CLASS =
-  'h-9 w-full rounded-xl border border-separator bg-surface px-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** New leave request. Days are computed by the server from the two dates. */
 export function LeaveRequestForm({
@@ -29,31 +27,29 @@ export function LeaveRequestForm({
   return (
     <form action={formAction} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="employeeId">{t('fields.employee')}</Label>
-        <select id="employeeId" name="employeeId" required className={SELECT_CLASS} defaultValue="">
-          <option value="" disabled>
-            {t('fields.choose')}
-          </option>
-          {employees.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <Select name="employeeId" label={t('fields.employee')} required placeholder={t('fields.choose')}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {employees.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {err('employeeId') ? <p className="text-xs text-danger">{err('employeeId')}</p> : null}
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="typeId">{t('fields.leaveType')}</Label>
-        <select id="typeId" name="typeId" required className={SELECT_CLASS} defaultValue="">
-          <option value="" disabled>
-            {t('fields.choose')}
-          </option>
-          {types.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <Select name="typeId" label={t('fields.leaveType')} required placeholder={t('fields.choose')}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {types.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {err('typeId') ? <p className="text-xs text-danger">{err('typeId')}</p> : null}
       </div>
       <div className="flex flex-col gap-1.5">

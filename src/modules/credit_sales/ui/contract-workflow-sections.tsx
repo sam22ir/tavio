@@ -7,6 +7,7 @@ import { toast } from '@/ui/primitives/toast';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import {
   acknowledgeBoAction,
   decideContractById,
@@ -105,11 +106,12 @@ export function ContractWorkflowSections({ data }: { data: ContractWorkflowData 
         ) : editable ? (
           <div className="flex flex-wrap items-end gap-2">
             <div className="grow">
-              <Label htmlFor="bo-owner">{t('bo.owner')}</Label>
-              <select id="bo-owner" className="block w-full p-2 text-sm"
-                value={boOwner} onChange={(e) => setBoOwner(e.target.value)}>
-                {data.boOwners.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
+              <Select label={t('bo.owner')} value={boOwner} onValueChange={setBoOwner}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {data.boOwners.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
             <Button type="button" disabled={pending || !boOwner}
               onClick={() => run(() => sendToBoAction(data.contractId, boOwner))}>

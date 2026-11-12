@@ -8,13 +8,13 @@ import { toast } from '@/ui/primitives/toast';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
+import { Textarea } from '@/ui/primitives/textarea';
 import { applyRate, formatDzd, parseDzd, roundHalfUp, type Cents } from '@/core/money';
 import type { Locale } from '@/core/ctx';
 import { buildSchedule, type ScheduleLine } from '../service/schedule';
 import { createDraft, updateDraft } from '../actions/contracts';
 import { SchedulePreview } from './schedule-preview';
-import { textAreaVariants } from '@heroui/styles';
-import { cn } from '@/ui/lib/cn';
 
 export interface PartnerOption { value: string; label: string }
 export interface ProductOption { value: string; label: string; unitPriceCents: string }
@@ -171,20 +171,23 @@ export function ContractForm({ partners, products, initial }: Props) {
     >
       <div className="flex flex-col gap-6">
         <section className="flex flex-col gap-2">
-          <Label htmlFor="partnerId">{t('fields.partnerId')}</Label>
+          <Label id="partnerId-label">{t('fields.partnerId')}</Label>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <select
-              id="partnerId"
-              className="w-full text-sm"
+            <Select
+              aria-labelledby="partnerId-label"
+              placeholder={t('contract.form.choosePartner')}
               value={partnerId}
-              onChange={(e) => setPartnerId(e.target.value)}
+              onValueChange={setPartnerId}
               required
             >
-              <option value="">{t('contract.form.choosePartner')}</option>
-              {partners.map((p) => (
-                <option key={p.value} value={p.value}>{p.label}</option>
-              ))}
-            </select>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">{t('contract.form.choosePartner')}</SelectItem>
+                {partners.map((p) => (
+                  <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Link href={`/${locale}/contacts/new`} className="text-sm underline whitespace-nowrap">
               {t('contract.form.createPartner')}
             </Link>
@@ -195,17 +198,21 @@ export function ContractForm({ partners, products, initial }: Props) {
           <h2 className="font-medium">{t('contract.form.lines')}</h2>
           {lines.map((l) => (
             <div key={l.key} className="grid grid-cols-1 gap-2 rounded-2xl bg-surface-secondary p-3 sm:grid-cols-12">
-              <select
+              <Select
                 aria-label={t('contract.form.product')}
-                className="text-sm sm:col-span-3"
+                className="sm:col-span-3"
+                placeholder={t('contract.form.noProduct')}
                 value={l.productId}
-                onChange={(e) => pickProduct(l.key, e.target.value)}
+                onValueChange={(v) => pickProduct(l.key, v)}
               >
-                <option value="">{t('contract.form.noProduct')}</option>
-                {products.map((p) => (
-                  <option key={p.value} value={p.value}>{p.label}</option>
-                ))}
-              </select>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">{t('contract.form.noProduct')}</SelectItem>
+                  {products.map((p) => (
+                    <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Input
                 aria-label={t('contract.form.description')}
                 className="h-11 sm:col-span-5 sm:h-9"
@@ -260,27 +267,22 @@ export function ContractForm({ partners, products, initial }: Props) {
             <Label htmlFor="count">{t('fields.installmentsCount')}</Label>
             <Input id="count" type="number" min={1} max={120} value={count} onChange={(e) => setCount(e.target.value)} />
           </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="frequency">{t('fields.frequency')}</Label>
-            <select
-              id="frequency"
-              className="text-sm"
-              value={frequency}
-              onChange={(e) => setFrequency(e.target.value as 'monthly' | 'weekly')}
-            >
-              <option value="monthly">{t('options.frequency.monthly')}</option>
-              <option value="weekly">{t('options.frequency.weekly')}</option>
-            </select>
-          </div>
+          <Select label={t('fields.frequency')} value={frequency} onValueChange={(v) => setFrequency(v as 'monthly' | 'weekly')}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="monthly">{t('options.frequency.monthly')}</SelectItem>
+              <SelectItem value="weekly">{t('options.frequency.weekly')}</SelectItem>
+            </SelectContent>
+          </Select>
           <div className="flex flex-col gap-2">
             <Label htmlFor="startDate">{t('contract.form.firstDue')}</Label>
             <Input id="startDate" type="date" dir="ltr" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           </div>
           <div className="flex flex-col gap-2 sm:col-span-2">
             <Label htmlFor="notes">{t('fields.notes')}</Label>
-            <textarea
+            <Textarea
               id="notes"
-              className={cn(textAreaVariants({ variant: 'primary' }), 'min-h-20 rounded-2xl p-2 text-sm')}
+              className="min-h-20"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
@@ -310,6 +312,7 @@ export function ContractForm({ partners, products, initial }: Props) {
           lines={schedule}
           locale={locale}
           labels={{
+            title: t('contract.form.preview'),
             seq: t('contract.form.seq'),
             dueDate: t('fields.startDate'),
             amount: t('fields.amountCents'),

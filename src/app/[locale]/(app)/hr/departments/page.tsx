@@ -23,10 +23,10 @@ export default async function DepartmentsPage({ params }: { params: Promise<{ lo
       <DepartmentForm action={createDepartmentForm} />
       {result.ok ? (
         <Card className="gap-4 p-5">
-          <Table>
+          <Table aria-label={t('department.title')}>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('fields.departmentName')}</TableHead>
+                <TableHead isRowHeader>{t('fields.departmentName')}</TableHead>
                 <TableHead>{t('fields.active')}</TableHead>
               </TableRow>
             </TableHeader>

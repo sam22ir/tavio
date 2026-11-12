@@ -8,6 +8,8 @@ import { parseListQuery } from '@/core/entities/list-query';
 import { buttonVariants } from '@/ui/primitives/button';
 import { DataList } from '@/ui/views/data-list';
 import { cn } from '@/ui/lib/cn';
+import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import * as crm from '@/modules/crm/service';
 import { leadEntity } from '@/modules/crm/entities';
 
@@ -67,23 +69,33 @@ export default async function CrmListPage({
       </div>
 
       <form method="get" className="flex flex-wrap items-center gap-2 text-sm">
-        <label htmlFor="pipeline-filter">{t('pipelineFilter')}</label>
-        <select id="pipeline-filter" name="pipeline" defaultValue={data.pipelineId}>
-          {data.pipelines.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="team-filter">{t('teamFilter')}</label>
-        <select id="team-filter" name="teamId" defaultValue={teamParam}>
-          <option value="">{t('allTeams')}</option>
-          {data.teams.map((team) => (
-            <option key={team.id} value={team.id}>
-              {team.name}
-            </option>
-          ))}
-        </select>
+        <Label id="pipeline-filter-label">{t('pipelineFilter')}</Label>
+        <div className="w-52">
+          <Select name="pipeline" aria-labelledby="pipeline-filter-label" defaultValue={data.pipelineId}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {data.pipelines.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <Label id="team-filter-label">{t('teamFilter')}</Label>
+        <div className="w-52">
+          <Select name="teamId" aria-labelledby="team-filter-label" placeholder={t('allTeams')} defaultValue={teamParam}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">{t('allTeams')}</SelectItem>
+              {data.teams.map((team) => (
+                <SelectItem key={team.id} value={team.id}>
+                  {team.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <button type="submit" className={cn(buttonVariants({ size: 'sm', variant: 'outline' }))}>
           {t('applyFilter')}
         </button>
@@ -91,6 +103,7 @@ export default async function CrmListPage({
 
       {result.ok ? (
         <DataList
+          label={t('title')}
           entity={leadEntity}
           result={result.value}
           query={query}

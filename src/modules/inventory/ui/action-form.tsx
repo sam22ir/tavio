@@ -8,6 +8,7 @@ import type { FormState } from '@/core/entities/types';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 
 export interface ActionField {
   name: string;
@@ -46,27 +47,21 @@ export function ActionForm({
         const error = state.fieldErrors?.[field.name];
         return (
           <div key={field.name} className="flex flex-col gap-1.5">
-            <Label htmlFor={id}>
+            <Label id={`${id}-label`} htmlFor={field.type === 'select' ? undefined : id}>
               {field.label}
               {field.required ? ' *' : ` (${t('common.optional')})`}
             </Label>
             {field.type === 'select' ? (
-              <select
-                id={id}
-                name={field.name}
-                required={field.required}
-                className="text-sm"
-                defaultValue=""
-              >
-                <option value="" disabled>
-                  —
-                </option>
-                {field.options?.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+              <Select name={field.name} aria-labelledby={`${id}-label`} required={field.required} placeholder="—" defaultValue="">
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {field.options?.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             ) : (
               <Input
                 id={id}

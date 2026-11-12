@@ -1,5 +1,3 @@
-import { inputVariants } from '@heroui/styles';
-import { cn } from '@/ui/lib/cn';
 import Link from 'next/link';
 import { ErrorToast } from '@/ui/feedback/error-toast';
 import { getLocale, getTranslations, setRequestLocale } from 'next-intl/server';
@@ -27,6 +25,9 @@ import {
   DELIVERY_QTY_OVER,
 } from '@/modules/inventory/service/delivery-plan';
 import { Card } from '@/ui/primitives/card';
+import { Field } from '@/ui/primitives/field';
+import { Input } from '@/ui/primitives/input';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/ui/primitives/table';
 
 export default async function DeliveryDetailPage({
   params,
@@ -122,48 +123,43 @@ export default async function DeliveryDetailPage({
           <h2 className="text-base font-semibold">{t('deliveries.lines_title')}</h2>
           <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-default/50">
-                    <tr>
-                      <th className="p-3 text-start font-medium">{t('fields.product')}</th>
-                      <th className="p-3 text-end font-medium">{t('deliveries.ordered')}</th>
-                      <th className="p-3 text-end font-medium">{t('deliveries.delivered_qty')}</th>
-                      <th className="p-3 text-end font-medium">{t('deliveries.remaining')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table aria-label={t('deliveries.lines_title')}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead isRowHeader>{t('fields.product')}</TableHead>
+                      <TableHead className="text-end">{t('deliveries.ordered')}</TableHead>
+                      <TableHead className="text-end">{t('deliveries.delivered_qty')}</TableHead>
+                      <TableHead className="text-end">{t('deliveries.remaining')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {delivery.lines.map((line) => (
-                      <tr key={line.id} className="border-t">
-                        <td className="p-3 break-words">{line.productName}</td>
-                        <td className="p-3 text-end tabular-nums">{toMilliText(line.quantity)}</td>
-                        <td className="p-3 text-end tabular-nums">
+                      <TableRow key={line.id}>
+                        <TableCell className="break-words">{line.productName}</TableCell>
+                        <TableCell className="text-end">{toMilliText(line.quantity)}</TableCell>
+                        <TableCell className="text-end">
                           {open ? (
-                            <label className="flex flex-col items-end gap-1">
-                              <span className="sr-only">{t('deliveries.edit_qty')}</span>
-                              <input
-                                name={`qty_${line.id}`}
-                                inputMode="decimal"
-                                defaultValue={remainingOf(line.quantity, line.deliveredQty)}
-                                className={cn(inputVariants({ variant: 'primary' }), 'min-h-11 w-28 rounded-full px-4 text-end')}
-                              />
-                            </label>
+                            <Input
+                              name={`qty_${line.id}`}
+                              aria-label={t('deliveries.edit_qty')}
+                              inputMode="decimal"
+                              defaultValue={remainingOf(line.quantity, line.deliveredQty)}
+                              className="ms-auto w-28 text-end"
+                            />
                           ) : (
                             toMilliText(line.deliveredQty)
                           )}
-                        </td>
-                        <td className="p-3 text-end tabular-nums">{remainingOf(line.quantity, line.deliveredQty)}</td>
-                      </tr>
+                        </TableCell>
+                        <TableCell className="text-end">{remainingOf(line.quantity, line.deliveredQty)}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
           </Card>
           {open ? (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <label className="flex min-h-11 items-center gap-2 text-sm">
-                <input type="checkbox" name="noBackorder" className="size-5" />
-                <span>{t('deliveries.no_backorder')}</span>
-              </label>
+              <Input type="checkbox" name="noBackorder" label={t('deliveries.no_backorder')} className="min-h-11" />
               <Button type="submit">{t('deliveries.validate')}</Button>
             </div>
           ) : null}
@@ -175,17 +171,15 @@ export default async function DeliveryDetailPage({
         <h2 className="text-base font-semibold">{t('deliveries.receipt_title')}</h2>
         <form action={saveDeliverySignedByForm} className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <input type="hidden" name="id" value={delivery.id} />
-          <label className="flex flex-1 flex-col gap-1 text-sm">
-            <span>{t('deliveries.signed_by')}</span>
-            <input
+          <Field label={t('deliveries.signed_by')} className="flex-1">
+            <Input
               name="signedByName"
               defaultValue={delivery.signedByName ?? ''}
               maxLength={200}
               disabled={!open}
               required
-              className={cn(inputVariants({ variant: 'primary' }), 'min-h-11 rounded-full px-4')}
             />
-          </label>
+          </Field>
           {open ? (
             <Button type="submit" variant="outline">{t('deliveries.save')}</Button>
           ) : null}
@@ -262,9 +256,10 @@ function FileSlot({
         <form action={uploadDeliveryFileForm} className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <input type="hidden" name="id" value={deliveryId} />
           <input type="hidden" name="kind" value={kind} />
-          <input
+          <Input
             type="file"
             name="file"
+            aria-label={uploadLabel}
             accept="image/jpeg,image/png,image/webp,application/pdf"
             required
             className="text-sm"

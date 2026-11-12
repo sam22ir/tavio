@@ -17,6 +17,7 @@ import { Badge } from '@/ui/primitives/badge';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
 
 export interface FieldRow {
@@ -48,9 +49,6 @@ export interface HookRow {
 }
 
 type Status = { kind: 'ok' | 'error'; text: string } | null;
-
-const SELECT_CLASS =
-  'h-11 w-full rounded-xl border border-separator bg-surface px-3 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
 
 function StatusLine({ status }: { status: Status }) {
   if (!status) return null;
@@ -125,14 +123,14 @@ function CustomFieldsSection({ fields }: { fields: FieldRow[] }) {
           <Label htmlFor="cf-key">{t('custom.fields.key')}</Label>
           <Input id="cf-key" name="key" required pattern="[a-z][a-z0-9_]{0,39}" dir="ltr" className="min-h-11" />
         </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="cf-type">{t('custom.fields.type')}</Label>
-          <select id="cf-type" className={SELECT_CLASS} value={fieldType} onChange={(e) => setFieldType(e.target.value as CustomFieldType)}>
+        <Select label={t('custom.fields.type')} value={fieldType} onValueChange={(v) => setFieldType(v as CustomFieldType)}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
             {CUSTOM_FIELD_TYPES.map((type) => (
-              <option key={type} value={type}>{t(`custom.types.${type}`)}</option>
+              <SelectItem key={type} value={type}>{t(`custom.types.${type}`)}</SelectItem>
             ))}
-          </select>
-        </div>
+          </SelectContent>
+        </Select>
         <div className="flex flex-col gap-2">
           <Label htmlFor="cf-fr">{t('custom.fields.label_fr')}</Label>
           <Input id="cf-fr" name="labelFr" required className="min-h-11" />
@@ -155,10 +153,7 @@ function CustomFieldsSection({ fields }: { fields: FieldRow[] }) {
             <Input id="cf-options" name="options" required placeholder={t('custom.fields.options_hint')} className="min-h-11" />
           </div>
         ) : null}
-        <label className="flex min-h-11 items-center gap-3 text-sm">
-          <input type="checkbox" name="required" className="size-5" />
-          {t('custom.fields.required')}
-        </label>
+        <Input type="checkbox" name="required" label={t('custom.fields.required')} className="min-h-11" />
         <div className="sm:col-span-2">
           <Button type="submit" disabled={pending} className="min-h-11">{t('custom.add')}</Button>
         </div>
@@ -173,10 +168,10 @@ function FieldTable({ fields, onDelete, pending }: { fields: FieldRow[]; onDelet
   if (fields.length === 0) return <p className="text-sm text-muted">{t('custom.empty')}</p>;
   return (
     <div className="overflow-x-auto">
-      <Table>
+      <Table aria-label={t('custom.title')}>
         <TableHeader>
           <TableRow>
-            <TableHead>{t('custom.fields.key')}</TableHead>
+            <TableHead isRowHeader>{t('custom.fields.key')}</TableHead>
             <TableHead>{t('custom.fields.label_en')}</TableHead>
             <TableHead>{t('custom.fields.type')}</TableHead>
             <TableHead>{t('custom.fields.required')}</TableHead>
@@ -252,10 +247,10 @@ function ApiKeysSection({ keys }: { keys: KeyRow[] }) {
         <p className="text-sm text-muted">{t('keys.empty')}</p>
       ) : (
         <div className="overflow-x-auto">
-          <Table>
+          <Table aria-label={t('keys.title')}>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('keys.name')}</TableHead>
+                <TableHead isRowHeader>{t('keys.name')}</TableHead>
                 <TableHead>{t('keys.prefix')}</TableHead>
                 <TableHead>{t('keys.scopes')}</TableHead>
                 <TableHead>{t('keys.status')}</TableHead>
@@ -294,10 +289,7 @@ function ApiKeysSection({ keys }: { keys: KeyRow[] }) {
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-medium">{t('keys.scopes')}</legend>
           {API_SCOPES.map((s) => (
-            <label key={s} className="flex min-h-11 items-center gap-3 text-sm">
-              <input type="checkbox" name={`scope-${s}`} className="size-5" />
-              <span dir="ltr" className="font-mono">{s}</span>
-            </label>
+            <Input key={s} type="checkbox" name={`scope-${s}`} className="min-h-11" label={<span dir="ltr" className="font-mono">{s}</span>} />
           ))}
         </fieldset>
         <Button type="submit" disabled={pending} className="min-h-11 self-start">{t('keys.create')}</Button>
@@ -356,10 +348,10 @@ function WebhooksSection({ hooks }: { hooks: HookRow[] }) {
         <p className="text-sm text-muted">{t('hooks.empty')}</p>
       ) : (
         <div className="overflow-x-auto">
-          <Table>
+          <Table aria-label={t('hooks.title')}>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('hooks.url')}</TableHead>
+                <TableHead isRowHeader>{t('hooks.url')}</TableHead>
                 <TableHead>{t('hooks.events')}</TableHead>
                 <TableHead>{t('hooks.status')}</TableHead>
                 <TableHead />
@@ -394,10 +386,7 @@ function WebhooksSection({ hooks }: { hooks: HookRow[] }) {
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-medium">{t('hooks.events')}</legend>
           {WEBHOOK_EVENTS.map((ev) => (
-            <label key={ev} className="flex min-h-11 items-center gap-3 text-sm">
-              <input type="checkbox" name={`event-${ev}`} className="size-5" />
-              <span dir="ltr" className="font-mono">{ev}</span>
-            </label>
+            <Input key={ev} type="checkbox" name={`event-${ev}`} className="min-h-11" label={<span dir="ltr" className="font-mono">{ev}</span>} />
           ))}
         </fieldset>
         <Button type="submit" disabled={pending} className="min-h-11 self-start">{t('hooks.create')}</Button>

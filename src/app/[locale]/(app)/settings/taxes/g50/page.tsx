@@ -56,10 +56,10 @@ export default async function G50Page({
 
         <Card className="gap-4 p-5">
           <div className="overflow-x-auto">
-            <Table>
+            <Table aria-label={t('g50.title')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('g50.month')}</TableHead>
+                  <TableHead isRowHeader>{t('g50.month')}</TableHead>
                   <TableHead>{t('g50.status')}</TableHead>
                   <TableHead className="text-end">{t('g50.collected')}</TableHead>
                   <TableHead className="text-end">{t('g50.deductible')}</TableHead>

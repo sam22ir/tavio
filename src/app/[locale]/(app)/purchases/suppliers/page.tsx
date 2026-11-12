@@ -8,9 +8,9 @@ import { listProductSuppliers, productSupplierOptions } from '@/modules/purchase
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Card } from '@/ui/primitives/card';
-
-const selectClass =
-  'w-full text-sm focus-visible:outline-none focus-visible:ring-2';
+import { Field } from '@/ui/primitives/field';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/ui/primitives/table';
 
 export default async function PurchaseSuppliersPage({
   params,
@@ -50,49 +50,48 @@ export default async function PurchaseSuppliersPage({
       ) : null}
 
       <div className="overflow-x-auto rounded-2xl border border-separator">
-        <table className="w-full min-w-[28rem] text-sm">
-          <thead className="bg-default/50 text-start">
-            <tr>
-              <th className="p-3 text-start">{t('fields.product')}</th>
-              <th className="p-3 text-start">{t('fields.partner')}</th>
-              <th className="p-3 text-end">{t('suppliers.sequence')}</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table aria-label={t('suppliers.title')}>
+          <TableHeader>
+            <TableRow>
+              <TableHead isRowHeader>{t('fields.product')}</TableHead>
+              <TableHead>{t('fields.partner')}</TableHead>
+              <TableHead className="text-end">{t('suppliers.sequence')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.value.map((r) => (
-              <tr key={r.id} className="border-t">
-                <td className="p-3">{r.productName}</td>
-                <td className="p-3">{r.partnerName}</td>
-                <td className="p-3 text-end tabular-nums">{r.sequence}</td>
-              </tr>
+              <TableRow key={r.id}>
+                <TableCell>{r.productName}</TableCell>
+                <TableCell>{r.partnerName}</TableCell>
+                <TableCell className="text-end">{r.sequence}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
             <Card className="gap-4 p-5">
  <form action={addSupplierForm} className="flex flex-col gap-3 sm:max-w-xl">
         <h2 className="text-base font-medium">{t('suppliers.add')}</h2>
-        <label className="flex flex-col gap-1.5 text-sm">
-          {t('fields.product')}
-          <select name="productId" required className={selectClass}>
+        <Select name="productId" label={t('fields.product')} required defaultValue={options.value.products[0]?.value ?? ''}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
             {options.value.products.map((p) => (
-              <option key={p.value} value={p.value}>{p.label}</option>
+              <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
             ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
-          {t('fields.partner')}
-          <select name="partnerId" required className={selectClass}>
+          </SelectContent>
+        </Select>
+        <Select name="partnerId" label={t('fields.partner')} required defaultValue={options.value.suppliers[0]?.value ?? ''}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
             {options.value.suppliers.map((s) => (
-              <option key={s.value} value={s.value}>{s.label}</option>
+              <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
             ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
-          {t('suppliers.sequence')}
-          <Input name="sequence" inputMode="numeric" defaultValue="10" className="h-11 max-w-32" />
-        </label>
+          </SelectContent>
+        </Select>
+        <Field label={t('suppliers.sequence')}>
+          <Input name="sequence" inputMode="numeric" defaultValue="10" className="max-w-32" />
+        </Field>
         <Button type="submit" className="min-h-11 sm:w-fit">{t('suppliers.save')}</Button>
       </form>
       </Card>

@@ -7,6 +7,7 @@ import { toast } from '@/ui/primitives/toast';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import { Textarea } from '@/ui/primitives/textarea';
 import {
   resetTemplateFormAction,
@@ -87,21 +88,21 @@ export function MessagingSettingsForm({ templates, settings }: { templates: Temp
       <section className="flex flex-col gap-4 rounded-2xl bg-surface-secondary p-4">
         <h2 className="font-medium">{t('templates')}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="tpl-key">{t('templates')}</Label>
-            <select id="tpl-key" className="text-sm" value={keyIdx} onChange={(e) => setKeyIdx(Number(e.target.value))}>
+          <Select label={t('templates')} value={String(keyIdx)} onValueChange={(v) => setKeyIdx(Number(v))}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
               {templates.filter((x) => x.locale === 'fr').map((x, i) => (
-                <option key={x.key} value={i}>{t(`keys.${x.key}`)}</option>
+                <SelectItem key={x.key} value={String(i)}>{t(`keys.${x.key}`)}</SelectItem>
               ))}
-            </select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="tpl-locale">{t('locale.fr')} / {t('locale.ar')}</Label>
-            <select id="tpl-locale" className="text-sm" value={locale} onChange={(e) => setLocale(e.target.value as MessageLocale)}>
-              <option value="fr">{t('locale.fr')}</option>
-              <option value="ar">{t('locale.ar')}</option>
-            </select>
-          </div>
+            </SelectContent>
+          </Select>
+          <Select label={`${t('locale.fr')} / ${t('locale.ar')}`} value={locale} onValueChange={(v) => setLocale(v as MessageLocale)}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="fr">{t('locale.fr')}</SelectItem>
+              <SelectItem value="ar">{t('locale.ar')}</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <p className="text-xs text-muted">
           {current?.isDefault ? t('isDefault') : t('custom')} · {t('variables', { vars: (current?.variables ?? []).map((v) => `{${v}}`).join(' ') })}
@@ -132,10 +133,7 @@ export function MessagingSettingsForm({ templates, settings }: { templates: Temp
 
       <section className="flex flex-col gap-4 rounded-2xl bg-surface-secondary p-4">
         <h2 className="font-medium">{t('reminders')}</h2>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" className="size-4" checked={remindersEnabled} onChange={(e) => setRemindersEnabled(e.target.checked)} />
-          {t('remindersEnabled')}
-        </label>
+        <Input type="checkbox" label={t('remindersEnabled')} checked={remindersEnabled} onChange={(e) => setRemindersEnabled(e.target.checked)} />
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="before-days">{t('beforeDays')}</Label>

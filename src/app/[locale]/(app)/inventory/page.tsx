@@ -5,6 +5,7 @@ import { withPageCtx } from '@/core/actions/page-ctx';
 import { routing } from '@/i18n/routing';
 import { stockLevels } from '@/modules/inventory/service/stock';
 import { Card } from '@/ui/primitives/card';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/ui/primitives/table';
 
 export default async function StockPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -25,26 +26,26 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
         ) : (
           <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-default/50 text-start">
-                    <tr>
-                      <th className="p-3 text-start font-medium">{t('fields.product')}</th>
-                      <th className="p-3 text-end font-medium">{t('fields.on_hand')}</th>
-                      <th className="p-3 text-end font-medium">{t('fields.reserved')}</th>
-                      <th className="p-3 text-end font-medium">{t('fields.available')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table aria-label={t('stock.title')}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead isRowHeader>{t('fields.product')}</TableHead>
+                      <TableHead className="text-end">{t('fields.on_hand')}</TableHead>
+                      <TableHead className="text-end">{t('fields.reserved')}</TableHead>
+                      <TableHead className="text-end">{t('fields.available')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {result.value.map((row) => (
-                      <tr key={row.productId} className="border-t">
-                        <td className="p-3 break-words">{row.productName}</td>
-                        <td className="p-3 text-end tabular-nums">{row.onHand}</td>
-                        <td className="p-3 text-end tabular-nums">{row.reserved}</td>
-                        <td className="p-3 text-end tabular-nums">{row.available}</td>
-                      </tr>
+                      <TableRow key={row.productId}>
+                        <TableCell className="break-words">{row.productName}</TableCell>
+                        <TableCell className="text-end">{row.onHand}</TableCell>
+                        <TableCell className="text-end">{row.reserved}</TableCell>
+                        <TableCell className="text-end">{row.available}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
           </Card>
         )

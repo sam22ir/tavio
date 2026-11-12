@@ -33,6 +33,7 @@ export default async function ContactsPage({
       <h1 className="text-2xl font-semibold tracking-tight">{t('partner.title')}</h1>
       {result.ok ? (
         <DataList
+          label={t('partner.title')}
           entity={partnerEntity}
           result={result.value}
           query={query}

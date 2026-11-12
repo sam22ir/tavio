@@ -10,6 +10,7 @@ import { cn } from '@/ui/lib/cn';
 import * as crm from '@/modules/crm/service';
 import { saveTeamFormAction, setLeadVisibilityAction } from '@/modules/crm/actions';
 import { Button } from '@/ui/primitives/button';
+import { Input } from '@/ui/primitives/input';
 import { TeamForm } from '@/modules/crm/ui/team-form';
 import { applyMourabahaAction } from '@/modules/crm/templates/actions';
 
@@ -87,10 +88,7 @@ export default async function CrmTeamsPage({
             <p className="text-sm text-muted">{t('restrictVisibilityHint')}</p>
             {data.canManage ? (
               <form action={setLeadVisibilityAction} className="flex items-center gap-3">
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" name="restricted" defaultChecked={data.restricted} />
-                  {t('restrictVisibility')}
-                </label>
+                <Input type="checkbox" name="restricted" label={t('restrictVisibility')} defaultChecked={data.restricted} />
                 <Button type="submit" size="sm">
                   {t('saveSetting')}
                 </Button>

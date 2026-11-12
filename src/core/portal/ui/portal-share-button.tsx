@@ -6,6 +6,7 @@ import {
   type PortalShareResult,
 } from '../share-actions';
 import type { PortalLinkRow } from '../links';
+import { Input } from '@/ui/primitives/input';
 
 type Props =
   | { mode: 'document'; kind: 'invoice' | 'contract'; id: string; label?: string }
@@ -105,8 +106,7 @@ export function PortalShareButton(props: Props) {
       {result ? (
         <div role="region" aria-label={t('title')} className="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-4">
           <p className="text-sm font-medium">{t('title')}</p>
-          <input readOnly value={result.url} dir="ltr" onFocus={(e) => e.currentTarget.select()}
-            className="min-h-11 w-full rounded-lg border border-stone-300 px-3 text-sm" />
+          <Input readOnly value={result.url} dir="ltr" aria-label={t('title')} onFocus={(e) => e.currentTarget.select()} />
           <p className="text-xs text-stone-500">{t('expires', { date: new Date(result.expiresAt).toLocaleDateString() })}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => copy(result.url)} className="min-h-11 rounded-lg border border-stone-300 px-3 text-sm">

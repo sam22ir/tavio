@@ -6,10 +6,12 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import { BANK_IMPORT_FIELDS } from '../service/reconciliation';
 import type { ColumnMapping } from '../service/reconciliation';
 import { importBankStatement, previewBankCsvAction, type BankCsvPreview } from '../reconciliation-actions';
 import { messageKeyOf } from './reconciliation-dto';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/ui/primitives/table';
 
 export interface StatementAccountOption {
   id: string;
@@ -90,53 +92,52 @@ export function BankStatementImport({ accounts }: { accounts: StatementAccountOp
           <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="mb-2 text-sm font-medium">{t('mappingTitle')}</legend>
             {MAPPABLE.map((key) => (
-              <div key={key} className="flex flex-col gap-1">
-                <Label htmlFor={`map-${key}`}>{t(`fields.${key}`)}</Label>
-                <select
-                  id={`map-${key}`}
-                  className="text-sm"
-                  value={mapping[key] === null ? '' : String(mapping[key])}
-                  onChange={(e) => setField(key, e.target.value)}
-                >
-                  <option value="">{t('noMapping')}</option>
+              <Select
+                key={key}
+                label={t(`fields.${key}`)}
+                placeholder={t('noMapping')}
+                value={mapping[key] === null ? '' : String(mapping[key])}
+                onValueChange={(v) => setField(key, v)}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">{t('noMapping')}</SelectItem>
                   {preview.headers.map((h, i) => (
-                    <option key={`${h}-${i}`} value={String(i)}>{h || `#${i + 1}`}</option>
+                    <SelectItem key={`${h}-${i}`} value={String(i)}>{h || `#${i + 1}`}</SelectItem>
                   ))}
-                </select>
-              </div>
+                </SelectContent>
+              </Select>
             ))}
           </fieldset>
 
-          <div className="overflow-x-auto rounded-2xl bg-surface-secondary/60">
-            <table className="min-w-full text-sm">
-              <thead>
-                <tr className="bg-default/50">
-                  {preview.headers.map((h, i) => (
-                    <th key={`${h}-${i}`} className="px-4 py-3 text-xs uppercase tracking-wide text-muted text-start font-medium">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {preview.sample.map((row, r) => (
-                  <tr key={r} className="border-t border-separator">
-                    {preview.headers.map((_, i) => (
-                      <td key={i} className="px-4 py-3">{row[i] ?? ''}</td>
-                    ))}
-                  </tr>
+          <Table aria-label={t('importTitle')}>
+            <TableHeader>
+              <TableRow>
+                {preview.headers.map((h, i) => (
+                  <TableHead key={`${h}-${i}`}>{h}</TableHead>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {preview.sample.map((row, r) => (
+                <TableRow key={r}>
+                  {preview.headers.map((_, i) => (
+                    <TableCell key={i}>{row[i] ?? ''}</TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="stmt-account">{t('account')}</Label>
-              <select id="stmt-account" name="accountId" required className="text-sm">
+            <Select name="accountId" label={t('account')} required defaultValue={accounts[0]?.id ?? ''}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
                 {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>{`${a.code} · ${a.name}`}</option>
+                  <SelectItem key={a.id} value={a.id}>{`${a.code} · ${a.name}`}</SelectItem>
                 ))}
-              </select>
-            </div>
+              </SelectContent>
+            </Select>
             <div className="flex flex-col gap-1">
               <Label htmlFor="stmt-name">{t('name')}</Label>
               <Input id="stmt-name" name="name" required maxLength={120} />

@@ -13,6 +13,7 @@ import { Chatter } from '@/modules/chatter/ui/chatter';
 import { Button } from '@/ui/primitives/button';
 import { ErrorToast } from '@/ui/feedback/error-toast';
 import { Card } from '@/ui/primitives/card';
+import { PlainTable, PlainTableHeader, PlainTableBody, PlainTableRow, PlainTableHead, PlainTableCell } from '@/ui/primitives/plain-table';
 
 type Locale = 'fr' | 'ar' | 'en';
 
@@ -80,30 +81,28 @@ export default async function WebOrderDetailPage({
 
       <Card className="gap-4 p-5">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[360px] text-sm">
-              <thead className="bg-default text-start">
-                <tr>
-                  <th className="p-2 text-start">{t('orders.line.product')}</th>
-                  <th className="p-2 text-end">{t('orders.line.quantity')}</th>
-                  <th className="p-2 text-end">{t('orders.line.subtotal')}</th>
-                </tr>
-              </thead>
-              <tbody>
+            <PlainTable aria-label={t('orders.title')}>
+              <PlainTableHeader>
+                <PlainTableRow>
+                  <PlainTableHead>{t('orders.line.product')}</PlainTableHead>
+                  <PlainTableHead className="text-end">{t('orders.line.quantity')}</PlainTableHead>
+                  <PlainTableHead className="text-end">{t('orders.line.subtotal')}</PlainTableHead>
+                </PlainTableRow>
+              </PlainTableHeader>
+              <PlainTableBody>
                 {order.lines.map((line) => (
-                  <tr key={line.productId} className="border-t">
-                    <td className="p-2 break-words">{line.name}</td>
-                    <td className="p-2 text-end tabular-nums">{line.quantity}</td>
-                    <td className="p-2 text-end tabular-nums">{formatDzd(BigInt(line.subtotalCents), currentLocale)}</td>
-                  </tr>
+                  <PlainTableRow key={line.productId}>
+                    <PlainTableCell className="break-words">{line.name}</PlainTableCell>
+                    <PlainTableCell className="text-end">{line.quantity}</PlainTableCell>
+                    <PlainTableCell className="text-end">{formatDzd(BigInt(line.subtotalCents), currentLocale)}</PlainTableCell>
+                  </PlainTableRow>
                 ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t font-semibold">
-                  <td className="p-2" colSpan={2}>{t('fields.totalCents')}</td>
-                  <td className="p-2 text-end tabular-nums">{formatDzd(BigInt(order.totalCents), currentLocale)}</td>
-                </tr>
-              </tfoot>
-            </table>
+                <PlainTableRow className="font-semibold">
+                  <PlainTableCell colSpan={2}>{t('fields.totalCents')}</PlainTableCell>
+                  <PlainTableCell className="text-end">{formatDzd(BigInt(order.totalCents), currentLocale)}</PlainTableCell>
+                </PlainTableRow>
+              </PlainTableBody>
+            </PlainTable>
           </div>
       </Card>
 

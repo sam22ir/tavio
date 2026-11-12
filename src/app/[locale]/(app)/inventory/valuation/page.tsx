@@ -7,6 +7,8 @@ import { stockValuation } from '@/modules/inventory/service/valuation-report';
 import { listWarehouses } from '@/modules/inventory/service/warehouses';
 import { formatDzd } from '@/core/money';
 import { Card } from '@/ui/primitives/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
+import { PlainTable, PlainTableHeader, PlainTableBody, PlainTableRow, PlainTableHead, PlainTableCell } from '@/ui/primitives/plain-table';
 
 export default async function ValuationPage({
   params,
@@ -34,18 +36,20 @@ export default async function ValuationPage({
         <p className="text-sm text-muted">{t('valuation.help')}</p>
       </div>
       <form method="get" className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          <span>{t('fields.warehouse')}</span>
-          <select name="warehouse" defaultValue={warehouseId ?? ''} className="min-h-11">
-            <option value="">{t('valuation.all_warehouses')}</option>
-            {warehouses.ok &&
-              warehouses.value.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.name}
-                </option>
-              ))}
-          </select>
-        </label>
+        <div className="w-60">
+          <Select name="warehouse" label={t('fields.warehouse')} placeholder={t('valuation.all_warehouses')} defaultValue={warehouseId ?? ''}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">{t('valuation.all_warehouses')}</SelectItem>
+              {warehouses.ok &&
+                warehouses.value.map((w) => (
+                  <SelectItem key={w.id} value={w.id}>
+                    {w.name}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+        </div>
         <button type="submit" className="min-h-11 rounded-2xl border border-separator px-4 text-sm">
           {t('valuation.filter')}
         </button>
@@ -56,32 +60,30 @@ export default async function ValuationPage({
         ) : (
           <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-default/50">
-                    <tr>
-                      <th className="p-3 text-start font-medium">{t('fields.product')}</th>
-                      <th className="p-3 text-end font-medium">{t('fields.on_hand')}</th>
-                      <th className="p-3 text-end font-medium">{t('valuation.avg_cost')}</th>
-                      <th className="p-3 text-end font-medium">{t('valuation.value')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <PlainTable aria-label={t('valuation.title')}>
+                  <PlainTableHeader>
+                    <PlainTableRow>
+                      <PlainTableHead>{t('fields.product')}</PlainTableHead>
+                      <PlainTableHead className="text-end">{t('fields.on_hand')}</PlainTableHead>
+                      <PlainTableHead className="text-end">{t('valuation.avg_cost')}</PlainTableHead>
+                      <PlainTableHead className="text-end">{t('valuation.value')}</PlainTableHead>
+                    </PlainTableRow>
+                  </PlainTableHeader>
+                  <PlainTableBody>
                     {report.value.rows.map((row) => (
-                      <tr key={row.productId} className="border-t">
-                        <td className="p-3 break-words">{row.productName}</td>
-                        <td className="p-3 text-end tabular-nums">{row.onHand}</td>
-                        <td className="p-3 text-end tabular-nums">{formatDzd(BigInt(row.avgCostCents), locale)}</td>
-                        <td className="p-3 text-end tabular-nums">{formatDzd(BigInt(row.valueCents), locale)}</td>
-                      </tr>
+                      <PlainTableRow key={row.productId}>
+                        <PlainTableCell className="break-words">{row.productName}</PlainTableCell>
+                        <PlainTableCell className="text-end">{row.onHand}</PlainTableCell>
+                        <PlainTableCell className="text-end">{formatDzd(BigInt(row.avgCostCents), locale)}</PlainTableCell>
+                        <PlainTableCell className="text-end">{formatDzd(BigInt(row.valueCents), locale)}</PlainTableCell>
+                      </PlainTableRow>
                     ))}
-                  </tbody>
-                  <tfoot className="border-t bg-default/50 font-semibold">
-                    <tr>
-                      <td className="p-3" colSpan={3}>{t('valuation.total')}</td>
-                      <td className="p-3 text-end tabular-nums">{formatDzd(BigInt(report.value.totalCents), locale)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
+                    <PlainTableRow className="font-semibold">
+                      <PlainTableCell colSpan={3}>{t('valuation.total')}</PlainTableCell>
+                      <PlainTableCell className="text-end">{formatDzd(BigInt(report.value.totalCents), locale)}</PlainTableCell>
+                    </PlainTableRow>
+                  </PlainTableBody>
+                </PlainTable>
               </div>
           </Card>
         )

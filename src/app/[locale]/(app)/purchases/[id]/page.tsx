@@ -15,7 +15,9 @@ import { formatQty, parseQty, remainingQty } from '@/modules/purchases/service/m
 import { canBill, canCancel, canConfirm, canReceive } from '@/modules/purchases/service/state';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
+import { Label } from '@/ui/primitives/label';
 import { Card } from '@/ui/primitives/card';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/ui/primitives/table';
 
 type Locale = 'fr' | 'ar' | 'en';
 
@@ -107,30 +109,30 @@ export default async function PurchaseOrderDetailPage({
 
       <Card className="gap-4 p-5">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[36rem] text-sm">
-              <thead className="bg-default/50 text-start">
-                <tr>
-                  <th className="p-3 text-start">{t('fields.description')}</th>
-                  <th className="p-3 text-end">{t('fields.quantity')}</th>
-                  <th className="p-3 text-end">{t('fields.received')}</th>
-                  <th className="p-3 text-end">{t('fields.billed')}</th>
-                  <th className="p-3 text-end">{t('fields.unitPrice')}</th>
-                  <th className="p-3 text-end">{t('fields.total')}</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table aria-label={t('order.title')}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead isRowHeader>{t('fields.description')}</TableHead>
+                  <TableHead className="text-end">{t('fields.quantity')}</TableHead>
+                  <TableHead className="text-end">{t('fields.received')}</TableHead>
+                  <TableHead className="text-end">{t('fields.billed')}</TableHead>
+                  <TableHead className="text-end">{t('fields.unitPrice')}</TableHead>
+                  <TableHead className="text-end">{t('fields.total')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {lines.map((l) => (
-                  <tr key={l.id} className="border-t">
-                    <td className="p-3">{l.description}</td>
-                    <td className="p-3 text-end tabular-nums">{l.quantity}</td>
-                    <td className="p-3 text-end tabular-nums">{l.receivedQty}</td>
-                    <td className="p-3 text-end tabular-nums">{l.billedQty}</td>
-                    <td className="p-3 text-end tabular-nums">{formatDzd(l.unitPriceCents, currentLocale)}</td>
-                    <td className="p-3 text-end tabular-nums">{formatDzd(l.subtotalCents + l.taxCents, currentLocale)}</td>
-                  </tr>
+                  <TableRow key={l.id}>
+                    <TableCell>{l.description}</TableCell>
+                    <TableCell className="text-end">{l.quantity}</TableCell>
+                    <TableCell className="text-end">{l.receivedQty}</TableCell>
+                    <TableCell className="text-end">{l.billedQty}</TableCell>
+                    <TableCell className="text-end">{formatDzd(l.unitPriceCents, currentLocale)}</TableCell>
+                    <TableCell className="text-end">{formatDzd(l.subtotalCents + l.taxCents, currentLocale)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
       </Card>
 
@@ -150,30 +152,30 @@ export default async function PurchaseOrderDetailPage({
         ) : (
             <div className="flex flex-col gap-4">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[28rem] text-sm">
-                  <thead className="text-start text-muted">
-                    <tr>
-                      <th className="p-2 text-start">{t('bills.number')}</th>
-                      <th className="p-2 text-start">{t('bills.date')}</th>
-                      <th className="p-2 text-start">{t('bills.state')}</th>
-                      <th className="p-2 text-end">{t('bills.amount')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table aria-label={t('bills.title')}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead isRowHeader>{t('bills.number')}</TableHead>
+                      <TableHead>{t('bills.date')}</TableHead>
+                      <TableHead>{t('bills.state')}</TableHead>
+                      <TableHead className="text-end">{t('bills.amount')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {bills.map((b) => (
-                      <tr key={b.id} className="border-t">
-                        <td className="p-2">
+                      <TableRow key={b.id}>
+                        <TableCell>
                           <Link href={`/${currentLocale}/invoicing/vendors/${b.id}`} className="text-primary hover:underline">
                             {b.number ?? t('bills.draftNumber')}
                           </Link>
-                        </td>
-                        <td className="p-2 tabular-nums">{dateFmt.format(new Date(`${b.date}T00:00:00Z`))}</td>
-                        <td className="p-2">{t(`bills.states.${b.state}`)}</td>
-                        <td className="p-2 text-end tabular-nums">{formatDzd(b.totalCents, currentLocale)}</td>
-                      </tr>
+                        </TableCell>
+                        <TableCell>{dateFmt.format(new Date(`${b.date}T00:00:00Z`))}</TableCell>
+                        <TableCell>{t(`bills.states.${b.state}`)}</TableCell>
+                        <TableCell className="text-end">{formatDzd(b.totalCents, currentLocale)}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </div>
         )}
@@ -188,10 +190,10 @@ export default async function PurchaseOrderDetailPage({
               .filter((l) => remainingQty(l.quantity, l.receivedQty) > BigInt(0))
               .map((l) => (
                 <div key={l.id} className="flex flex-col gap-1.5">
-                  <label htmlFor={`qty-${l.id}`} className="text-sm">
+                  <Label htmlFor={`qty-${l.id}`}>
                     {l.description} · {t('order.receive.remaining')}{' '}
                     {formatQty(remainingQty(l.quantity, l.receivedQty))}
-                  </label>
+                  </Label>
                   <Input id={`qty-${l.id}`} name={`qty-${l.id}`} inputMode="decimal" placeholder="0.000" className="h-11 max-w-xs" />
                 </div>
               ))}

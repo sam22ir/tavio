@@ -38,6 +38,7 @@ export default async function DealersPage({
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
       <DataList
+        label={t('title')}
         entity={dealerEntity}
         result={result}
         query={query}

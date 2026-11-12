@@ -32,6 +32,7 @@ export default async function ProductsPage({
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold tracking-tight">{t('product.title')}</h1>
       <DataList
+        label={t('product.title')}
         entity={productEntity}
         result={result.value}
         query={query}

@@ -41,6 +41,7 @@ export default async function AccountsPage({
         <AccountForm locale={currentLocale} />
       </section>
       <DataList
+        label={t('accounts.title')}
         entity={accountEntity}
         result={result}
         query={query}

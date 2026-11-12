@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { Check, ChevronDown, X } from 'lucide-react';
 import type { EntityDef, FieldDef, ListQuery } from '@/core/entities/types';
 import { toSearchParams } from '@/core/entities/list-query';
 import { Button } from '@/ui/primitives/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui/primitives/dropdown-menu';
-import { Input } from '@/ui/primitives/input';
+import { SearchField } from '@heroui/react';
 import { cn } from '@/ui/lib/cn';
 import { translateKey } from './format';
 
@@ -53,6 +53,13 @@ export function SearchBar({ entity, query }: SearchBarProps) {
     timer.current = setTimeout(() => {
       navigate({ ...query, q: value.trim() || undefined });
     }, DEBOUNCE_MS);
+  };
+
+  // Enter and the clear button apply at once (clearing also drops q from the URL) instead of waiting for the debounce.
+  const commitSearch = (value: string) => {
+    if (timer.current) clearTimeout(timer.current);
+    setText(value);
+    navigate({ ...query, q: value.trim() || undefined });
   };
 
   const onFilterChange = (field: string, value: string) => {
@@ -107,18 +114,22 @@ export function SearchBar({ entity, query }: SearchBarProps) {
 
   return (
     <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
-      <div className="relative sm:w-64 sm:shrink-0">
-        <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-        <Input
-          type="search"
-          role="searchbox"
-          aria-label={t('views.search')}
-          placeholder={t('views.search')}
-          value={text}
-          onChange={(e) => onSearchChange(e.target.value)}
-          className="rounded-full ps-9 pe-4 md:h-9 md:min-h-9"
-        />
-      </div>
+      <SearchField
+        name="q"
+        aria-label={t('views.search')}
+        value={text}
+        onChange={onSearchChange}
+        onSubmit={(value) => commitSearch(value)}
+        onClear={() => commitSearch('')}
+        fullWidth
+        className="sm:w-64 sm:shrink-0"
+      >
+        <SearchField.Group className="h-11 rounded-full md:h-9">
+          <SearchField.SearchIcon />
+          <SearchField.Input placeholder={t('views.search')} />
+          <SearchField.ClearButton aria-label={t('views.clear')} />
+        </SearchField.Group>
+      </SearchField>
       {filterFields.length > 0 && (
         <div role="group" aria-label={t('views.filters')} className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
           {filterFields.map(chip)}

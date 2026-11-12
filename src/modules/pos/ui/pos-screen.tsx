@@ -10,6 +10,7 @@ import { TicketLayout } from '@/ui/print/ticket-layout';
 import { ticketLabels } from '@/ui/print/labels';
 import type { CompanyIdentity } from '@/ui/print/document-layout';
 import { Input } from '@/ui/primitives/input';
+import { Field } from '@/ui/primitives/field';
 import { Separator } from '@/ui/primitives/separator';
 import { payOrderAct, type WirePaidOrder } from '../actions';
 import { changeDue, lineAmounts, orderTotals } from '../service/totals';
@@ -229,15 +230,9 @@ export function PosScreen({
           </div>
         </div>
 
-        <label className="flex flex-col gap-1 text-sm">
-          {t('sale.tendered')}
-          <Input
-            inputMode="decimal"
-            value={tendered}
-            onChange={(e) => setTendered(e.target.value)}
-            className="min-h-11"
-          />
-        </label>
+        <Field label={t('sale.tendered')}>
+          <Input inputMode="decimal" value={tendered} onChange={(e) => setTendered(e.target.value)} />
+        </Field>
         {previewChange !== null ? (
           <p className="text-sm">
             {t('sale.change')}: <span className="tabular-nums">{money(previewChange)}</span>

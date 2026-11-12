@@ -6,6 +6,7 @@ import type { FormState } from '@/core/entities/types';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select as UiSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 
 export interface SelectOption { value: string; label: string }
 
@@ -22,9 +23,6 @@ export interface EmployeeFormValues {
   nin?: string | null;
   active?: boolean;
 }
-
-const SELECT_CLASS =
-  'h-9 w-full rounded-xl border border-separator bg-surface px-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** Create and edit form for an employee. The action returns FormState; redirects happen in the action. */
 export function EmployeeForm({
@@ -62,10 +60,7 @@ export function EmployeeForm({
       <Field name="phone" type="tel" label={t('fields.phone')} defaultValue={v.phone ?? ''} error={err('phone')} />
       <Field name="email" type="email" label={t('fields.email')} defaultValue={v.email ?? ''} error={err('email')} />
       <Field name="nin" label={t('fields.nin')} defaultValue={v.nin ?? ''} error={err('nin')} />
-      <label className="flex items-center gap-2 text-sm sm:col-span-2">
-        <input type="checkbox" name="active" defaultChecked={v.id ? v.active !== false : true} className="size-4" />
-        {t('fields.active')}
-      </label>
+      <Input type="checkbox" name="active" label={t('fields.active')} defaultChecked={v.id ? v.active !== false : true} className="sm:col-span-2" />
       {state.ok === false && state.message ? (
         <p role="alert" className="text-sm text-danger sm:col-span-2">
           {state.message}
@@ -118,16 +113,16 @@ function Select({
   emptyLabel: string;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={name}>{label}</Label>
-      <select id={name} name={name} defaultValue={value} className={SELECT_CLASS}>
-        <option value="">{emptyLabel}</option>
+    <UiSelect name={name} label={label} placeholder={emptyLabel} defaultValue={value}>
+      <SelectTrigger><SelectValue /></SelectTrigger>
+      <SelectContent>
+        <SelectItem value="">{emptyLabel}</SelectItem>
         {options.map((o) => (
-          <option key={o.value} value={o.value}>
+          <SelectItem key={o.value} value={o.value}>
             {o.label}
-          </option>
+          </SelectItem>
         ))}
-      </select>
-    </div>
+      </SelectContent>
+    </UiSelect>
   );
 }

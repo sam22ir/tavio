@@ -8,6 +8,7 @@ import { Button } from '@/ui/primitives/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/ui/primitives/dialog';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import { Textarea } from '@/ui/primitives/textarea';
 import { prepareDocumentMessageAction, sendDocumentMessageAction } from '../actions';
 import type { DocumentEntity, MessageChannelId } from '../service';
@@ -98,19 +99,18 @@ export function SendMessageButton({ entity, recordId, partnerId, templateKey, in
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="msg-channel">{t('channel')}</Label>
-            <select
-              id="msg-channel"
-              className="text-sm"
-              value={channel}
-              onChange={(e) => changeChannel(e.target.value as MessageChannelId)}
-              disabled={loading || sending}
-            >
-              <option value="email">{t('email')}</option>
-              <option value="whatsapp">{t('whatsapp')}</option>
-            </select>
-          </div>
+          <Select
+            label={t('channel')}
+            value={channel}
+            onValueChange={(v) => changeChannel(v as MessageChannelId)}
+            disabled={loading || sending}
+          >
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="email">{t('email')}</SelectItem>
+              <SelectItem value="whatsapp">{t('whatsapp')}</SelectItem>
+            </SelectContent>
+          </Select>
 
           {optedOut && channel === 'email' ? (
             <p role="alert" className="rounded-2xl bg-tint-warning p-3 text-sm text-tint-warning-fg">{t('optedOut')}</p>

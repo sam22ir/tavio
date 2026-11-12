@@ -7,6 +7,7 @@ import { launchPlanAction } from '../actions';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 
 /** Launches an activity plan on this record. Replaces the open activities of earlier runs when asked. */
 export function LaunchPlanForm({
@@ -47,40 +48,27 @@ export function LaunchPlanForm({
     <section className="flex flex-col gap-3 rounded-lg border p-3">
       <h3 className="font-medium">{t('title')}</h3>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="plan-select">{t('plan')}</Label>
-          <select
-            id="plan-select"
-            className="h-11 rounded-xl border border-separator bg-surface px-3 text-sm"
-            value={planId}
-            onChange={(e) => setPlanId(e.target.value)}
-          >
+        <Select label={t('plan')} value={planId} onValueChange={setPlanId}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
             {plans.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
+              <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
             ))}
-          </select>
-        </div>
+          </SelectContent>
+        </Select>
         <div className="flex flex-col gap-1">
           <Label htmlFor="plan-start">{t('startDate')}</Label>
           <Input id="plan-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
         </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="plan-owner">{t('owner')}</Label>
-          <select
-            id="plan-owner"
-            className="h-11 rounded-xl border border-separator bg-surface px-3 text-sm"
-            value={ownerId}
-            onChange={(e) => setOwnerId(e.target.value)}
-          >
+        <Select label={t('owner')} value={ownerId} onValueChange={setOwnerId}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
             {assignees.map((a) => (
-              <option key={a.id} value={a.id}>{a.name}</option>
+              <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
             ))}
-          </select>
-        </div>
-        <label className="flex items-center gap-2 self-end text-sm">
-          <input type="checkbox" checked={replaceOpen} onChange={(e) => setReplaceOpen(e.target.checked)} />
-          {t('replaceOpen')}
-        </label>
+          </SelectContent>
+        </Select>
+        <Input type="checkbox" label={t('replaceOpen')} className="self-end" checked={replaceOpen} onChange={(e) => setReplaceOpen(e.target.checked)} />
       </div>
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
       <div className="flex justify-end">

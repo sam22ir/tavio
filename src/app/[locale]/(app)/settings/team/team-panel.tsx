@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
 import {
   changeRoleAction,
@@ -120,10 +121,10 @@ export function TeamPanel({
         <h2 className="font-medium">{t('members.title')}</h2>
         {members.length === 0 ? <p className="text-sm text-muted">{t('members.empty')}</p> : null}
         <div className="flex flex-col gap-4">
-          <Table>
+          <Table aria-label={t('members.title')}>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('members.name')}</TableHead>
+                <TableHead isRowHeader>{t('members.name')}</TableHead>
                 <TableHead>{t('members.email')}</TableHead>
                 <TableHead>{t('members.role')}</TableHead>
                 <TableHead>{t('members.actions')}</TableHead>
@@ -138,22 +139,23 @@ export function TeamPanel({
                   </TableCell>
                   <TableCell dir="ltr" className="text-start">{m.email}</TableCell>
                   <TableCell>
-                    <select
+                    <Select
                       aria-label={t('members.role')}
-                      className="text-sm"
                       defaultValue={m.roleKey}
                       disabled={!canManage || pending}
-                      onChange={(e) => {
-                        const roleKey = e.currentTarget.value;
+                      onValueChange={(roleKey) => {
                         void run(() => changeRoleAction(m.membershipId, roleKey));
                       }}
                     >
-                      {ROLE_KEYS.map((key) => (
-                        <option key={key} value={key}>
-                          {t(`roles.${key}`)}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {ROLE_KEYS.map((key) => (
+                          <SelectItem key={key} value={key}>
+                            {t(`roles.${key}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </TableCell>
                   <TableCell>
                     {canManage ? (
@@ -229,21 +231,16 @@ export function TeamPanel({
               <Label htmlFor="invite-email">{t('invite.email')}</Label>
               <Input id="invite-email" name="email" type="email" dir="ltr" required />
             </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="invite-role">{t('invite.role')}</Label>
-              <select
-                id="invite-role"
-                name="roleKey"
-                defaultValue="staff"
-                className="text-sm"
-              >
+            <Select name="roleKey" label={t('invite.role')} defaultValue="staff">
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
                 {INVITE_ROLE_KEYS.map((key) => (
-                  <option key={key} value={key}>
+                  <SelectItem key={key} value={key}>
                     {t(`roles.${key}`)}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-            </div>
+              </SelectContent>
+            </Select>
             <Button type="submit" disabled={pending}>
               {pending ? t('invite.submitting') : t('invite.submit')}
             </Button>

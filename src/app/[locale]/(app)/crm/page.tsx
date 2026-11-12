@@ -8,11 +8,12 @@ import { routing } from '@/i18n/routing';
 import { withPageCtx } from '@/core/actions/page-ctx';
 import { buttonVariants } from '@/ui/primitives/button';
 import { cn } from '@/ui/lib/cn';
+import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import * as crm from '@/modules/crm/service';
 import { moveLeadAction } from '@/modules/crm/actions';
 import { KanbanBoard } from '@/modules/crm/ui/kanban-board';
 
-const FILTER = 'h-10 rounded-full border border-separator bg-surface px-3 text-sm text-foreground';
 
 export default async function CrmPage({
   params,
@@ -78,27 +79,37 @@ export default async function CrmPage({
 
       {'error' in board ? null : (
         <form method="get" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-          <label htmlFor="pipeline-filter" className="flex items-center gap-2 text-muted">
-            {t('pipelineFilter')}
-            <select id="pipeline-filter" name="pipeline" defaultValue={board.pipelineId} className={FILTER}>
-              {board.pipelines.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label htmlFor="team-filter" className="flex items-center gap-2 text-muted">
-            {t('teamFilter')}
-            <select id="team-filter" name="teamId" defaultValue={teamId ?? ''} className={FILTER}>
-              <option value="">{t('allTeams')}</option>
-              {board.teams.map((team) => (
-                <option key={team.id} value={team.id}>
-                  {team.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="flex items-center gap-2 text-muted">
+            <Label id="pipeline-filter-label">{t('pipelineFilter')}</Label>
+            <div className="w-52">
+              <Select name="pipeline" aria-labelledby="pipeline-filter-label" defaultValue={board.pipelineId}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {board.pipelines.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 text-muted">
+            <Label id="team-filter-label">{t('teamFilter')}</Label>
+            <div className="w-52">
+              <Select name="teamId" aria-labelledby="team-filter-label" placeholder={t('allTeams')} defaultValue={teamId ?? ''}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">{t('allTeams')}</SelectItem>
+                  {board.teams.map((team) => (
+                    <SelectItem key={team.id} value={team.id}>
+                      {team.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
           <button type="submit" className={cn(buttonVariants({ size: 'sm' }), 'h-10 rounded-full px-4')}>
             {t('applyFilter')}
           </button>

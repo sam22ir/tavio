@@ -6,14 +6,13 @@ import { toast } from '@/ui/primitives/toast';
 import { askAssistantAction } from '../actions';
 import { errorKey } from '../../errors';
 import type { AssistantTable } from '../tools';
-import { inputVariants } from '@heroui/styles';
 import { ArrowUp, Sparkles } from 'lucide-react';
-import { cn } from '@/ui/lib/cn';
 import { Button } from '@/ui/primitives/button';
+import { Input } from '@/ui/primitives/input';
 import { TintIcon } from '@/ui/blocks/tint';
 import { Card } from '@/ui/primitives/card';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/ui/primitives/table';
 
-const INPUT = cn(inputVariants({ variant: 'primary' }), 'min-h-11 flex-1 rounded-full px-4 text-sm');
 
 interface Turn { question: string; answer?: string; tables?: AssistantTable[] }
 
@@ -71,18 +70,18 @@ export function AssistantChat() {
                   <div className="flex min-w-0 flex-1 flex-col gap-3">
                     {turn.answer ? <p className="text-sm leading-relaxed">{turn.answer}</p> : <p className="text-sm text-muted">{t('assistant.thinking')}</p>}
                     {turn.tables?.map((tbl, j) => (
-                      <div key={j} className="overflow-x-auto rounded-2xl bg-surface-secondary/60">
-                        <p className="px-4 pt-3 text-xs font-medium">{tbl.title}</p>
-                        <table className="w-full text-sm">
-                          <thead><tr>{tbl.columns.map((c) => <th key={c} className="px-4 py-3 text-xs uppercase tracking-wide text-muted text-start font-medium">{c}</th>)}</tr></thead>
-                          <tbody>
-                            {tbl.rows.length === 0 ? (
-                              <tr><td className="px-4 py-3" colSpan={tbl.columns.length}>{t('assistant.empty')}</td></tr>
-                            ) : tbl.rows.map((r, k) => (
-                              <tr key={k} className="border-t border-separator">{r.map((cell, c) => <td key={c} className="px-4 py-3">{cell}</td>)}</tr>
+                      <div key={j} className="flex flex-col gap-1">
+                        <p className="px-2 text-xs font-medium">{tbl.title}</p>
+                        <Table aria-label={tbl.title}>
+                          <TableHeader>
+                            <TableRow>{tbl.columns.map((c) => <TableHead key={c}>{c}</TableHead>)}</TableRow>
+                          </TableHeader>
+                          <TableBody renderEmptyState={() => <span className="block px-4 py-3 text-sm">{t('assistant.empty')}</span>}>
+                            {tbl.rows.map((r, k) => (
+                              <TableRow key={k}>{r.map((cell, c) => <TableCell key={c}>{cell}</TableCell>)}</TableRow>
                             ))}
-                          </tbody>
-                        </table>
+                          </TableBody>
+                        </Table>
                       </div>
                     ))}
                   </div>
@@ -93,7 +92,7 @@ export function AssistantChat() {
         )}
       </div>
       <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (!pending) ask(); }}>
-        <input className={INPUT} value={question} maxLength={500} placeholder={t('assistant.placeholder')} aria-label={t('assistant.placeholder')} onChange={(e) => setQuestion(e.target.value)} />
+        <Input className="flex-1" value={question} maxLength={500} placeholder={t('assistant.placeholder')} aria-label={t('assistant.placeholder')} onChange={(e) => setQuestion(e.target.value)} />
         <Button type="submit" size="icon" disabled={pending || question.trim().length < 3} aria-label={t('assistant.ask')} className="shrink-0 rounded-full">
           <ArrowUp aria-hidden="true" className="size-5" />
         </Button>

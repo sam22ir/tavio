@@ -9,6 +9,7 @@ import { deleteDraftButton, postDraftButton, saveDraftForm } from '../actions';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import { formatDzd, parseDzd } from '@/core/money';
 import type { FormState } from '@/core/entities/types';
 
@@ -93,14 +94,14 @@ export function DraftEntryForm({
           <Input id="date" name="date" type="date" required defaultValue={draft?.date ?? ''} />
           {state.fieldErrors?.date ? <p className="text-sm text-danger">{state.fieldErrors.date}</p> : null}
         </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="journalCode">{t('fields.journal')}</Label>
-          <select id="journalCode" name="journalCode" required defaultValue={draft?.journalCode ?? 'OD'} className="text-sm">
+        <Select name="journalCode" label={t('fields.journal')} required defaultValue={draft?.journalCode ?? 'OD'}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
             {journals.map((j) => (
-              <option key={j.code} value={j.code}>{`${j.code} · ${j.name}`}</option>
+              <SelectItem key={j.code} value={j.code}>{`${j.code} · ${j.name}`}</SelectItem>
             ))}
-          </select>
-        </div>
+          </SelectContent>
+        </Select>
         <div className="flex flex-col gap-1">
           <Label htmlFor="ref">{t('fields.ref')}</Label>
           <Input id="ref" name="ref" maxLength={120} defaultValue={draft?.ref ?? ''} />
@@ -110,17 +111,20 @@ export function DraftEntryForm({
       <div className="flex flex-col gap-2">
         {lines.map((line, index) => (
           <div key={line.key} className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
-            <select
+            <Select
               aria-label={t('fields.account')}
+              placeholder={t('form.pickAccount')}
               value={line.accountCode}
-              onChange={(e) => update(line.key, { accountCode: e.target.value })}
-              className="text-sm"
+              onValueChange={(v) => update(line.key, { accountCode: v })}
             >
-              <option value="">{t('form.pickAccount')}</option>
-              {accounts.map((a) => (
-                <option key={a.code} value={a.code}>{`${a.code} · ${a.name}`}</option>
-              ))}
-            </select>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">{t('form.pickAccount')}</SelectItem>
+                {accounts.map((a) => (
+                  <SelectItem key={a.code} value={a.code}>{`${a.code} · ${a.name}`}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Input aria-label={t('fields.label')} value={line.label} onChange={(e) => update(line.key, { label: e.target.value })} />
             <Input
               aria-label={t('fields.debit')}

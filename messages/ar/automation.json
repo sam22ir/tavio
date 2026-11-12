@@ -26,7 +26,7 @@
     "typeKey": "مفتاح نوع النشاط",
     "summary": "ملخص النشاط",
     "dueInDays": "الاستحقاق (بالأيام)",
-    "body": "نص الملاحظة. استخدم {حقل} لقيم الحدث",
+    "body": "نص الملاحظة. استخدم '{حقل}' لقيم الحدث",
     "url": "رابط الـ webhook (https)",
     "active": "مفعّلة",
     "kind": "نوع القاعدة",
@@ -36,14 +36,14 @@
     "ownerField": "حقل الحمولة الذي يحمل معرف المسؤول (اختياري)",
     "cancelPrevious": "إلغاء تشغيلات الخطة السابقة للسجل أولاً",
     "updates": "الحقول المراد تعيينها، واحد في كل سطر: حقل=قيمة",
-    "steps": "الخطوات (قائمة JSON من {action, config})"
+    "steps": "الخطوات (قائمة JSON من '{action, config}')"
   },
   "hints": {
     "condition": "اترك الحقل فارغاً للتنفيذ عند كل حدث. تُقارن المبالغ كأرقام.",
-    "body": "مثال: تم تسجيل دفعة بقيمة {totalCents} سنتيم.",
+    "body": "مثال: تم تسجيل دفعة بقيمة '{totalCents}' سنتيم.",
     "time": "تعمل مرة واحدة لكل سجل، في أول يوم يتجاوز فيه التاريخ زائد التأخير. استخدم اسم عمود السجل، مثل stage_entered_at.",
     "updates": "الحقول المسموحة: channel وexpected_close_date وprobability وstatus (ليس lost ولا won) للعميل. وللعقد: bo_owner_id وdecision_reason وnext_action وbank_name وbank_reference وcentral_risk_result. لا يمكن تغيير حالة العقد هنا.",
-    "steps": "كل خطوة: {\"action\": \"post_note\", \"config\": {...}}. حتى 10 خطوات، دون multi متداخل."
+    "steps": "كل خطوة: '{\"action\": \"post_note\", \"config\": {...}}'. حتى 10 خطوات، دون multi متداخل."
   },
   "triggers": {
     "sales_order_confirmed": "تأكيد أمر البيع",

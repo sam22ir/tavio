@@ -9,12 +9,11 @@ import { saveActivityTypeAction, savePlanAction } from '../actions';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 
 type Labelled = ActivityType & { label: string };
 type Option = { id: string; label: string };
 type Assignee = { id: string; name: string };
-
-const selectClass = 'h-11 rounded-xl border border-separator bg-surface px-3 text-sm';
 
 function ErrorLine({ message }: { message: string | null }) {
   return message ? <p role="alert" className="text-sm text-danger">{message}</p> : null;
@@ -122,55 +121,49 @@ export function ActivityTypesEditor({ types, assignees }: { types: Labelled[]; a
           <Label htmlFor="type-delay">{t('delay')}</Label>
           <Input id="type-delay" type="number" min={0} max={3650} value={delayCount} onChange={(e) => setDelayCount(Number(e.target.value))} />
         </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="type-unit">{t('delayUnit')}</Label>
-          <select id="type-unit" className={selectClass} value={delayUnit} onChange={(e) => setDelayUnit(e.target.value as typeof delayUnit)}>
-            <option value="days">{t('days')}</option>
-            <option value="weeks">{t('weeks')}</option>
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="type-category">{t('category')}</Label>
-          <select id="type-category" className={selectClass} value={category} onChange={(e) => setCategory(e.target.value as typeof category)}>
-            <option value="default">{t('categoryDefault')}</option>
-            <option value="phonecall">{t('categoryPhonecall')}</option>
-            <option value="upload_file">{t('categoryUpload')}</option>
-            <option value="meeting">{t('categoryMeeting')}</option>
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="type-chaining">{t('chaining')}</Label>
-          <select id="type-chaining" className={selectClass} value={chainingType} onChange={(e) => setChainingType(e.target.value as typeof chainingType)}>
-            <option value="suggest">{t('chainSuggest')}</option>
-            <option value="trigger">{t('chainTrigger')}</option>
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="type-next">{t('nextType')}</Label>
-          <select id="type-next" className={selectClass} value={nextTypeId} onChange={(e) => setNextTypeId(e.target.value)}>
-            <option value="">{t('none')}</option>
+        <Select label={t('delayUnit')} value={delayUnit} onValueChange={(v) => setDelayUnit(v as typeof delayUnit)}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="days">{t('days')}</SelectItem>
+            <SelectItem value="weeks">{t('weeks')}</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select label={t('category')} value={category} onValueChange={(v) => setCategory(v as typeof category)}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="default">{t('categoryDefault')}</SelectItem>
+            <SelectItem value="phonecall">{t('categoryPhonecall')}</SelectItem>
+            <SelectItem value="upload_file">{t('categoryUpload')}</SelectItem>
+            <SelectItem value="meeting">{t('categoryMeeting')}</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select label={t('chaining')} value={chainingType} onValueChange={(v) => setChainingType(v as typeof chainingType)}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="suggest">{t('chainSuggest')}</SelectItem>
+            <SelectItem value="trigger">{t('chainTrigger')}</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select label={t('nextType')} placeholder={t('none')} value={nextTypeId} onValueChange={setNextTypeId}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">{t('none')}</SelectItem>
             {types.filter((ty) => ty.id !== editingId).map((ty) => (
-              <option key={ty.id} value={ty.id}>{ty.label}</option>
+              <SelectItem key={ty.id} value={ty.id}>{ty.label}</SelectItem>
             ))}
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="type-default-user">{t('defaultUser')}</Label>
-          <select id="type-default-user" className={selectClass} value={defaultUserId} onChange={(e) => setDefaultUserId(e.target.value)}>
-            <option value="">{t('none')}</option>
+          </SelectContent>
+        </Select>
+        <Select label={t('defaultUser')} placeholder={t('none')} value={defaultUserId} onValueChange={setDefaultUserId}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">{t('none')}</SelectItem>
             {assignees.map((a) => (
-              <option key={a.id} value={a.id}>{a.name}</option>
+              <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
             ))}
-          </select>
-        </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={requireResult} onChange={(e) => setRequireResult(e.target.checked)} />
-          {t('requireResult')}
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
-          {t('active')}
-        </label>
+          </SelectContent>
+        </Select>
+        <Input type="checkbox" label={t('requireResult')} checked={requireResult} onChange={(e) => setRequireResult(e.target.checked)} />
+        <Input type="checkbox" label={t('active')} checked={active} onChange={(e) => setActive(e.target.checked)} />
         <ErrorLine message={error} />
         <div className="flex justify-end gap-2 sm:col-span-2">
           {editingId ? (
@@ -299,31 +292,37 @@ export function PlansEditor({
             <Label htmlFor="plan-entity">{t('entity')}</Label>
             <Input id="plan-entity" value={entity} maxLength={100} onChange={(e) => setEntity(e.target.value)} />
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
-            {t('active')}
-          </label>
+          <Input type="checkbox" label={t('active')} checked={active} onChange={(e) => setActive(e.target.checked)} />
         </div>
         {steps.map((s, i) => (
           <div key={i} className="grid grid-cols-1 gap-2 rounded-md bg-default/40 p-2 sm:grid-cols-6">
-            <select aria-label={t('stepType')} className={selectClass} value={s.activityTypeId} onChange={(e) => updateStep(i, { activityTypeId: e.target.value })}>
-              {types.map((ty) => (
-                <option key={ty.id} value={ty.id}>{ty.label}</option>
-              ))}
-            </select>
+            <Select aria-label={t('stepType')} value={s.activityTypeId} onValueChange={(v) => updateStep(i, { activityTypeId: v })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {types.map((ty) => (
+                  <SelectItem key={ty.id} value={ty.id}>{ty.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Input aria-label={t('stepSummary')} className="sm:col-span-2" value={s.summary} maxLength={200} placeholder={t('stepSummary')} onChange={(e) => updateStep(i, { summary: e.target.value })} />
             <Input aria-label={t('offsetDays')} type="number" value={s.offsetDays} onChange={(e) => updateStep(i, { offsetDays: Number(e.target.value) })} />
-            <select aria-label={t('responsible')} className={selectClass} value={s.responsible} onChange={(e) => updateStep(i, { responsible: e.target.value as StepDraft['responsible'] })}>
-              <option value="record_owner">{t('recordOwner')}</option>
-              <option value="fixed">{t('fixedUser')}</option>
-            </select>
+            <Select aria-label={t('responsible')} value={s.responsible} onValueChange={(v) => updateStep(i, { responsible: v as StepDraft['responsible'] })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="record_owner">{t('recordOwner')}</SelectItem>
+                <SelectItem value="fixed">{t('fixedUser')}</SelectItem>
+              </SelectContent>
+            </Select>
             <div className="flex items-center gap-2">
               {s.responsible === 'fixed' ? (
-                <select aria-label={t('fixedUser')} className={`${selectClass} w-full`} value={s.userId} onChange={(e) => updateStep(i, { userId: e.target.value })}>
-                  {assignees.map((a) => (
-                    <option key={a.id} value={a.id}>{a.name}</option>
-                  ))}
-                </select>
+                <Select aria-label={t('fixedUser')} value={s.userId} onValueChange={(v) => updateStep(i, { userId: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {assignees.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               ) : null}
               <Button type="button" size="sm" variant="ghost" disabled={steps.length === 1} onClick={() => setSteps((prev) => prev.filter((_, j) => j !== i))}>
                 {t('removeStep')}

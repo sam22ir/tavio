@@ -26,7 +26,7 @@
     "typeKey": "Activity type key",
     "summary": "Activity summary",
     "dueInDays": "Due in (days)",
-    "body": "Note text. Use {field} for payload values",
+    "body": "Note text. Use '{field}' for payload values",
     "url": "Webhook URL (https)",
     "active": "Active",
     "kind": "Rule type",
@@ -36,14 +36,14 @@
     "ownerField": "Payload field holding the owner id (optional)",
     "cancelPrevious": "Cancel earlier plan runs on the record first",
     "updates": "Fields to set, one per line: field=value",
-    "steps": "Steps (JSON list of {action, config})"
+    "steps": "Steps (JSON list of '{action, config}')"
   },
   "hints": {
     "condition": "Leave the field empty to run on every event. Amounts are compared as numbers.",
-    "body": "Example: Payment of {totalCents} cents recorded.",
+    "body": "Example: Payment of '{totalCents}' cents recorded.",
     "time": "Runs once per record, the first day the date plus the delay has passed. Use the record column name, for example stage_entered_at.",
     "updates": "Allowed fields: lead channel, expected_close_date, probability, status (not lost or won). Contract: bo_owner_id, decision_reason, next_action, bank_name, bank_reference, central_risk_result. Contract state cannot be set here.",
-    "steps": "Each step: {\"action\": \"post_note\", \"config\": {...}}. Up to 10 steps, no nested multi."
+    "steps": "Each step: '{\"action\": \"post_note\", \"config\": {...}}'. Up to 10 steps, no nested multi."
   },
   "triggers": {
     "sales_order_confirmed": "Sales order confirmed",

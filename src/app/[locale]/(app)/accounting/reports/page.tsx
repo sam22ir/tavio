@@ -12,6 +12,7 @@ import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
 import { Button } from '@/ui/primitives/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/primitives/table';
+import { PlainTable, PlainTableHeader, PlainTableBody, PlainTableRow, PlainTableHead, PlainTableCell } from '@/ui/primitives/plain-table';
 import { Card } from '@/ui/primitives/card';
 
 type Search = Record<string, string | string[] | undefined>;
@@ -133,31 +134,31 @@ export default async function ReportsPage({
         <div className="flex flex-col gap-2">
             <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('fields.code')}</TableHead>
-                      <TableHead>{t('fields.name')}</TableHead>
-                      <TableHead className="text-end">{t('fields.debit')}</TableHead>
-                      <TableHead className="text-end">{t('fields.credit')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                <PlainTable aria-label={t('reports.title')}>
+                  <PlainTableHeader>
+                    <PlainTableRow>
+                      <PlainTableHead>{t('fields.code')}</PlainTableHead>
+                      <PlainTableHead>{t('fields.name')}</PlainTableHead>
+                      <PlainTableHead className="text-end">{t('fields.debit')}</PlainTableHead>
+                      <PlainTableHead className="text-end">{t('fields.credit')}</PlainTableHead>
+                    </PlainTableRow>
+                  </PlainTableHeader>
+                  <PlainTableBody>
                     {data.value.rows.map((r) => (
-                      <TableRow key={r.code}>
-                        <TableCell className="font-mono">{r.code}</TableCell>
-                        <TableCell>{r.name}</TableCell>
-                        <TableCell className="text-end tabular-nums">{fmt(r.debitCents)}</TableCell>
-                        <TableCell className="text-end tabular-nums">{fmt(r.creditCents)}</TableCell>
-                      </TableRow>
+                      <PlainTableRow key={r.code}>
+                        <PlainTableCell className="font-mono">{r.code}</PlainTableCell>
+                        <PlainTableCell>{r.name}</PlainTableCell>
+                        <PlainTableCell className="text-end tabular-nums">{fmt(r.debitCents)}</PlainTableCell>
+                        <PlainTableCell className="text-end tabular-nums">{fmt(r.creditCents)}</PlainTableCell>
+                      </PlainTableRow>
                     ))}
-                    <TableRow className="font-semibold">
-                      <TableCell colSpan={2}>{t('reports.totals')}</TableCell>
-                      <TableCell className="text-end tabular-nums">{fmt(data.value.totalDebitCents)}</TableCell>
-                      <TableCell className="text-end tabular-nums">{fmt(data.value.totalCreditCents)}</TableCell>
-                    </TableRow>
-                  </TableBody>
-                </Table>
+                    <PlainTableRow className="font-semibold">
+                      <PlainTableCell colSpan={2}>{t('reports.totals')}</PlainTableCell>
+                      <PlainTableCell className="text-end tabular-nums">{fmt(data.value.totalDebitCents)}</PlainTableCell>
+                      <PlainTableCell className="text-end tabular-nums">{fmt(data.value.totalCreditCents)}</PlainTableCell>
+                    </PlainTableRow>
+                  </PlainTableBody>
+                </PlainTable>
               </div>
             </Card>
           <p className="text-sm">{data.value.balanced ? t('reports.balanced') : t('reports.notBalanced')}</p>
@@ -168,10 +169,10 @@ export default async function ReportsPage({
         data.value ? (
             <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
-                <Table>
+                <Table aria-label={t('reports.title')}>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>{t('fields.date')}</TableHead>
+                      <TableHead isRowHeader>{t('fields.date')}</TableHead>
                       <TableHead>{t('fields.number')}</TableHead>
                       <TableHead>{t('fields.label')}</TableHead>
                       <TableHead className="text-end">{t('fields.debit')}</TableHead>
@@ -202,10 +203,10 @@ export default async function ReportsPage({
       {data.kind === 'partners' ? (
           <Card className="gap-4 p-5">
             <div className="overflow-x-auto">
-              <Table>
+              <Table aria-label={t('reports.title')}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t('fields.partner')}</TableHead>
+                    <TableHead isRowHeader>{t('fields.partner')}</TableHead>
                     <TableHead className="text-end">{t('fields.debit')}</TableHead>
                     <TableHead className="text-end">{t('fields.credit')}</TableHead>
                     <TableHead className="text-end">{t('reports.balance')}</TableHead>
@@ -243,10 +244,10 @@ export default async function ReportsPage({
             <Card key={side} className="gap-4 p-5">
                 <div className="overflow-x-auto">
                   <h2 className="mb-2 font-medium">{t(`reports.bilan.${side}`)}</h2>
-                  <Table>
+                  <Table aria-label={t(`reports.bilan.${side}`)}>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>{t('fields.name')}</TableHead>
+                        <TableHead isRowHeader>{t('fields.name')}</TableHead>
                         <TableHead className="text-end">{t('reports.bilan.current')}</TableHead>
                         <TableHead className="text-end">{t('reports.bilan.previous')}</TableHead>
                       </TableRow>
@@ -275,10 +276,10 @@ export default async function ReportsPage({
       {data.kind === 'tcr' ? (
           <Card className="gap-4 p-5">
             <div className="overflow-x-auto">
-              <Table>
+              <Table aria-label={t('reports.title')}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t('fields.name')}</TableHead>
+                    <TableHead isRowHeader>{t('fields.name')}</TableHead>
                     <TableHead className="text-end">{t('reports.bilan.current')}</TableHead>
                     <TableHead className="text-end">{t('reports.bilan.previous')}</TableHead>
                   </TableRow>
@@ -308,10 +309,10 @@ export default async function ReportsPage({
       {data.kind === 'aging' ? (
           <Card className="gap-4 p-5">
             <div className="overflow-x-auto">
-              <Table>
+              <Table aria-label={t('reports.title')}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t('fields.partner')}</TableHead>
+                    <TableHead isRowHeader>{t('fields.partner')}</TableHead>
                     {AGING_BUCKETS.map((b) => (
                       <TableHead key={b} className="text-end">{t(`reports.aging.${b}`)}</TableHead>
                     ))}

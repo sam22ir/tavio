@@ -32,6 +32,7 @@ export default async function TicketListPage({
       <h1 className="text-2xl font-semibold tracking-tight">{t('ticket.list')}</h1>
       {result.ok ? (
         <DataList
+          label={t('ticket.list')}
           entity={ticketEntity}
           result={result.value}
           query={query}

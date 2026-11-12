@@ -30,6 +30,7 @@ export default async function WebOrdersPage({
       <h1 className="text-2xl font-semibold tracking-tight">{t('orders.title')}</h1>
       {result.ok ? (
         <DataList
+          label={t('orders.title')}
           entity={webOrderEntity}
           result={result.value}
           query={query}

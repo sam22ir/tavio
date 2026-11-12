@@ -8,6 +8,7 @@ import type { NextSuggestion } from '../service';
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import { Separator } from '@/ui/primitives/separator';
 import { Textarea } from '@/ui/primitives/textarea';
 
@@ -113,19 +114,14 @@ export function ScheduleActivityForm({
     <section className="flex flex-col gap-3 rounded-lg border p-3">
       <h3 className="font-medium">{t('schedule')}</h3>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="activity-type">{t('type')}</Label>
-          <select
-            id="activity-type"
-            className="h-11 rounded-xl border border-separator bg-surface px-3 text-sm"
-            value={activityTypeId}
-            onChange={(e) => setActivityTypeId(e.target.value)}
-          >
+        <Select label={t('type')} value={activityTypeId} onValueChange={setActivityTypeId}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
             {types.map((ty) => (
-              <option key={ty.id} value={ty.id}>{ty.label}</option>
+              <SelectItem key={ty.id} value={ty.id}>{ty.label}</SelectItem>
             ))}
-          </select>
-        </div>
+          </SelectContent>
+        </Select>
         <div className="flex flex-col gap-1">
           <Label htmlFor="activity-due">{t('dueDate')}</Label>
           <Input id="activity-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
@@ -134,19 +130,14 @@ export function ScheduleActivityForm({
           <Label htmlFor="activity-summary">{t('summary')}</Label>
           <Input id="activity-summary" value={summary} maxLength={200} onChange={(e) => setSummary(e.target.value)} />
         </div>
-        <div className="flex flex-col gap-1 sm:col-span-2">
-          <Label htmlFor="activity-assignee">{t('assignee')}</Label>
-          <select
-            id="activity-assignee"
-            className="h-11 rounded-xl border border-separator bg-surface px-3 text-sm"
-            value={assigneeId}
-            onChange={(e) => setAssigneeId(e.target.value)}
-          >
+        <Select label={t('assignee')} className="sm:col-span-2" value={assigneeId} onValueChange={setAssigneeId}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
             {assignees.map((a) => (
-              <option key={a.id} value={a.id}>{a.name}</option>
+              <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
             ))}
-          </select>
-        </div>
+          </SelectContent>
+        </Select>
       </div>
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
       <div className="flex justify-end">

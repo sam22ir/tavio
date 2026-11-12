@@ -14,6 +14,7 @@ import { ok, type Result } from '@/core/result';
 import type { Locale } from '@/core/ctx';
 import type { ProjectTask, Timesheet } from '@/modules/projects/schema';
 import { Card } from '@/ui/primitives/card';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/ui/primitives/table';
 
 interface Detail {
   task: ProjectTask;
@@ -74,24 +75,24 @@ export default async function TaskDetailPage({
         ) : (
           <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="text-start">
-                    <tr>
-                      <th className="p-2 text-start">{t('fields.date')}</th>
-                      <th className="p-2 text-start">{t('fields.hours')}</th>
-                      <th className="p-2 text-start">{t('fields.description')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table aria-label={t('task.timesheets')}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead isRowHeader>{t('fields.date')}</TableHead>
+                      <TableHead>{t('fields.hours')}</TableHead>
+                      <TableHead>{t('fields.description')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {timesheets.map((row) => (
-                      <tr key={row.id} className="border-t">
-                        <td className="p-2">{formatCell(timesheetEntity.fields[0]!, row.date, currentLocale as Locale)}</td>
-                        <td className="p-2">{row.hours}</td>
-                        <td className="p-2">{row.description ?? '–'}</td>
-                      </tr>
+                      <TableRow key={row.id}>
+                        <TableCell>{formatCell(timesheetEntity.fields[0]!, row.date, currentLocale as Locale)}</TableCell>
+                        <TableCell>{row.hours}</TableCell>
+                        <TableCell>{row.description ?? '–'}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
           </Card>
         )}

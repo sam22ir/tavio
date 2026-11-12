@@ -8,9 +8,8 @@ import { saveStampSettingsAction, setTaxRegimeAction } from '@/modules/l10n_dz/a
 import { Button } from '@/ui/primitives/button';
 import { Input } from '@/ui/primitives/input';
 import { Label } from '@/ui/primitives/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 
-const SELECT_CLASS =
-  'w-full text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
 const METHODS = ['cash', 'ccp', 'transfer', 'cib', 'edahabia', 'cheque'] as const;
 const SLOTS = 6;
 
@@ -35,13 +34,13 @@ export function RegimeForm({ initial }: { initial: 'reel' | 'ifu' }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted">{t('regime.help')}</p>
-      <div className="flex flex-col gap-2 sm:max-w-sm">
-        <Label htmlFor="tax-regime">{t('regime.label')}</Label>
-        <select id="tax-regime" className={SELECT_CLASS} value={regime} onChange={(e) => setRegime(e.target.value as 'reel' | 'ifu')}>
-          <option value="reel">{t('regime.reel')}</option>
-          <option value="ifu">{t('regime.ifu')}</option>
-        </select>
-      </div>
+      <Select label={t('regime.label')} className="sm:max-w-sm" value={regime} onValueChange={(v) => setRegime(v as 'reel' | 'ifu')}>
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="reel">{t('regime.reel')}</SelectItem>
+          <SelectItem value="ifu">{t('regime.ifu')}</SelectItem>
+        </SelectContent>
+      </Select>
       <div>
         <Button type="button" onClick={onSave} disabled={pending} className="min-h-11 md:min-h-9">
           {t('regime.save')}
@@ -98,17 +97,16 @@ export function StampSettingsForm({ methods, rows }: { methods: string[]; rows: 
         <legend className="mb-2 text-sm font-medium">{t('stamp.methods')}</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {METHODS.map((m) => (
-            <label key={m} className="flex min-h-11 items-center gap-2 text-sm md:min-h-9">
-              <input
-                type="checkbox"
-                className="size-4"
-                checked={selected.includes(m)}
-                onChange={(e) =>
-                  setSelected((s) => (e.target.checked ? [...s, m] : s.filter((x) => x !== m)))
-                }
-              />
-              {t(`methods.${m}`)}
-            </label>
+            <Input
+              key={m}
+              type="checkbox"
+              className="min-h-11 md:min-h-9"
+              label={t(`methods.${m}`)}
+              checked={selected.includes(m)}
+              onChange={(e) =>
+                setSelected((s) => (e.target.checked ? [...s, m] : s.filter((x) => x !== m)))
+              }
+            />
           ))}
         </div>
       </fieldset>
@@ -121,13 +119,13 @@ export function StampSettingsForm({ methods, rows }: { methods: string[]; rows: 
               <Label htmlFor={`stamp-up-${i}`} className="text-xs">{t('stamp.up_to')}</Label>
               <Input id={`stamp-up-${i}`} inputMode="numeric" value={row.upTo} placeholder={t('stamp.unbounded')} onChange={(e) => update(i, { upTo: e.target.value })} />
             </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={`stamp-mode-${i}`} className="text-xs">{t('stamp.mode')}</Label>
-              <select id={`stamp-mode-${i}`} className={SELECT_CLASS} value={row.mode} onChange={(e) => update(i, { mode: e.target.value as 'fixed' | 'rate' })}>
-                <option value="fixed">{t('stamp.mode_fixed')}</option>
-                <option value="rate">{t('stamp.mode_rate')}</option>
-              </select>
-            </div>
+            <Select label={t('stamp.mode')} value={row.mode} onValueChange={(v) => update(i, { mode: v as 'fixed' | 'rate' })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fixed">{t('stamp.mode_fixed')}</SelectItem>
+                <SelectItem value="rate">{t('stamp.mode_rate')}</SelectItem>
+              </SelectContent>
+            </Select>
             <div className="flex flex-col gap-1">
               <Label htmlFor={`stamp-value-${i}`} className="text-xs">{row.mode === 'fixed' ? t('stamp.value_fixed') : t('stamp.value_rate')}</Label>
               <Input id={`stamp-value-${i}`} inputMode="decimal" value={row.value} onChange={(e) => update(i, { value: e.target.value })} />

@@ -90,10 +90,10 @@ export default async function AiSettingsPage({
           <p className="text-sm text-muted">{t('usage.empty')}</p>
         ) : (
           <Card className="gap-4 p-5">
-            <Table>
+            <Table aria-label={t('usage.title')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('usage.feature')}</TableHead>
+                  <TableHead isRowHeader>{t('usage.feature')}</TableHead>
                   <TableHead className="text-end">{t('usage.calls')}</TableHead>
                   <TableHead className="text-end">{t('usage.input_tokens')}</TableHead>
                   <TableHead className="text-end">{t('usage.output_tokens')}</TableHead>

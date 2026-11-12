@@ -13,6 +13,7 @@ import { SendMessageButton } from '@/core/messaging/ui/send-message-button';
 import { Chatter } from '@/modules/chatter/ui/chatter';
 import { toMilliText } from '@/modules/inventory/service/delivery-view';
 import { Card } from '@/ui/primitives/card';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/ui/primitives/table';
 
 const TONE: Record<'warn' | 'info' | 'ok', string> = {
   warn: 'bg-tint-warning text-tint-warning-fg',
@@ -73,34 +74,34 @@ export default async function SaleOrderPage({ params }: { params: Promise<{ loca
 
       <Card className="gap-4 p-5">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[32rem] text-sm">
-              <thead className="bg-default/50 text-start">
-                <tr>
-                  <th className="p-2 text-start">{t('fields.description')}</th>
-                  <th className="p-2 text-end">{t('fields.quantity')}</th>
-                  <th className="p-2 text-end">{t('fields.deliveredQty')}</th>
-                  <th className="p-2 text-end">{t('fields.invoicedQty')}</th>
-                  <th className="p-2 text-end">{t('fields.unitPrice')}</th>
-                  <th className="p-2 text-end">{t('fields.discount')}</th>
-                  <th className="p-2 text-end">{t('fields.subtotal')}</th>
-                  <th className="p-2 text-end">{t('fields.tax')}</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table aria-label={order.number ? String(order.number) : t('title.new')}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead isRowHeader>{t('fields.description')}</TableHead>
+                  <TableHead className="text-end">{t('fields.quantity')}</TableHead>
+                  <TableHead className="text-end">{t('fields.deliveredQty')}</TableHead>
+                  <TableHead className="text-end">{t('fields.invoicedQty')}</TableHead>
+                  <TableHead className="text-end">{t('fields.unitPrice')}</TableHead>
+                  <TableHead className="text-end">{t('fields.discount')}</TableHead>
+                  <TableHead className="text-end">{t('fields.subtotal')}</TableHead>
+                  <TableHead className="text-end">{t('fields.tax')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {lines.map((l) => (
-                  <tr key={String(l.id)} className="border-t">
-                    <td className="p-2">{String(l.description)}</td>
-                    <td className="p-2 text-end tabular-nums">{toMilliText(String(l.quantity))}</td>
-                    <td className="p-2 text-end tabular-nums">{toMilliText(String(l.deliveredQty))}</td>
-                    <td className="p-2 text-end tabular-nums">{toMilliText(String(l.invoicedQty))}</td>
-                    <td className="p-2 text-end">{money(l.unitPriceCents)}</td>
-                    <td className="p-2 text-end">{String(Number(l.discountRate ?? 0))}%</td>
-                    <td className="p-2 text-end">{money(l.subtotalCents)}</td>
-                    <td className="p-2 text-end">{money(l.taxCents)}</td>
-                  </tr>
+                  <TableRow key={String(l.id)}>
+                    <TableCell>{String(l.description)}</TableCell>
+                    <TableCell className="text-end">{toMilliText(String(l.quantity))}</TableCell>
+                    <TableCell className="text-end">{toMilliText(String(l.deliveredQty))}</TableCell>
+                    <TableCell className="text-end">{toMilliText(String(l.invoicedQty))}</TableCell>
+                    <TableCell className="text-end">{money(l.unitPriceCents)}</TableCell>
+                    <TableCell className="text-end">{String(Number(l.discountRate ?? 0))}%</TableCell>
+                    <TableCell className="text-end">{money(l.subtotalCents)}</TableCell>
+                    <TableCell className="text-end">{money(l.taxCents)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
       </Card>
 

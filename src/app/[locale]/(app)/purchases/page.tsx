@@ -32,6 +32,7 @@ export default async function PurchaseOrdersPage({
       <h1 className="text-2xl font-semibold tracking-tight">{t('order.title')}</h1>
       {result.ok ? (
         <DataList
+          label={t('order.title')}
           entity={purchaseOrderEntity}
           result={result.value}
           query={query}

@@ -1,11 +1,12 @@
 import { formatDzd, type Cents } from '@/core/money';
 import type { Locale } from '@/core/ctx';
 import type { ScheduleLine } from '../service/schedule';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/ui/primitives/table';
 
 interface Props {
   lines: ScheduleLine[];
   locale: Locale;
-  labels: { seq: string; dueDate: string; amount: string; empty: string };
+  labels: { title: string; seq: string; dueDate: string; amount: string; empty: string };
 }
 
 /** Presentational list of schedule lines. Pure: the caller computes lines with buildSchedule. */
@@ -14,25 +15,23 @@ export function SchedulePreview({ lines, locale, labels }: Props) {
     return <p className="text-sm text-muted">{labels.empty}</p>;
   }
   return (
-    <div className="overflow-x-auto rounded-2xl bg-surface-secondary/60">
-      <table className="w-full text-sm">
-        <thead className="bg-default/50">
-          <tr>
-            <th scope="col" className="px-4 py-3 text-xs uppercase tracking-wide text-muted text-start font-medium">{labels.seq}</th>
-            <th scope="col" className="px-4 py-3 text-xs uppercase tracking-wide text-muted text-start font-medium">{labels.dueDate}</th>
-            <th scope="col" className="px-4 py-3 text-xs uppercase tracking-wide text-muted text-end font-medium">{labels.amount}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((l) => (
-            <tr key={l.seq} className="border-t border-separator">
-              <td className="px-4 py-3">{l.seq}</td>
-              <td className="px-4 py-3 tabular-nums" dir="ltr">{l.dueDate}</td>
-              <td className="px-4 py-3 text-end tabular-nums">{formatDzd(l.amountCents as Cents, locale)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table aria-label={labels.title}>
+      <TableHeader>
+        <TableRow>
+          <TableHead isRowHeader>{labels.seq}</TableHead>
+          <TableHead>{labels.dueDate}</TableHead>
+          <TableHead className="text-end">{labels.amount}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {lines.map((l) => (
+          <TableRow key={l.seq}>
+            <TableCell>{l.seq}</TableCell>
+            <TableCell dir="ltr">{l.dueDate}</TableCell>
+            <TableCell className="text-end">{formatDzd(l.amountCents as Cents, locale)}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

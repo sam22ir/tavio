@@ -7,10 +7,13 @@ import type { Invoice, InvoiceLine, InvoicePayment } from '../schema';
 import { cancelInvoiceForm, postInvoiceForm, refundInvoiceForm, registerPaymentForm } from '../actions';
 import { PAYMENT_METHODS } from '../service/invoices';
 import { formatPercent, hasLineDiscount, netPayableCents, residualPayableCents } from '../service/math';
+import { Field } from '@/ui/primitives/field';
+import { Input } from '@/ui/primitives/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/ui/primitives/table';
 
 type T = (key: string) => string;
 export type Kind = 'customers' | 'vendors';
-const inputCls = 'w-full rounded-xl border border-separator bg-surface px-3 py-2 text-sm';
 const btnCls = 'rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground min-h-11';
 const ghostCls = 'rounded-2xl border border-separator px-4 py-2 text-sm min-h-11 inline-flex items-center';
 
@@ -28,32 +31,30 @@ export function InvoiceList({ rows, kind, locale, t, newHref }: { rows: ListRow[
       {rows.length === 0 ? (
         <p className="text-sm text-muted">{t('list.empty')}</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl bg-surface-secondary/60">
-          <table className="w-full text-sm">
-            <thead className="bg-default text-start">
-              <tr>
-                <th className="px-4 py-3 text-xs uppercase tracking-wide text-muted text-start">{t('list.col.number')}</th>
-                <th className="px-4 py-3 text-xs uppercase tracking-wide text-muted text-start">{t('list.col.date')}</th>
-                <th className="px-4 py-3 text-xs uppercase tracking-wide text-muted text-start">{t('list.col.partner')}</th>
-                <th className="px-4 py-3 text-xs uppercase tracking-wide text-muted text-start">{t('list.col.total')}</th>
-                <th className="px-4 py-3 text-xs uppercase tracking-wide text-muted text-start">{t('list.col.state')}</th>
-                <th className="px-4 py-3 text-xs uppercase tracking-wide text-muted text-start">{t('list.col.payment')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-t border-separator">
-                  <td className="px-4 py-3"><Link className="underline" href={`${base}/${r.id}`}>{r.number ?? `#${r.id.slice(0, 8)}`}</Link></td>
-                  <td className="px-4 py-3">{r.date}</td>
-                  <td className="px-4 py-3">{r.partnerName}</td>
-                  <td className="px-4 py-3">{formatDzd(r.totalCents, locale as 'fr' | 'ar' | 'en')}</td>
-                  <td className="px-4 py-3"><StatusChip tint={toneForStatus(r.state)}>{t(`state.${r.state}`)}</StatusChip></td>
-                  <td className="px-4 py-3"><StatusChip tint={toneForStatus(r.paymentState)}>{t(`payment.${r.paymentState}`)}</StatusChip></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table aria-label={t(`list.${kind}`)}>
+          <TableHeader>
+            <TableRow>
+              <TableHead isRowHeader>{t('list.col.number')}</TableHead>
+              <TableHead>{t('list.col.date')}</TableHead>
+              <TableHead>{t('list.col.partner')}</TableHead>
+              <TableHead>{t('list.col.total')}</TableHead>
+              <TableHead>{t('list.col.state')}</TableHead>
+              <TableHead>{t('list.col.payment')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((r) => (
+              <TableRow key={r.id}>
+                <TableCell><Link className="underline" href={`${base}/${r.id}`}>{r.number ?? `#${r.id.slice(0, 8)}`}</Link></TableCell>
+                <TableCell>{r.date}</TableCell>
+                <TableCell>{r.partnerName}</TableCell>
+                <TableCell>{formatDzd(r.totalCents, locale as 'fr' | 'ar' | 'en')}</TableCell>
+                <TableCell><StatusChip tint={toneForStatus(r.state)}>{t(`state.${r.state}`)}</StatusChip></TableCell>
+                <TableCell><StatusChip tint={toneForStatus(r.paymentState)}>{t(`payment.${r.paymentState}`)}</StatusChip></TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
     </div>
   );
@@ -99,16 +100,14 @@ export function InvoiceDetail({
       </div>
       {error ? <><p role="alert" className="text-sm text-danger">{t(`error.${error}`)}</p><ErrorToast message={t(`error.${error}`)} /></> : null}
 
-      <div className="overflow-x-auto rounded-2xl bg-surface-secondary/60">
-        <table className="w-full text-sm">
-          <thead className="bg-default"><tr><th className="px-4 py-3 text-xs uppercase tracking-wide text-muted text-start">{t('form.description')}</th><th className="px-4 py-3 text-xs uppercase tracking-wide text-muted text-start">{t('form.quantity')}</th><th className="px-4 py-3 text-xs uppercase tracking-wide text-muted text-start">{t('form.unitPrice')}</th>{showDiscount ? <th className="px-4 py-3 text-xs uppercase tracking-wide text-muted text-start">{t('form.discount')}</th> : null}</tr></thead>
-          <tbody>
-            {lines.map((l) => (
-              <tr key={l.id} className="border-t border-separator"><td className="px-4 py-3">{l.description}</td><td className="px-4 py-3">{String(l.quantity)}</td><td className="px-4 py-3">{fmt(l.unitPriceCents)}</td>{showDiscount ? <td className="px-4 py-3">{formatPercent(String(l.discountRate))}</td> : null}</tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Table aria-label={t('detail.title')}>
+        <TableHeader><TableRow><TableHead isRowHeader>{t('form.description')}</TableHead><TableHead>{t('form.quantity')}</TableHead><TableHead>{t('form.unitPrice')}</TableHead>{showDiscount ? <TableHead>{t('form.discount')}</TableHead> : null}</TableRow></TableHeader>
+        <TableBody>
+          {lines.map((l) => (
+            <TableRow key={l.id}><TableCell>{l.description}</TableCell><TableCell>{String(l.quantity)}</TableCell><TableCell>{fmt(l.unitPriceCents)}</TableCell>{showDiscount ? <TableCell>{formatPercent(String(l.discountRate))}</TableCell> : null}</TableRow>
+          ))}
+        </TableBody>
+      </Table>
 
       <dl className="grid max-w-sm grid-cols-2 gap-1 text-sm">
         <dt>{t('detail.untaxed')}</dt><dd className="text-end">{fmt(invoice.untaxedCents)}</dd>
@@ -130,14 +129,21 @@ export function InvoiceDetail({
           <h2 className="font-medium">{t('detail.payment.title')}</h2>
           <input type="hidden" name="id" value={invoice.id} />
           <input type="hidden" name="kind" value={kind} />
-          <label className="flex flex-col gap-1 text-sm">{t('detail.payment.amount')}<input name="amount" required inputMode="decimal" defaultValue={(Number(residual) / 100).toFixed(2)} className={inputCls} /></label>
-          <label className="flex flex-col gap-1 text-sm">{t('detail.payment.method')}
-            <select name="method" className={inputCls}>
-              {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{t(`method.${m}`)}</option>)}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-sm">{t('detail.payment.date')}<input type="date" name="date" className={inputCls} /></label>
-          <label className="flex flex-col gap-1 text-sm">{t('detail.payment.reference')}<input name="reference" maxLength={100} className={inputCls} /></label>
+          <Field label={t('detail.payment.amount')}>
+            <Input name="amount" required inputMode="decimal" defaultValue={(Number(residual) / 100).toFixed(2)} />
+          </Field>
+          <Select name="method" label={t('detail.payment.method')} defaultValue={PAYMENT_METHODS[0]}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {PAYMENT_METHODS.map((m) => <SelectItem key={m} value={m}>{t(`method.${m}`)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Field label={t('detail.payment.date')}>
+            <Input type="date" name="date" />
+          </Field>
+          <Field label={t('detail.payment.reference')}>
+            <Input name="reference" maxLength={100} />
+          </Field>
           <button className={btnCls}>{t('detail.payment.submit')}</button>
         </form>
       ) : null}

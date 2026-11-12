@@ -4,10 +4,12 @@ import { toast } from '@/ui/primitives/toast';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
+import { Field } from '@/ui/primitives/field';
+import { Input } from '@/ui/primitives/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
 import { createDraftAction, updateDraftAction } from '../actions';
 import { centsToDzdText, formatPreview, newDraftLine, previewDraftTotals, type DraftFormInitial, type DraftLineDraft, type DraftLookups } from './draft-form-defaults';
 
-const INPUT = 'min-h-11 w-full rounded-xl border border-separator bg-surface px-3 text-sm';
 const KNOWN_ERRORS = ['VALIDATION', 'NOT_FOUND', 'FORBIDDEN', 'STATE', 'POSTED_IMMUTABLE'] as const;
 
 export function DraftForm({
@@ -88,63 +90,68 @@ export function DraftForm({
       }}
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm">
-          {t('form.partner')}
-          <select required className={INPUT} value={form.partnerId} onChange={(e) => setForm((f) => ({ ...f, partnerId: e.target.value }))}>
-            <option value="" />
+        <Select label={t('form.partner')} required placeholder="—" value={form.partnerId} onValueChange={(v) => setForm((f) => ({ ...f, partnerId: v }))}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
             {lookups.partners.map((p) => (
-              <option key={p.value} value={p.value}>{p.label}</option>
+              <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
             ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {t('form.date')}
-          <input type="date" required className={INPUT} value={form.date} onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {t('form.dueDate')}
-          <input type="date" className={INPUT} value={form.dueDate} onChange={(e) => setForm((f) => ({ ...f, dueDate: e.target.value }))} />
-        </label>
+          </SelectContent>
+        </Select>
+        <Field label={t('form.date')}>
+          <Input type="date" required value={form.date} onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))} />
+        </Field>
+        <Field label={t('form.dueDate')}>
+          <Input type="date" value={form.dueDate} onChange={(e) => setForm((f) => ({ ...f, dueDate: e.target.value }))} />
+        </Field>
       </div>
 
       <div className="flex flex-col gap-3">
         {form.lines.map((line, index) => (
           <fieldset key={line.key} className="grid gap-2 rounded-2xl bg-surface-secondary p-3 sm:grid-cols-12">
             <legend className="px-1 text-xs text-muted">{t('editor.line', { n: index + 1 })}</legend>
-            <label className="flex flex-col gap-1 text-sm sm:col-span-4">
-              {t('editor.product')}
-              <select className={INPUT} value={line.productId} onChange={(e) => pickProduct(line.key, e.target.value)}>
-                <option value="">{t('editor.noProduct')}</option>
+            <Select
+              label={t('editor.product')}
+              className="sm:col-span-4"
+              placeholder={t('editor.noProduct')}
+              value={line.productId}
+              onValueChange={(v) => pickProduct(line.key, v)}
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">{t('editor.noProduct')}</SelectItem>
                 {lookups.products.map((p) => (
-                  <option key={p.value} value={p.value}>{p.label}</option>
+                  <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
                 ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-sm sm:col-span-4">
-              {t('form.description')}
-              <input required maxLength={300} className={INPUT} value={line.description} onChange={(e) => setLine(line.key, { description: e.target.value })} />
-            </label>
-            <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-              {t('form.quantity')}
-              <input required inputMode="decimal" className={INPUT} value={line.quantity} onChange={(e) => setLine(line.key, { quantity: e.target.value })} />
-            </label>
-            <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-              {t('form.discount')}
-              <input inputMode="decimal" className={INPUT} value={line.discount} onChange={(e) => setLine(line.key, { discount: e.target.value })} />
-            </label>
-            <label className="flex flex-col gap-1 text-sm sm:col-span-4">
-              {t('form.unitPrice')}
-              <input required inputMode="decimal" className={INPUT} value={line.unitPrice} onChange={(e) => setLine(line.key, { unitPrice: e.target.value })} />
-            </label>
-            <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-              {t('form.tax')}
-              <select className={INPUT} value={line.taxId} onChange={(e) => setLine(line.key, { taxId: e.target.value })}>
-                <option value="">{t('form.noTax')}</option>
+              </SelectContent>
+            </Select>
+            <Field label={t('form.description')} className="sm:col-span-4">
+              <Input required maxLength={300} value={line.description} onChange={(e) => setLine(line.key, { description: e.target.value })} />
+            </Field>
+            <Field label={t('form.quantity')} className="sm:col-span-2">
+              <Input required inputMode="decimal" value={line.quantity} onChange={(e) => setLine(line.key, { quantity: e.target.value })} />
+            </Field>
+            <Field label={t('form.discount')} className="sm:col-span-2">
+              <Input inputMode="decimal" value={line.discount} onChange={(e) => setLine(line.key, { discount: e.target.value })} />
+            </Field>
+            <Field label={t('form.unitPrice')} className="sm:col-span-4">
+              <Input required inputMode="decimal" value={line.unitPrice} onChange={(e) => setLine(line.key, { unitPrice: e.target.value })} />
+            </Field>
+            <Select
+              label={t('form.tax')}
+              className="sm:col-span-2"
+              placeholder={t('form.noTax')}
+              value={line.taxId}
+              onValueChange={(v) => setLine(line.key, { taxId: v })}
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">{t('form.noTax')}</SelectItem>
                 {lookups.taxes.map((tx) => (
-                  <option key={tx.value} value={tx.value}>{tx.label}</option>
+                  <SelectItem key={tx.value} value={tx.value}>{tx.label}</SelectItem>
                 ))}
-              </select>
-            </label>
+              </SelectContent>
+            </Select>
             <div className="flex items-end sm:col-span-12">
               <button
                 type="button"
@@ -167,15 +174,21 @@ export function DraftForm({
       </div>
 
       {kind === 'vendors' && lookups.withholdingTaxes.length > 0 ? (
-        <label className="flex max-w-sm flex-col gap-1 text-sm">
-          {t('form.withholding')}
-          <select className={INPUT} value={form.withholdingTaxId ?? ''} onChange={(e) => setForm((f) => ({ ...f, withholdingTaxId: e.target.value }))}>
-            <option value="">{t('form.noWithholding')}</option>
+        <Select
+          label={t('form.withholding')}
+          className="max-w-sm"
+          placeholder={t('form.noWithholding')}
+          value={form.withholdingTaxId ?? ''}
+          onValueChange={(v) => setForm((f) => ({ ...f, withholdingTaxId: v }))}
+        >
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">{t('form.noWithholding')}</SelectItem>
             {lookups.withholdingTaxes.map((tx) => (
-              <option key={tx.value} value={tx.value}>{tx.label}</option>
+              <SelectItem key={tx.value} value={tx.value}>{tx.label}</SelectItem>
             ))}
-          </select>
-        </label>
+          </SelectContent>
+        </Select>
       ) : null}
 
       <dl className="grid max-w-sm grid-cols-2 gap-1 text-sm">

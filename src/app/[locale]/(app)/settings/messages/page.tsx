@@ -9,6 +9,8 @@ import { routing } from '@/i18n/routing';
 import { loadShell } from '@/ui/shell/load-shell';
 import { formatDate } from '@/modules/credit_sales/print/shared';
 import { Card } from '@/ui/primitives/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/primitives/select';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/ui/primitives/table';
 
 const PAGE_SIZE = 50;
 const STATES = ['all', 'queued', 'sent', 'failed', 'manual'] as const;
@@ -45,17 +47,22 @@ export default async function MessagesLogPage({
     <section className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
       <form method="get" className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          {t('filter')}
-          <select name="state" defaultValue={state}>
-            {STATES.map((s) => <option key={s} value={s}>{t(`state.${s}`)}</option>)}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <select name="channel" defaultValue={channel}>
-            {CHANNELS.map((c) => <option key={c} value={c}>{t(`channel.${c}`)}</option>)}
-          </select>
-        </label>
+        <div className="w-52">
+          <Select name="state" label={t('filter')} defaultValue={state}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {STATES.map((s) => <SelectItem key={s} value={s}>{t(`state.${s}`)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="w-52">
+          <Select name="channel" aria-label={t('filter')} defaultValue={channel}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {CHANNELS.map((c) => <SelectItem key={c} value={c}>{t(`channel.${c}`)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
         <button type="submit" className="h-11 rounded-2xl border border-separator px-4 text-sm">{t('filter')}</button>
       </form>
 
@@ -68,37 +75,37 @@ export default async function MessagesLogPage({
           <p className="text-xs text-muted">{t('total', { count: res.value.total })}</p>
           <Card className="gap-4 p-5">
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-default/40 text-start">
-                    <tr>
-                      <th className="p-2 text-start">{t('created')}</th>
-                      <th className="p-2 text-start">{t('to')}</th>
-                      <th className="p-2 text-start">{t('subject')}</th>
-                      <th className="p-2 text-start">{t('template')}</th>
-                      <th className="p-2 text-start">{t('status')}</th>
-                      <th className="p-2 text-start">{t('attempts')}</th>
-                      <th className="p-2 text-start">{t('error')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table aria-label={t('title')}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead isRowHeader>{t('created')}</TableHead>
+                      <TableHead>{t('to')}</TableHead>
+                      <TableHead>{t('subject')}</TableHead>
+                      <TableHead>{t('template')}</TableHead>
+                      <TableHead>{t('status')}</TableHead>
+                      <TableHead>{t('attempts')}</TableHead>
+                      <TableHead>{t('error')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {res.value.rows.map((r) => (
-                      <tr key={r.id} className="border-t align-top">
-                        <td className="p-2 whitespace-nowrap">{formatDate(r.createdAt, locale as Locale)}</td>
-                        <td className="p-2 break-all">{r.toAddress}</td>
-                        <td className="p-2" dir="auto">{r.subject}</td>
-                        <td className="p-2">{r.templateKey ?? '—'}</td>
-                        <td className="p-2">
+                      <TableRow key={r.id}>
+                        <TableCell className="whitespace-nowrap">{formatDate(r.createdAt, locale as Locale)}</TableCell>
+                        <TableCell className="break-all">{r.toAddress}</TableCell>
+                        <TableCell><span dir="auto" className="block">{r.subject}</span></TableCell>
+                        <TableCell>{r.templateKey ?? '—'}</TableCell>
+                        <TableCell>
                           {t(`state.${r.state}`)}
                           {r.state === 'manual' && r.waUrl ? (
                             <a href={r.waUrl} target="_blank" rel="noopener noreferrer" className="ms-2 underline">{t('openWa')}</a>
                           ) : null}
-                        </td>
-                        <td className="p-2 tabular-nums">{r.attempts}</td>
-                        <td className="p-2 text-danger">{r.state === 'failed' || r.lastError ? r.lastError : ''}</td>
-                      </tr>
+                        </TableCell>
+                        <TableCell>{r.attempts}</TableCell>
+                        <TableCell className="text-danger">{r.state === 'failed' || r.lastError ? r.lastError : ''}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
           </Card>
           <div className="flex gap-3 text-sm">
