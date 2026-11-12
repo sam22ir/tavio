@@ -40,6 +40,8 @@ export async function sendEmail(m: EmailMessage): Promise<{ sent: boolean; id?: 
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from, to: m.to, subject: m.subject, html: m.html, text: m.text, reply_to: m.replyTo }),
+      // The cron drain holds a lease while it sends. A hung request must end well inside that lease.
+      signal: AbortSignal.timeout(15_000),
     });
     const data = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
     if (!res.ok) {

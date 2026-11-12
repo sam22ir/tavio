@@ -51,6 +51,9 @@ export const outboundMessages = pgTable(
     state: text('state').notNull().default('queued'),
     attempts: integer('attempts').notNull().default(0),
     availableAt: timestamp('available_at', { withTimezone: true }).notNull().defaultNow(),
+    // Lease of the worker that claimed the row. A queued row with locked_until in the future is in flight.
+    // An expired lease means the worker died, and the row is claimed again.
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
     lastError: text('last_error'),
     providerId: text('provider_id'),
     sentAt: timestamp('sent_at', { withTimezone: true }),
