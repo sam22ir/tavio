@@ -2,6 +2,7 @@ import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Db } from './types';
+import { countQueries } from './perf-count';
 
 let cached: Db | undefined;
 // One Hyperdrive-backed Db per Cloudflare ExecutionContext (i.e. per request).
@@ -26,7 +27,7 @@ function getHyperdriveDb(): Db | undefined {
   const pool = new Pool({ connectionString: hyperdrive.connectionString, max: 5 });
   // Workers closes sockets when the request ends; idle clients then emit errors we must not leak as unhandled.
   pool.on('error', () => {});
-  const db = drizzle(pool);
+  const db = drizzle(countQueries(pool));
   if (key) workerCache.set(key, db);
   return db;
 }
@@ -52,6 +53,6 @@ export function getDb(): Db {
   if (cached) return cached;
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set');
-  cached = drizzle(new Pool({ connectionString: url }));
+  cached = drizzle(countQueries(new Pool({ connectionString: url })));
   return cached;
 }
