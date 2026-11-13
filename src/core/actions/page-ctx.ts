@@ -2,9 +2,7 @@ import '@/modules/event-handlers';
 import { getLocale } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import type { Ctx, Locale } from '@/core/ctx';
-import { requireUser } from '@/core/auth/session';
-import { getActiveCompanyId } from '@/core/tenancy/active';
-import { listMyCompanies, loadTenantArgs } from '@/core/tenancy/service';
+import { resolveActiveTenant } from '@/core/tenancy/cached';
 import { withTenant } from '@/core/db/tenant';
 import { dealerMayRenderPage, DEALER_HOME_PATH } from '@/core/tenancy/dealer-guard';
 
@@ -20,18 +18,12 @@ export async function withPageCtx<T>(
 ): Promise<T> {
   const locale = (await getLocale()) as Locale;
 
-  const user = await requireUser();
-  if (!user.ok) redirect(`/${locale}/login`);
+  // Memoised per request: the layout, loadShell and every withPageCtx call on the page share one resolution.
+  const resolved = await resolveActiveTenant(locale);
+  if (resolved.status === 'no-session') redirect(`/${locale}/login`);
+  if (resolved.status === 'no-company') redirect(`/${locale}/onboarding`);
+  if (resolved.status === 'forbidden') throw new Error(resolved.message);
+  if (!dealerMayRenderPage(resolved.tenant.dealerId, opts.allowDealer === true)) redirect(`/${locale}${DEALER_HOME_PATH}`);
 
-  const memberships = await listMyCompanies(user.value.userId);
-  if (memberships.length === 0) redirect(`/${locale}/onboarding`);
-
-  const stored = await getActiveCompanyId();
-  const active = memberships.find((c) => c.id === stored) ?? memberships[0]!;
-
-  const args = await loadTenantArgs(user.value.userId, active.id, locale);
-  if (!args.ok) throw new Error(args.error.message);
-  if (!dealerMayRenderPage(args.value.dealerId, opts.allowDealer === true)) redirect(`/${locale}${DEALER_HOME_PATH}`);
-
-  return withTenant(args.value, fn);
+  return withTenant(resolved.tenant, fn);
 }

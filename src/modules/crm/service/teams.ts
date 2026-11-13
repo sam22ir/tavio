@@ -26,25 +26,29 @@ export function leadScopeMode(perms: ReadonlySet<string>): LeadScopeMode {
   return 'own';
 }
 
-/** Whether the company restricts lead visibility. Off unless a settings row turns it on. */
-export async function isLeadVisibilityRestricted(tx: Tx, companyId: string): Promise<boolean> {
-  const [row] = await tx
-    .select({ restricted: crmSettings.restrictLeadVisibility })
-    .from(crmSettings)
-    .where(eq(crmSettings.companyId, companyId))
-    .limit(1);
-  return row?.restricted ?? false;
+// One settings read per transaction: a page calls leadScope several times (kanban, counts, KPIs) and a transaction
+// belongs to one company. The entry is dropped when the setting is written in the same transaction.
+const restrictedByTx = new WeakMap<Tx, Promise<boolean>>();
+
+/** Whether the company restricts lead visibility. Off unless a settings row turns it on. Memoised per transaction. */
+export function isLeadVisibilityRestricted(tx: Tx, companyId: string): Promise<boolean> {
+  const hit = restrictedByTx.get(tx);
+  if (hit) return hit;
+  const read = Promise.resolve(
+    tx
+      .select({ restricted: crmSettings.restrictLeadVisibility })
+      .from(crmSettings)
+      .where(eq(crmSettings.companyId, companyId))
+      .limit(1),
+  ).then(([row]) => row?.restricted ?? false);
+  restrictedByTx.set(tx, read);
+  // A failed read must not poison later calls in the same transaction.
+  read.catch(() => restrictedByTx.delete(tx));
+  return read;
 }
 
-/**
- * SQL restricting leads to what the ctx user may see. Undefined when the company does not restrict
- * visibility (every crm.lead.read user sees all leads) or when the user holds view_all.
- */
-export async function leadScope(ctx: Ctx): Promise<SQL | undefined> {
-  if (!(await isLeadVisibilityRestricted(ctx.tx, ctx.companyId))) return undefined;
-  const mode = leadScopeMode(ctx.perms);
-  if (mode === 'all') return undefined;
-
+/** The visibility conditions for a mode other than 'all': the user's own leads, created leads, led teams and (team mode) their teams. */
+function visibilityConds(ctx: Ctx, mode: Exclude<LeadScopeMode, 'all'>): SQL[] {
   const conds: SQL[] = [
     eq(leads.salespersonId, ctx.userId),
     eq(leads.createdBy, ctx.userId),
@@ -67,7 +71,28 @@ export async function leadScope(ctx: Ctx): Promise<SQL | undefined> {
       ),
     );
   }
-  return or(...conds);
+  return conds;
+}
+
+/**
+ * SQL restricting leads to what the ctx user may see. Undefined when the company does not restrict
+ * visibility (every crm.lead.read user sees all leads) or when the user holds view_all.
+ */
+export async function leadScope(ctx: Ctx): Promise<SQL | undefined> {
+  if (!(await isLeadVisibilityRestricted(ctx.tx, ctx.companyId))) return undefined;
+  const mode = leadScopeMode(ctx.perms);
+  if (mode === 'all') return undefined;
+  return or(...visibilityConds(ctx, mode));
+}
+
+/**
+ * Same rows as leadScope, but the "does the company restrict visibility" check is a subselect inside the returned SQL,
+ * so building it costs no round trip. For queries that fold the whole scope into one statement (the dashboard).
+ */
+export function leadScopeInline(ctx: Ctx): SQL | undefined {
+  const mode = leadScopeMode(ctx.perms);
+  if (mode === 'all') return undefined;
+  return sql`(not coalesce((select ${crmSettings.restrictLeadVisibility} from ${crmSettings} where ${crmSettings.companyId} = ${ctx.companyId} limit 1), false) or ${or(...visibilityConds(ctx, mode))})`;
 }
 
 /** The team a user belongs to, or null. Used as the default team of their leads. */
@@ -91,6 +116,7 @@ export async function setLeadVisibilityRestriction(ctx: Ctx, restricted: boolean
   const perm = requirePerm(ctx, ASSIGN_PERM);
   if (!perm.ok) return perm;
   const before = await isLeadVisibilityRestricted(ctx.tx, ctx.companyId);
+  restrictedByTx.delete(ctx.tx);
   await ctx.tx
     .insert(crmSettings)
     .values({ companyId: ctx.companyId, restrictLeadVisibility: restricted, createdBy: ctx.userId })
