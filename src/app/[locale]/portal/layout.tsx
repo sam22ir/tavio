@@ -4,6 +4,7 @@ import { hasLocale } from 'next-intl';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { routing } from '@/i18n/routing';
+import { IntlScope } from '@/i18n/intl-scope';
 import { currentPortalSession } from '@/core/portal/session-cookie';
 import { isFullSession } from '@/core/portal/session';
 import { portalCtx } from '@/core/portal/context';
@@ -28,6 +29,7 @@ export default async function PortalLayout({
     : null;
 
   return (
+    <IntlScope namespaces={['print']}>
     <div className="flex min-h-dvh flex-col bg-[#F4F1EA] text-stone-900">
       <header className="border-b border-stone-200 bg-white print:hidden">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3">
@@ -56,5 +58,6 @@ export default async function PortalLayout({
       </header>
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>
     </div>
+    </IntlScope>
   );
 }
