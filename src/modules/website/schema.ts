@@ -75,6 +75,11 @@ export const webOrders = pgTable(
     index('web_orders_company_id_state_created_idx').on(t.companyId, t.state, t.createdAt),
     // Serves the per-phone rate limit on checkout
     index('web_orders_company_id_phone_created_idx').on(t.companyId, t.phone, t.createdAt),
+    index('web_orders_company_id_created_at_idx').on(t.companyId, t.createdAt.desc().nullsFirst()),
+    // Trigram indexes for the ilike '%term%' search. Created CONCURRENTLY by hand in prod: see drizzle/manual.
+    index('web_orders_number_trgm_idx').using('gin', t.number.op('gin_trgm_ops')),
+    index('web_orders_customer_name_trgm_idx').using('gin', t.customerName.op('gin_trgm_ops')),
+    index('web_orders_phone_trgm_idx').using('gin', t.phone.op('gin_trgm_ops')),
     check('web_orders_state_check', sql`${t.state} in ('new', 'confirmed', 'cancelled')`),
     check('web_orders_total_check', sql`${t.totalCents} >= 0`),
   ],

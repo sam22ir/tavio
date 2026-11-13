@@ -1,10 +1,11 @@
-import { and, asc, eq, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import type { Ctx } from '@/core/ctx';
 import { outboundMessages } from '@/core/db/schema/messaging';
 import type { Db } from '@/core/db/types';
 import { err, ok, type Result } from '@/core/result';
 import { channelFor, type ChannelId } from './channels';
-import { applyOutcome, type SendOutcome } from './outbox-state';
+import { leaseUntil } from '@/core/lease';
+import { applyOutcome, MAX_ATTEMPTS, type SendOutcome } from './outbox-state';
 
 export interface QueueMessageInput {
   channel: ChannelId;
@@ -64,52 +65,96 @@ export async function queueMessage(ctx: Ctx, input: QueueMessageInput): Promise<
 export interface DrainResult { claimed: number; sent: number; manual: number; retried: number; failed: number }
 
 /**
- * Sends due queued rows. Runs as the owner connection (like drainOutbox), one transaction per batch.
+ * Sends due queued rows. Runs as the owner connection (like drainOutbox).
  * A send error is recorded on the row and retried with backoff until MAX_ATTEMPTS, then the row is failed.
+ *
+ * Claim with a lease, so no transaction or row lock is open during the HTTP call:
+ * 1. Claim (short, autocommit): due queued rows with no live lease get locked_until = now + lease and attempts + 1.
+ *    An expired lease means the worker died and the row is claimed again. A row that crashed its worker on every
+ *    allowed attempt is marked failed instead of being sent again.
+ * 2. Send each row with nothing open.
+ * 3. Record (short, autocommit), guarded by the attempts value the claim stored, so a worker whose lease expired and
+ *    whose row was claimed again cannot overwrite the newer attempt.
+ * Delivery is at least once: a crash between the send and the record write sends again after the lease expires.
  */
 export async function drainMessages(db: Db, limit = 50, now: Date = new Date()): Promise<DrainResult> {
-  return db.transaction(async (tx) => {
-    const claimed = await tx
-      .select()
-      .from(outboundMessages)
-      .where(and(eq(outboundMessages.state, 'queued'), lte(outboundMessages.availableAt, now)))
-      .orderBy(asc(outboundMessages.availableAt))
-      .limit(limit)
-      .for('update', { skipLocked: true });
+  const claimed = await claimMessages(db, limit, now);
 
-    const result: DrainResult = { claimed: claimed.length, sent: 0, manual: 0, retried: 0, failed: 0 };
-    for (const row of claimed) {
-      const channel = channelFor(row.channel);
-      let outcome: SendOutcome;
-      if (!channel) {
-        outcome = { status: 'failed', error: `Unknown channel ${row.channel}` };
-      } else {
-        const sent = await channel.send({ to: row.toAddress, subject: row.subject, html: row.bodyHtml, text: row.bodyText });
-        outcome = sent.status === 'failed'
-          ? { status: 'failed', error: sent.error }
-          : sent.status === 'manual'
-            ? { status: 'manual', url: sent.url }
-            : { status: 'sent', providerId: sent.providerId };
-      }
-      const update = applyOutcome({ attempts: row.attempts }, outcome, now);
-      await tx
-        .update(outboundMessages)
-        .set({
-          state: update.state,
-          attempts: update.attempts,
-          availableAt: update.availableAt ?? row.availableAt,
-          lastError: update.lastError,
-          providerId: update.providerId ?? row.providerId,
-          sentAt: update.sentAt ?? row.sentAt,
-          waUrl: update.waUrl ?? row.waUrl,
-          updatedAt: sql`now()`,
-        })
-        .where(and(eq(outboundMessages.id, row.id), eq(outboundMessages.state, 'queued')));
-      if (update.state === 'sent') result.sent += 1;
-      else if (update.state === 'manual') result.manual += 1;
-      else if (update.state === 'failed') result.failed += 1;
-      else result.retried += 1;
+  const result: DrainResult = { claimed: claimed.length, sent: 0, manual: 0, retried: 0, failed: 0 };
+  for (const row of claimed) {
+    const channel = channelFor(row.channel);
+    let outcome: SendOutcome;
+    if (!channel) {
+      outcome = { status: 'failed', error: `Unknown channel ${row.channel}` };
+    } else {
+      const sent = await channel.send({ to: row.toAddress, subject: row.subject, html: row.bodyHtml, text: row.bodyText });
+      outcome = sent.status === 'failed'
+        ? { status: 'failed', error: sent.error }
+        : sent.status === 'manual'
+          ? { status: 'manual', url: sent.url }
+          : { status: 'sent', providerId: sent.providerId };
     }
-    return result;
-  });
+    // The claim already counted this attempt; applyOutcome counts it again, so hand it the earlier count.
+    const update = applyOutcome({ attempts: row.attempts - 1 }, outcome, now);
+    const recorded = await db
+      .update(outboundMessages)
+      .set({
+        state: update.state,
+        attempts: update.attempts,
+        availableAt: update.availableAt ?? row.availableAt,
+        lockedUntil: null,
+        lastError: update.lastError,
+        providerId: update.providerId ?? row.providerId,
+        sentAt: update.sentAt ?? row.sentAt,
+        waUrl: update.waUrl ?? row.waUrl,
+        updatedAt: sql`now()`,
+      })
+      .where(and(eq(outboundMessages.id, row.id), eq(outboundMessages.state, 'queued'), eq(outboundMessages.attempts, row.attempts)))
+      .returning({ id: outboundMessages.id });
+    // Not recorded: the lease expired and another worker owns the row now. Its outcome wins.
+    if (recorded.length === 0) continue;
+    if (update.state === 'sent') result.sent += 1;
+    else if (update.state === 'manual') result.manual += 1;
+    else if (update.state === 'failed') result.failed += 1;
+    else result.retried += 1;
+  }
+  return result;
+}
+
+/** Claim step of drainMessages. Exported for tests. Returns the claimed rows, earliest due first. */
+export async function claimMessages(db: Db, limit: number, now: Date) {
+  const expired = and(eq(outboundMessages.state, 'queued'), lt(outboundMessages.lockedUntil, now));
+  // Lease expired after the last allowed attempt: every worker died on this row, so stop retrying.
+  await db
+    .update(outboundMessages)
+    .set({ state: 'failed', lockedUntil: null, lastError: 'lease expired after the last attempt', updatedAt: sql`now()` })
+    .where(and(expired, gte(outboundMessages.attempts, MAX_ATTEMPTS)));
+
+  const rows = await db
+    .update(outboundMessages)
+    .set({
+      lockedUntil: leaseUntil(now),
+      attempts: sql`${outboundMessages.attempts} + 1`,
+      updatedAt: sql`now()`,
+    })
+    .where(
+      inArray(
+        outboundMessages.id,
+        db
+          .select({ id: outboundMessages.id })
+          .from(outboundMessages)
+          .where(
+            and(
+              eq(outboundMessages.state, 'queued'),
+              lte(outboundMessages.availableAt, now),
+              or(isNull(outboundMessages.lockedUntil), lte(outboundMessages.lockedUntil, now)),
+            ),
+          )
+          .orderBy(asc(outboundMessages.availableAt))
+          .limit(limit)
+          .for('update', { skipLocked: true }),
+      ),
+    )
+    .returning();
+  return rows.sort((a, b) => a.availableAt.getTime() - b.availableAt.getTime());
 }

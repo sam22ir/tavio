@@ -60,8 +60,8 @@ export default async function LeadPage({
     const reasons = await crm.listLostReasons(ctx);
     const pipeline = await crm.ensureDefaultPipeline(ctx);
     const stages = pipeline.ok ? await crm.listStages(ctx, pipeline.value.id) : null;
-    // listStages has no requirements column; leadsByStage carries it per stage.
-    const groups = pipeline.ok ? await crm.leadsByStage(ctx, pipeline.value.id) : null;
+    // listStages has no requirements column; leadsByStage carries it per stage. limit 0: only the stages are needed.
+    const groups = pipeline.ok ? await crm.leadsByStage(ctx, pipeline.value.id, { limit: 0 }) : null;
     const requirements =
       groups?.ok ? (groups.value.find((g) => g.stage.id === lead.value.stageId)?.stage.requirements ?? null) : null;
     return {

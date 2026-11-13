@@ -13,7 +13,8 @@
   "page": "صفحة",
   "kanban": {
     "move": "نقل إلى",
-    "empty_column": "لا توجد عناصر"
+    "empty_column": "لا توجد عناصر",
+    "load_more": "عرض المزيد"
   },
   "yes": "نعم",
   "no": "لا"
