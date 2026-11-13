@@ -31,11 +31,11 @@ export async function withTenant<T>(
   // Always set, so a dealer policy never reads an unset GUC. 'all' is staff; a dealer's uuid is scoped to that dealer.
   const dealerGuc = dealerScopeGuc(args.dealerId);
   return db.transaction(async (tx) => {
+    // One statement instead of two: set the tenant GUCs, then drop to the non-owner app role so RLS applies (the owner
+    // bypasses it). set_config('role', ..., true) is what SET LOCAL ROLE does, and select list items run left to right.
     await tx.execute(
-      sql`select set_config('app.company_id', ${args.companyId}, true), set_config('app.dealer_id', ${dealerGuc}, true), set_config('app.user_id', ${args.userId}, true)`,
+      sql`select set_config('app.company_id', ${args.companyId}, true), set_config('app.dealer_id', ${dealerGuc}, true), set_config('app.user_id', ${args.userId}, true), set_config('role', 'tavio_app', true)`,
     );
-    // Drop to the non-owner app role so RLS applies (the owner bypasses it).
-    await tx.execute(sql`set local role tavio_app`);
     return fn({ ...args, dealerId: args.dealerId?.toLowerCase() ?? null, tx });
   });
 }
