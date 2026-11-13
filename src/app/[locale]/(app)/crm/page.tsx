@@ -13,6 +13,18 @@ import * as crm from '@/modules/crm/service';
 import { moveLeadAction } from '@/modules/crm/actions';
 import { KanbanBoard } from '@/modules/crm/ui/kanban-board';
 
+// ?more=<stageId>:<count>,... is how many cards each column asked for. Columns without an entry show the first page.
+function parseMore(raw: string | string[] | undefined): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (typeof raw !== 'string') return out;
+  for (const part of raw.split(',').slice(0, 50)) {
+    const [id, n] = part.split(':');
+    const count = Number(n);
+    if (id && Number.isInteger(count) && count > crm.KANBAN_STAGE_LIMIT) out[id] = Math.min(count, crm.KANBAN_MAX_LIMIT);
+  }
+  return out;
+}
+
 const FILTER = 'h-10 rounded-full border border-separator bg-surface px-3 text-sm text-foreground';
 
 export default async function CrmPage({
@@ -30,6 +42,7 @@ export default async function CrmPage({
   const teamId = typeof sp.teamId === 'string' && sp.teamId ? sp.teamId : undefined;
   const t = await getTranslations('crm.ui');
   const ioT = await getTranslations('io.import');
+  const more = parseMore(sp.more);
   const requested = typeof sp.pipeline === 'string' ? sp.pipeline : undefined;
   const board = await withPageCtx(async (ctx) => {
     const pipelines = await crm.listPipelines(ctx);
@@ -41,13 +54,29 @@ export default async function CrmPage({
     if (!selected) return { error: 'loadError' };
     const stages = await crm.listStages(ctx, selected.id);
     if (!stages.ok) return { error: stages.error.message };
-    const groups = await crm.leadsByStage(ctx, selected.id, { teamId });
+    const groups = await crm.leadsByStage(ctx, selected.id, { teamId, limits: more });
     if (!groups.ok) return { error: groups.error.message };
     const teams = await crm.listTeams(ctx);
     return {
       pipelineId: selected.id,
       pipelines: pipelines.value,
-      columns: stages.value.map((s) => ({ id: s.id, label: stageLabel(s.name, locale) })),
+      columns: stages.value.map((s) => {
+        const group = groups.value.find((g) => g.stage.id === s.id);
+        const total = group?.total ?? 0;
+        const shown = group?.leads.length ?? 0;
+        // "Load more" asks for one more page of this column and keeps what the other columns already show.
+        const next = { ...more, [s.id]: Math.min(Math.max(shown, crm.KANBAN_STAGE_LIMIT) + crm.KANBAN_STAGE_LIMIT, crm.KANBAN_MAX_LIMIT) };
+        const params = new URLSearchParams();
+        params.set('pipeline', selected.id);
+        if (teamId) params.set('teamId', teamId);
+        params.set('more', Object.entries(next).map(([id, n]) => `${id}:${n}`).join(','));
+        return {
+          id: s.id,
+          label: stageLabel(s.name, locale),
+          total,
+          moreHref: shown < total && shown < crm.KANBAN_MAX_LIMIT ? `/${locale}/crm?${params.toString()}` : undefined,
+        };
+      }),
       rows: groups.value.flatMap((g) => g.leads),
       teams: teams.ok ? teams.value : [],
       caps: { assign: can(ctx.perms, crm.ASSIGN_PERM), write: can(ctx.perms, 'crm.lead.write') },

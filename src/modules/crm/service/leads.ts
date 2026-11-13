@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 import { WILAYA_CODE_RE } from '@/core/tenancy/wilayas';
 import { z } from 'zod';
 import type { Ctx } from '@/core/ctx';
@@ -14,7 +14,7 @@ import { createDraftContract, type DraftContractInput } from '@/modules/credit_s
 import { postMessage } from '@/modules/chatter/service';
 import { createDraftQuote } from '@/modules/sales/service/orders';
 import { activities } from '@/modules/chatter/schema';
-import { leads, lostReasons, stages } from '../schema';
+import { leads, lostReasons, salesTeams, stages } from '../schema';
 import { ensureDefaultPipeline } from './pipeline';
 import { LEAD_CHANNELS } from './lead-constants';
 import { leadScope, teamIdForUser } from './teams';
@@ -88,7 +88,8 @@ export type LeadRow = {
   updatedAt: Date;
 };
 
-const leadColumns = {
+// Columns of a lead row that need no subquery. The board uses these alone and looks the two names up in batches.
+const leadColumnsBase = {
   id: leads.id,
   reference: leads.reference,
   type: leads.type,
@@ -109,11 +110,7 @@ const leadColumns = {
   expectedRevenueCents: leads.expectedRevenueCents,
   expectedCloseDate: leads.expectedCloseDate,
   salespersonId: leads.salespersonId,
-  // users is revoked from tavio_app; the tenant-scoped member_directory view carries the name.
-  salespersonName: sql<string | null>`(select md.name from member_directory md where md.company_id = ${leads.companyId} and md.user_id = ${leads.salespersonId})`,
   teamId: leads.teamId,
-  // sales_teams is tenant-scoped; the join is on the lead's own company.
-  teamName: sql<string | null>`(select st.name from sales_teams st where st.company_id = ${leads.companyId} and st.id = ${leads.teamId})`,
   priority: leads.priority,
   nextActivityDate: activities.dueDate,
   channel: leads.channel,
@@ -124,6 +121,14 @@ const leadColumns = {
   convertedContractId: leads.convertedContractId,
   createdAt: leads.createdAt,
   updatedAt: leads.updatedAt,
+};
+
+const leadColumns = {
+  ...leadColumnsBase,
+  // users is revoked from tavio_app; the tenant-scoped member_directory view carries the name.
+  salespersonName: sql<string | null>`(select md.name from member_directory md where md.company_id = ${leads.companyId} and md.user_id = ${leads.salespersonId})`,
+  // sales_teams is tenant-scoped; the join is on the lead's own company.
+  teamName: sql<string | null>`(select st.name from sales_teams st where st.company_id = ${leads.companyId} and st.id = ${leads.teamId})`,
 };
 
 function leadQuery(tx: Tx) {
@@ -228,16 +233,81 @@ export async function listLeads(ctx: Ctx, q: ListQuery): Promise<Result<ListResu
   return ok({ rows, total: totalRow?.n ?? 0, page: q.page, pageSize: q.pageSize });
 }
 
-/** Active leads of one pipeline, grouped by stage in position order (for the kanban). */
+export const KANBAN_STAGE_LIMIT = 50;
+/** Most cards one column may load, however many times the user pressed load more. */
+export const KANBAN_MAX_LIMIT = 500;
+
+type StageInfo = { id: string; name: string; position: number; probability: number; isWon: boolean; requirements: string | null };
+export type StageGroup = { stage: StageInfo; leads: LeadRow[]; total: number };
+
+
+function boardQuery(tx: Tx) {
+  return tx
+    .select(leadColumnsBase)
+    .from(leads)
+    .innerJoin(stages, eq(stages.id, leads.stageId))
+    .leftJoin(partners, eq(partners.id, leads.partnerId))
+    .leftJoin(activities, eq(activities.id, leads.nextActivityId));
+}
+
+/** Adds salespersonName and teamName with two batched lookups (one per table) instead of two subqueries per row. */
+async function withBoardNames(
+  ctx: Ctx,
+  rows: Omit<LeadRow, 'salespersonName' | 'teamName'>[],
+): Promise<LeadRow[]> {
+  const salespersonIds = [...new Set(rows.map((r) => r.salespersonId).filter((v): v is string => v !== null))];
+  const teamIds = [...new Set(rows.map((r) => r.teamId).filter((v): v is string => v !== null))];
+  const people = salespersonIds.length
+    ? await ctx.tx
+        .select({ userId: sql<string>`member_directory.user_id`, name: sql<string>`member_directory.name` })
+        .from(sql`member_directory`)
+        .where(and(sql`member_directory.company_id = ${ctx.companyId}`, inArray(sql`member_directory.user_id`, salespersonIds)))
+    : [];
+  const teams = teamIds.length
+    ? await ctx.tx
+        .select({ id: salesTeams.id, name: salesTeams.name })
+        .from(salesTeams)
+        .where(and(eq(salesTeams.companyId, ctx.companyId), inArray(salesTeams.id, teamIds)))
+    : [];
+  const personName = new Map(people.map((p) => [p.userId, p.name]));
+  const teamName = new Map(teams.map((t) => [t.id, t.name]));
+  return rows.map((r) => ({
+    ...r,
+    salespersonName: r.salespersonId ? (personName.get(r.salespersonId) ?? null) : null,
+    teamName: r.teamId ? (teamName.get(r.teamId) ?? null) : null,
+  }));
+}
+
+async function boardWhere(ctx: Ctx, pipelineId: string, teamId: string | undefined) {
+  const scope = await leadScope(ctx);
+  return and(
+    eq(leads.companyId, ctx.companyId),
+    eq(leads.pipelineId, pipelineId),
+    eq(leads.active, true),
+    scope,
+    teamId ? eq(leads.teamId, teamId) : undefined,
+  );
+}
+
+const clampLimit = (n: number | undefined) => Math.min(Math.max(Math.trunc(n ?? KANBAN_STAGE_LIMIT), 0), KANBAN_MAX_LIMIT);
+
+/**
+ * Active leads of one pipeline, grouped by stage in position order (for the kanban).
+ * Each stage carries its newest leads (most recently updated first): `limit` of them by default
+ * (KANBAN_STAGE_LIMIT), or `limits[stageId]` for a stage the user asked to load more of. Every group also has the
+ * stage total. limit 0 loads no leads, only the stages and totals.
+ */
 export async function leadsByStage(
   ctx: Ctx,
   pipelineId: string,
-  opts: { teamId?: string } = {},
-): Promise<Result<{ stage: { id: string; name: string; position: number; probability: number; isWon: boolean; requirements: string | null }; leads: LeadRow[] }[]>> {
+  opts: { teamId?: string; limit?: number; limits?: Record<string, number> } = {},
+): Promise<Result<StageGroup[]>> {
   const perm = requirePerm(ctx, 'crm.lead.read');
   if (!perm.ok) return perm;
   if (!UUID_RE.test(pipelineId)) return err('VALIDATION', 'Invalid pipeline id');
   if (opts.teamId !== undefined && !UUID_RE.test(opts.teamId)) return err('VALIDATION', 'Invalid team id');
+  const limit = clampLimit(opts.limit);
+  const perStage = Object.entries(opts.limits ?? {}).filter(([id]) => UUID_RE.test(id));
 
   const stageRows = await ctx.tx
     .select({
@@ -252,23 +322,48 @@ export async function leadsByStage(
     .where(and(eq(stages.companyId, ctx.companyId), eq(stages.pipelineId, pipelineId)))
     .orderBy(asc(stages.position));
 
-  const scope = await leadScope(ctx);
-  const leadRows = await leadQuery(ctx.tx)
-    .where(
-      and(
-        eq(leads.companyId, ctx.companyId),
-        eq(leads.pipelineId, pipelineId),
-        eq(leads.active, true),
-        scope,
-        opts.teamId ? eq(leads.teamId, opts.teamId) : undefined,
-      ),
-    )
-    .orderBy(desc(leads.updatedAt));
+  const where = await boardWhere(ctx, pipelineId, opts.teamId);
+  const totalRows = await ctx.tx
+    .select({ stageId: leads.stageId, n: count() })
+    .from(leads)
+    .where(where)
+    .groupBy(leads.stageId);
+  const totals = new Map(totalRows.map((r) => [r.stageId, r.n]));
+
+  let leadRows: LeadRow[] = [];
+  if (limit > 0 || perStage.length > 0) {
+    // Rank inside each stage, keep the first `limit`: only those rows are read in full.
+    const ranked = ctx.tx
+      .select({
+        id: leads.id,
+        stageId: leads.stageId,
+        rn: sql<number>`row_number() over (partition by ${leads.stageId} order by ${leads.updatedAt} desc, ${leads.id} desc)`.as('rn'),
+      })
+      .from(leads)
+      .where(where)
+      .as('ranked');
+    const rows = await boardQuery(ctx.tx)
+      .innerJoin(ranked, eq(ranked.id, leads.id))
+      .where(
+        lte(
+          ranked.rn,
+          perStage.length === 0
+            ? sql`${limit}::int`
+            : sql`(case ${ranked.stageId} ${sql.join(
+                perStage.map(([id, n]) => sql`when ${id}::uuid then ${clampLimit(n)}::int`),
+                sql` `,
+              )} else ${limit}::int end)`,
+        ),
+      )
+      .orderBy(desc(leads.updatedAt), desc(leads.id));
+    leadRows = await withBoardNames(ctx, rows);
+  }
 
   return ok(
     stageRows.map((stage) => ({
       stage,
       leads: leadRows.filter((l) => l.stageId === stage.id),
+      total: totals.get(stage.id) ?? 0,
     })),
   );
 }

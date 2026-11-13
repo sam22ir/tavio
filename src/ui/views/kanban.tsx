@@ -20,6 +20,10 @@ import { cn } from "@/ui/lib/cn"
 export interface KanbanColumn {
   id: string
   label: string
+  /** Cards in the column on the server, when only part of them is loaded. Shown in the header instead of the loaded count. */
+  total?: number
+  /** Where "load more" goes when some of the column's cards are not loaded yet. */
+  moreHref?: string
 }
 
 export interface KanbanProps {
@@ -49,6 +53,13 @@ export function Kanban({ entity, columns, rows, onMove, rowHref, cardMeta }: Kan
     (current: Row[], action: MoveAction) =>
       current.map((r) => (r.id === action.id ? { ...r, [groupBy]: action.to } : r)),
   )
+
+  // Shown count: the server total, moved by the cards dragged in or out and not yet confirmed by the server.
+  const countFor = (col: KanbanColumn, shown: number) => {
+    if (col.total === undefined) return shown
+    const confirmed = rows.filter((r) => r[groupBy] === col.id).length
+    return col.total + (shown - confirmed)
+  }
 
   const [activeStage, setActiveStage] = useState(columns[0]?.id ?? "")
   const [dragOver, setDragOver] = useState<string | null>(null)
@@ -84,7 +95,7 @@ export function Kanban({ entity, columns, rows, onMove, rowHref, cardMeta }: Kan
             >
               {col.label}
               <span className="tabular-nums opacity-70">
-                {optimisticRows.filter((r) => r[groupBy] === col.id).length}
+                {countFor(col, optimisticRows.filter((r) => r[groupBy] === col.id).length)}
               </span>
             </button>
           )
@@ -122,7 +133,7 @@ export function Kanban({ entity, columns, rows, onMove, rowHref, cardMeta }: Kan
                 <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
                 {col.label}
                 <span className="ms-auto rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-muted tabular-nums">
-                  {cards.length}
+                  {countFor(col, cards.length)}
                 </span>
               </h3>
               {cards.length === 0 ? (
@@ -179,6 +190,18 @@ export function Kanban({ entity, columns, rows, onMove, rowHref, cardMeta }: Kan
                   ))}
                 </ul>
               )}
+              {col.moreHref ? (
+                <Link
+                  href={col.moreHref}
+                  scroll={false}
+                  className="inline-flex h-10 items-center justify-center rounded-full bg-surface px-4 text-sm font-medium text-foreground shadow-[0_1px_2px_rgb(20_23_28/0.04)] transition-colors hover:bg-default"
+                >
+                  {t("kanban.load_more")}
+                  {col.total !== undefined ? (
+                    <span className="ms-2 tabular-nums text-muted">{Math.max(col.total - cards.length, 0)}</span>
+                  ) : null}
+                </Link>
+              ) : null}
             </section>
           )
         })}
