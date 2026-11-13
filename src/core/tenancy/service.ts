@@ -236,11 +236,24 @@ export async function loadTenantArgs(
   db: Db = getDb(),
 ): Promise<Result<TenantArgs>> {
   // The single place that reads a membership's role and dealer binding. Everything downstream trusts this result.
-  const [membership] = await db
-    .select({ roleId: memberships.roleId, roleKey: roles.key, dealerId: memberships.dealerId })
+  // One round trip: the membership, its dealer (if bound) and the role's permissions come back as one joined result.
+  // A role without permissions still yields one row (permission null).
+  const rows = await db
+    .select({
+      roleId: memberships.roleId,
+      roleKey: roles.key,
+      dealerId: memberships.dealerId,
+      dealerActive: dealers.active,
+      permission: rolePermissions.permission,
+    })
     .from(memberships)
     .innerJoin(companies, eq(companies.id, memberships.companyId))
     .innerJoin(roles, eq(roles.id, memberships.roleId))
+    .leftJoin(dealers, and(eq(dealers.id, memberships.dealerId), eq(dealers.companyId, companyId)))
+    .leftJoin(
+      rolePermissions,
+      and(eq(rolePermissions.roleId, memberships.roleId), eq(rolePermissions.companyId, companyId)),
+    )
     .where(
       and(
         eq(memberships.userId, userId),
@@ -249,30 +262,20 @@ export async function loadTenantArgs(
         isNull(companies.archivedAt),
       ),
     );
+  const membership = rows[0];
   if (!membership) return err('FORBIDDEN', 'no active membership in this company');
 
   const scopeError = membershipScopeError(membership.roleKey, membership.dealerId);
   if (scopeError) return err('FORBIDDEN', scopeError);
 
-  if (membership.dealerId !== null) {
-    // The dealer must exist in this company and still be active. Its composite FK already ties it to the company.
-    const [dealer] = await db
-      .select({ active: dealers.active })
-      .from(dealers)
-      .where(and(eq(dealers.id, membership.dealerId), eq(dealers.companyId, companyId)));
-    if (!dealer?.active) return err('FORBIDDEN', 'dealer is missing or inactive');
-  }
-
-  const perms = await db
-    .select({ permission: rolePermissions.permission })
-    .from(rolePermissions)
-    .where(and(eq(rolePermissions.roleId, membership.roleId), eq(rolePermissions.companyId, companyId)));
+  // The dealer must exist in this company and still be active. Its composite FK already ties it to the company.
+  if (membership.dealerId !== null && !membership.dealerActive) return err('FORBIDDEN', 'dealer is missing or inactive');
 
   return ok({
     userId,
     companyId,
     dealerId: membership.dealerId,
-    perms: new Set(perms.map((p) => p.permission)),
+    perms: new Set(rows.flatMap((r) => (r.permission === null ? [] : [r.permission]))),
     locale,
   });
 }
