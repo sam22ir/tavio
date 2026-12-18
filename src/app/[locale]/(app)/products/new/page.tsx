@@ -12,6 +12,9 @@ import { RecordForm } from '@/ui/views/record-form';
 import { categoryIdParam } from '../_lib';
 import { AddCategoryForm } from '../_components/add-category-form';
 
+/** Dealer view of the product form: no storefront publish toggle. */
+const withoutPublished = { ...productEntity, fields: productEntity.fields.filter((f) => f.name !== 'published') };
+
 export default async function NewProductPage({
   params,
   searchParams,
@@ -25,12 +28,13 @@ export default async function NewProductPage({
 
   const selectedCategory = categoryIdParam((await searchParams).category);
   const t = await getTranslations('products');
-  const { categories, uoms, canAddCategory } = await withPageCtx(async (ctx) => {
+  const { categories, uoms, canAddCategory, canPublish } = await withPageCtx(async (ctx) => {
     const c = await listCategories(ctx);
     const u = await uomOptions(ctx);
     if (!c.ok) throw new Error(c.error.code);
     if (!u.ok) throw new Error(u.error.code);
-    return { categories: c.value, uoms: u.value, canAddCategory: can(ctx.perms, 'products.category.write') };
+    // Dealers cannot publish: the service forces unpublished and pending on their writes, so the field is hidden.
+    return { categories: c.value, uoms: u.value, canAddCategory: can(ctx.perms, 'products.category.write'), canPublish: ctx.dealerId === null };
   }, { allowDealer: true });
 
   return (
@@ -39,7 +43,7 @@ export default async function NewProductPage({
       {canAddCategory ? <AddCategoryForm /> : null}
       <RecordForm
         key={selectedCategory ?? 'none'}
-        entity={productEntity}
+        entity={canPublish ? productEntity : withoutPublished}
         action={createProductFormAction}
         values={{ active: true, trackStock: false, categoryId: selectedCategory ?? null }}
         relationOptions={{

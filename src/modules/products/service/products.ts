@@ -47,8 +47,9 @@ export const productInput = z.object({
   invoicePolicy: z.enum(['order', 'delivery']).optional(),
   active: checkbox,
   description: optionalText(2000),
-  // Storefront fields. Optional with no default, so a form save that omits them leaves stored values alone.
-  published: z.boolean().optional(),
+  // HTML checkbox: an unchecked box is not submitted, so absent means false (same as active). Partial REST updates
+  // do not go through this schema; patchProduct keeps the stored value when published is omitted.
+  published: checkbox,
   photos: z.array(z.url().max(500)).max(20).optional(),
   badges: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
 });
@@ -353,7 +354,7 @@ export async function patchProduct(ctx: Ctx, id: string, patch: ProductPatch): P
     invoicePolicy: before.invoicePolicy as 'order' | 'delivery',
     active: patch.active ?? before.active,
     description: patch.description !== undefined ? patch.description : before.description,
-    published: patch.published,
+    published: patch.published ?? before.published,
     photos: patch.photos,
     badges: patch.badges,
   });

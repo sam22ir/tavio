@@ -40,6 +40,7 @@ function input(overrides: Partial<ProductInput> = {}): ProductInput {
     costCents: '1200',
     trackStock: true,
     active: true,
+    published: false,
     description: null,
     ...overrides,
   };

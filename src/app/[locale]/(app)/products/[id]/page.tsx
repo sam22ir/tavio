@@ -16,6 +16,9 @@ import { buttonVariants } from '@/ui/primitives/button';
 import { cn } from '@/ui/lib/cn';
 import { AddCategoryForm } from '../_components/add-category-form';
 
+/** Dealer view of the product form: no storefront publish toggle. */
+const withoutPublished = { ...productEntity, fields: productEntity.fields.filter((f) => f.name !== 'published') };
+
 export default async function EditProductPage({
   params,
   searchParams,
@@ -29,16 +32,17 @@ export default async function EditProductPage({
 
   const selectedCategory = categoryIdParam((await searchParams).category);
   const t = await getTranslations('products');
-  const { product, categories, uoms, canApprove, canAddCategory } = await withPageCtx(async (ctx) => {
+  const { product, categories, uoms, canApprove, canAddCategory, canPublish } = await withPageCtx(async (ctx) => {
     const p = await getProduct(ctx, id);
     const c = await listCategories(ctx);
     const u = await uomOptions(ctx);
     const approve = can(ctx.perms, 'products.product.approve');
     const addCategory = can(ctx.perms, 'products.category.write');
-    if (!p.ok) return { product: null, categories: [], uoms: [], canApprove: false, canAddCategory: false };
+    if (!p.ok) return { product: null, categories: [], uoms: [], canApprove: false, canAddCategory: false, canPublish: false };
     if (!c.ok) throw new Error(c.error.code);
     if (!u.ok) throw new Error(u.error.code);
-    return { product: p.value, categories: c.value, uoms: u.value, canApprove: approve, canAddCategory: addCategory };
+    // Dealers cannot publish: the service forces unpublished and pending on their writes, so the field is hidden.
+    return { product: p.value, categories: c.value, uoms: u.value, canApprove: approve, canAddCategory: addCategory, canPublish: ctx.dealerId === null };
   }, { allowDealer: true });
   if (!product) notFound();
   const reviewStatus = String(product.reviewStatus ?? 'approved');
@@ -74,7 +78,7 @@ export default async function EditProductPage({
       {canAddCategory ? <AddCategoryForm /> : null}
       <RecordForm
         key={selectedCategory ?? 'saved'}
-        entity={productEntity}
+        entity={canPublish ? productEntity : withoutPublished}
         action={updateProductFormAction}
         values={values}
         hidden={{ id }}

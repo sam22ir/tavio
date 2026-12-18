@@ -212,6 +212,7 @@ async function seedProducts(ctx: Ctx): Promise<string[]> {
       costCents: String(p.costDzd),
       trackStock: true,
       active: true,
+      published: false,
       description: null,
     };
     ids.set(p.name, must(await createProduct(ctx, input), `product ${p.name}`).id);

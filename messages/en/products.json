@@ -17,6 +17,7 @@
     "costCents": "Cost",
     "trackStock": "Track stock",
     "active": "Active",
+    "published": "Published on storefront",
     "description": "Description",
     "code": "Code",
     "parentId": "Parent category",

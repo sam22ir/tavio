@@ -80,6 +80,8 @@ export const productEntity: EntityDef = {
       ],
     },
     { name: 'active', type: 'boolean', label: 'products.fields.active', list: true, filter: true },
+    // Storefront visibility: only published, active, approved products are listed on the storefront.
+    { name: 'published', type: 'boolean', label: 'products.fields.published', list: true },
     { name: 'description', type: 'textarea', label: 'products.fields.description' },
   ],
 };
