@@ -8,12 +8,14 @@ import { err, ok, type Result } from '@/core/result';
 import { createLead } from '@/modules/crm/service/leads';
 import { ensureDefaultPipeline } from '@/modules/crm/service/pipeline';
 import { leads, pipelines } from '@/modules/crm/schema';
+import { isAssignableUser } from '@/modules/crm/service/teams';
 import { postMessage, scheduleActivity, todayIso } from '@/modules/chatter/service';
 import { isRateLimited, normalizeWhatsappPhone, RATE_LIMIT_WINDOW_MS, WILAYA_RE } from './rules';
 import { resolveShop } from './public';
 import { ownerCtx } from './system-ctx';
 
-export const CONTACT_PERMS = ['crm.lead.read', 'crm.lead.write', 'chatter.message.write'] as const;
+// crm.leads.assign: the shop routes each new lead to the pipeline's first team member, which is an assignment.
+export const CONTACT_PERMS = ['crm.lead.read', 'crm.lead.write', 'crm.leads.assign', 'chatter.message.write'] as const;
 
 const emptyToUndefined = (v: unknown): unknown => (typeof v === 'string' && v.trim() === '' ? undefined : v);
 
@@ -74,7 +76,14 @@ export async function submitWebsiteContact(raw: unknown, db: Db = getDb()): Prom
       .from(pipelines)
       .where(and(eq(pipelines.companyId, companyId), eq(pipelines.id, pipeline.value.id)))
       .limit(1);
-    const assigneeId = pipelineRow?.teamUserIds?.[0] ?? ctx.userId;
+    // First team member who is still active staff. Leaving a person on the list must not lose the lead.
+    let assigneeId = ctx.userId;
+    for (const candidate of pipelineRow?.teamUserIds ?? []) {
+      if (await isAssignableUser(tx, companyId, candidate)) {
+        assigneeId = candidate;
+        break;
+      }
+    }
 
     const created = await createLead(ctx, {
       name: input.name,

@@ -10,9 +10,10 @@ import { buttonVariants } from '@/ui/primitives/button';
 import { DataList } from '@/ui/views/data-list';
 import { cn } from '@/ui/lib/cn';
 import * as crm from '@/modules/crm/service';
-import { applyAssignAction, previewAssignAction } from '@/modules/crm/actions';
+import { applyAssignAction } from '@/modules/crm/actions';
 import { AssignBar } from '@/modules/crm/ui/assign-bar';
 import { leadEntity } from '@/modules/crm/entities';
+import { stageLabel } from '@/modules/crm/stage-names';
 
 export default async function CrmListPage({
   params,
@@ -35,13 +36,12 @@ export default async function CrmListPage({
   const data = await withPageCtx(async (ctx) => {
     const pipelines = await crm.listPipelines(ctx);
     if (!pipelines.ok) return null;
-    const selected =
-      pipelines.value.find((p) => p.id === requested) ??
-      pipelines.value.find((p) => p.isDefault) ??
-      pipelines.value[0];
-    if (!selected) return null;
+    // "all" (the default) lists every pipeline. A pipeline id narrows it.
+    const selected = pipelines.value.find((p) => p.id === requested);
+    const counts = await crm.leadCountsByPipeline(ctx);
+    const countMap = counts.ok ? counts.value : {};
     const [result, teams, targets] = await Promise.all([
-      crm.listLeads(ctx, { ...query, filters: { ...query.filters, pipelineId: selected.id } }),
+      crm.listLeads(ctx, { ...query, filters: selected ? { ...query.filters, pipelineId: selected.id } : query.filters }),
       crm.listTeams(ctx),
       crm.listAssignTargets(ctx),
     ]);
@@ -50,12 +50,24 @@ export default async function CrmListPage({
       teams: teams.ok ? teams.value : [],
       targets: targets.ok ? targets.value : null,
       canAssign: can(ctx.perms, crm.ASSIGN_PERM),
-      pipelines: pipelines.value,
-      pipelineId: selected.id,
+      pipelines: pipelines.value.map((p) => ({ ...p, leads: countMap[p.id] ?? 0 })),
+      pipelineId: selected?.id ?? '',
     };
   });
   if (!data) return <p role="alert" className="rounded-2xl bg-tint-danger p-4 text-sm text-tint-danger-fg">{t('loadError')}</p>;
-  const result = data.result;
+  // The stage column shows the stage in the viewer's language.
+  const result = data.result.ok
+    ? {
+        ...data.result,
+        value: {
+          ...data.result.value,
+          rows: data.result.value.rows.map((r) => ({
+            ...r,
+            stageIdLabel: typeof r.stageName === 'string' ? stageLabel(r.stageName, locale) : r.stageName,
+          })),
+        },
+      }
+    : data.result;
 
   return (
     <section className="flex flex-col gap-4">
@@ -78,14 +90,20 @@ export default async function CrmListPage({
       </div>
 
       <form method="get" className="flex flex-wrap items-center gap-2 text-sm">
-        <label htmlFor="pipeline-filter">{t('pipelineFilter')}</label>
-        <select id="pipeline-filter" name="pipeline" defaultValue={data.pipelineId}>
-          {data.pipelines.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+        {/* A company has one pipeline; the picker only shows if there are several. */}
+        {data.pipelines.length > 1 ? (
+          <>
+            <label htmlFor="pipeline-filter">{t('pipelineFilter')}</label>
+            <select id="pipeline-filter" name="pipeline" defaultValue={data.pipelineId}>
+              <option value="">{t('allPipelines')}</option>
+              {data.pipelines.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.leads})
+                </option>
+              ))}
+            </select>
+          </>
+        ) : null}
         <label htmlFor="team-filter">{t('teamFilter')}</label>
         <select id="team-filter" name="teamId" defaultValue={teamParam}>
           <option value="">{t('allTeams')}</option>
@@ -104,9 +122,8 @@ export default async function CrmListPage({
         <AssignBar
           members={data.targets.members}
           teams={data.targets.teams}
-          preview={previewAssignAction}
           apply={applyAssignAction}
-          query={{ q: query.q, filters: { ...query.filters, pipelineId: data.pipelineId } }}
+          query={{ q: query.q, filters: data.pipelineId ? { ...query.filters, pipelineId: data.pipelineId } : { ...query.filters } }}
           total={result.value.total}
           defaultOpen={typeof sp.assign === 'string'}
         />

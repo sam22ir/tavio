@@ -18,8 +18,8 @@ export async function SiteHeader({ locale }: { locale: string }) {
   const appHref = localeHref(locale, '/dashboard');
 
   return (
-    <header className="sticky top-0 z-40 bg-[var(--background)]">
-      <div className="s-wrap flex items-center gap-3 py-3">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md">
+      <div className="s-wrap flex items-center gap-3 py-3.5">
         <Link href={`/${locale}`} aria-label={t('brand.name')} className="flex shrink-0 items-center">
           <RevoraLogo className="w-[132px]" />
         </Link>

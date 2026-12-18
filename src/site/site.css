@@ -181,3 +181,44 @@
 
 /* Form controls on the site: flat, no resting shadow. */
 .site input, .site textarea, .site select { box-shadow: none !important; }
+
+/* ==========================================================================
+   MOTION AND TASTE SYSTEM HELPERS
+   ========================================================================== */
+
+@keyframes ad-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 700ms cubic-bezier(0.16, 1, 0.3, 1), transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+[data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.nums {
+  font-variant-numeric: tabular-nums;
+}
+

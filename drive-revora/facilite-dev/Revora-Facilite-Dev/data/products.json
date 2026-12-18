@@ -1,0 +1,243 @@
+{
+  "_note": "Données de démonstration. Prix comptant ESTIMÉS, à remplacer par les prix réels. Les produits sans image sont des illustrations provisoires dans la démo.",
+  "settings": {
+    "currency": "DZD",
+    "durations_months": [
+      12,
+      24,
+      36,
+      48,
+      60
+    ],
+    "margin_annual_demo": 0.08,
+    "min_financing_dzd": 40000,
+    "max_installment_ratio_of_net_salary": 0.3
+  },
+  "categories": [
+    {
+      "id": "electromenager",
+      "name_ar": "أجهزة كهرومنزلية",
+      "name_fr": "Électroménager",
+      "image": "assets/categories/electromenager.png"
+    },
+    {
+      "id": "meubles-cuisines",
+      "name_ar": "أثاث ومطابخ",
+      "name_fr": "Meubles & cuisines",
+      "image": "assets/categories/meubles-cuisines.png"
+    },
+    {
+      "id": "high-tech",
+      "name_ar": "إلكترونيات",
+      "name_fr": "High-tech",
+      "image": "assets/categories/high-tech.png"
+    }
+  ],
+  "products": [
+    {
+      "id": 107,
+      "category": "electromenager",
+      "brand": "Condor",
+      "name_ar": "غسالة Condor Luna بفتحة أمامية 10.5 كغ",
+      "name_fr": "Lave-linge Condor Luna 10,5 kg",
+      "price_cash_dzd": 112000,
+      "images": [
+        "assets/products/lave-linge-condor-luna-10-5kg.jpg"
+      ],
+      "best_seller": true
+    },
+    {
+      "id": 102,
+      "category": "electromenager",
+      "brand": null,
+      "name_ar": "غسالة صحون إينوكس بوضع حر",
+      "name_fr": "Lave-vaisselle pose libre inox",
+      "price_cash_dzd": 96000,
+      "images": [
+        "assets/products/lave-vaisselle-inox.webp",
+        "assets/products/lave-vaisselle-inox-ouvert.webp"
+      ],
+      "best_seller": false
+    },
+    {
+      "id": 106,
+      "category": "high-tech",
+      "brand": null,
+      "name_ar": "تلفاز ذكي Google TV",
+      "name_fr": "Smart TV Google TV",
+      "price_cash_dzd": 89000,
+      "images": [
+        "assets/products/smart-tv-google-tv.jpg"
+      ],
+      "best_seller": true
+    },
+    {
+      "id": 105,
+      "category": "electromenager",
+      "brand": "Condor",
+      "name_ar": "مدفأة غازية Condor",
+      "name_fr": "Chauffage à gaz Condor",
+      "price_cash_dzd": 39000,
+      "images": [
+        "assets/products/chauffage-gaz-condor.webp"
+      ],
+      "best_seller": false
+    },
+    {
+      "id": 101,
+      "category": "electromenager",
+      "brand": "Condor",
+      "name_ar": "سخان ماء غازي Condor أبيض",
+      "name_fr": "Chauffe-bain à gaz Condor blanc",
+      "price_cash_dzd": 26000,
+      "images": [
+        "assets/products/chauffe-bain-condor-blanc.webp"
+      ],
+      "best_seller": false
+    },
+    {
+      "id": 104,
+      "category": "electromenager",
+      "brand": "Nardi",
+      "name_ar": "سخان ماء غازي Nardi أسود",
+      "name_fr": "Chauffe-bain à gaz Nardi noir",
+      "price_cash_dzd": 31000,
+      "images": [
+        "assets/products/chauffe-bain-nardi-noir.webp"
+      ],
+      "best_seller": false
+    },
+    {
+      "id": 103,
+      "category": "electromenager",
+      "brand": null,
+      "name_ar": "غسالة ملابس بفتحة علوية",
+      "name_fr": "Lave-linge chargement par le haut",
+      "price_cash_dzd": 72000,
+      "images": [
+        "assets/products/lave-linge-top.jpg"
+      ],
+      "best_seller": false
+    },
+    {
+      "id": 1,
+      "category": "electromenager",
+      "brand": null,
+      "name_ar": "ثلاجة 500 لتر No Frost",
+      "name_fr": "Réfrigérateur 500 L No Frost",
+      "price_cash_dzd": 145000,
+      "images": [],
+      "best_seller": true
+    },
+    {
+      "id": 8,
+      "category": "meubles-cuisines",
+      "brand": null,
+      "name_ar": "صالون كامل 7 أماكن",
+      "name_fr": "Salon complet 7 places",
+      "price_cash_dzd": 260000,
+      "images": [],
+      "best_seller": true
+    },
+    {
+      "id": 5,
+      "category": "high-tech",
+      "brand": null,
+      "name_ar": "تلفاز 55 بوصة 4K",
+      "name_fr": "Téléviseur 55\" 4K",
+      "price_cash_dzd": 98000,
+      "images": [],
+      "best_seller": false
+    },
+    {
+      "id": 4,
+      "category": "electromenager",
+      "brand": null,
+      "name_ar": "مكيف 12000 BTU إنفرتر",
+      "name_fr": "Climatiseur 12 000 BTU Inverter",
+      "price_cash_dzd": 76000,
+      "images": [],
+      "best_seller": true
+    },
+    {
+      "id": 2,
+      "category": "electromenager",
+      "brand": null,
+      "name_ar": "غسالة أوتوماتيكية 9 كغ",
+      "name_fr": "Lave-linge 9 kg",
+      "price_cash_dzd": 89000,
+      "images": [],
+      "best_seller": false
+    },
+    {
+      "id": 10,
+      "category": "meubles-cuisines",
+      "brand": null,
+      "name_ar": "مطبخ مجهز حسب المقاس",
+      "name_fr": "Cuisine équipée sur mesure",
+      "price_cash_dzd": 450000,
+      "images": [],
+      "best_seller": false
+    },
+    {
+      "id": 6,
+      "category": "high-tech",
+      "brand": null,
+      "name_ar": "حاسوب محمول 15.6 بوصة",
+      "name_fr": "PC portable 15,6\"",
+      "price_cash_dzd": 135000,
+      "images": [],
+      "best_seller": false
+    },
+    {
+      "id": 9,
+      "category": "meubles-cuisines",
+      "brand": null,
+      "name_ar": "غرفة نوم مجهزة",
+      "name_fr": "Chambre à coucher équipée",
+      "price_cash_dzd": 320000,
+      "images": [],
+      "best_seller": false
+    },
+    {
+      "id": 3,
+      "category": "electromenager",
+      "brand": null,
+      "name_ar": "طباخة 5 شعلات مع فرن",
+      "name_fr": "Cuisinière 5 feux avec four",
+      "price_cash_dzd": 62000,
+      "images": [],
+      "best_seller": false
+    },
+    {
+      "id": 7,
+      "category": "high-tech",
+      "brand": null,
+      "name_ar": "هاتف ذكي 256 جيغا",
+      "name_fr": "Smartphone 256 Go",
+      "price_cash_dzd": 89000,
+      "images": [],
+      "best_seller": false
+    },
+    {
+      "id": 11,
+      "category": "electromenager",
+      "brand": null,
+      "name_ar": "مكنسة كهربائية 2000 واط",
+      "name_fr": "Aspirateur 2000 W",
+      "price_cash_dzd": 28000,
+      "images": [],
+      "best_seller": false
+    },
+    {
+      "id": 12,
+      "category": "electromenager",
+      "brand": null,
+      "name_ar": "فرن ميكروويف 30 لتر",
+      "name_fr": "Micro-ondes 30 L",
+      "price_cash_dzd": 24000,
+      "images": [],
+      "best_seller": false
+    }
+  ]
+}

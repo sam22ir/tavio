@@ -20,6 +20,7 @@ export default async function TeamPage({ params }: { params: Promise<{ locale: s
     return {
       userId: ctx.userId,
       canManage: canManageTeam(role),
+      isOwner: role === 'owner',
       members,
       invitations: invites.ok ? invites.value : [],
     };
@@ -47,6 +48,7 @@ export default async function TeamPage({ params }: { params: Promise<{ locale: s
           expired: i.expired,
         }))}
         canManage={data.canManage}
+        isOwner={data.isOwner}
         emailEnabled={invitationEmailEnabled()}
       />
     </div>

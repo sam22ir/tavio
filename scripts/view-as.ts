@@ -33,6 +33,10 @@ async function main(): Promise<void> {
       const pipelines = await crm.listPipelines(ctx);
       // Every pipeline, so the numbers do not depend on which one is the default.
       const list = await crm.listLeads(ctx, { q: '', filters: {}, page: 1, pageSize: 1, sort: 'createdAt', dir: 'desc' });
+      const counts = await crm.leadCountsByPipeline(ctx);
+      const all = pipelines.ok ? pipelines.value : [];
+      const opens = crm.pickPipeline(all, counts.ok ? counts.value : {});
+      const wouldSee = opens ? `${opens.name} (${counts.ok ? (counts.value[opens.id] ?? 0) : 0} leads)` : 'none';
       let boardTotal = 0;
       for (const p of pipelines.ok ? pipelines.value : []) {
         const board = await crm.leadsByStage(ctx, p.id);
@@ -45,6 +49,7 @@ async function main(): Promise<void> {
       );
       return {
         listTotal: list.ok ? list.value.total : `error ${list.error.code}`,
+        boardOpensOn: wouldSee,
         boardTotal,
         kpiTotal: kpi.ok ? kpi.value : 'n/a',
         assignedToThem: (mine as unknown as { rows: { n: number }[] }).rows?.[0]?.n ?? 'n/a',

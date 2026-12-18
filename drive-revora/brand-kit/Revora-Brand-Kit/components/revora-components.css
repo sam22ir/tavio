@@ -1,0 +1,60 @@
+/* Revora — composants (Button, Badge, StatCard, SocialPost, BusinessCard, EmailSignature). Charger après tokens/revora-tokens.css */
+
+body { margin: 0; font-family: var(--rv-font-sans); background: var(--rv-surface); color: var(--rv-ink); }
+.rv-row { display: flex; flex-wrap: wrap; gap: var(--rv-space-3); align-items: center; padding: var(--rv-space-4); }
+.rv-ar { font-family: var(--rv-font-arabic); direction: rtl; }
+
+/* Button */
+.rv-btn { font: inherit; font-size: 15px; font-weight: 500; height: 44px; padding: 0 var(--rv-space-6); border-radius: var(--rv-radius-md); border: 1px solid var(--rv-royal); background: var(--rv-royal); color: var(--rv-on-royal); cursor: pointer; display: inline-flex; align-items: center; gap: var(--rv-space-2); }
+.rv-btn:hover { background: var(--rv-royal-deep); border-color: var(--rv-royal-deep); color: #ffffff; }
+.rv-btn-secondary { background: transparent; color: var(--rv-royal); }
+.rv-btn-secondary:hover { background: var(--rv-royal-soft); border-color: var(--rv-royal); color: var(--rv-royal); }
+.rv-btn-spark { background: var(--rv-royal-bright); border-color: var(--rv-royal-bright); color: #ffffff; }
+.rv-btn-spark:hover { background: var(--rv-royal); border-color: var(--rv-royal); color: #ffffff; }
+.rv-btn:focus-visible { outline: 3px solid var(--rv-royal-bright); outline-offset: 2px; }
+
+/* Badge */
+.rv-badge { display: inline-flex; align-items: center; gap: var(--rv-space-1); font-size: 12px; font-weight: 500; line-height: 22px; padding: 0 var(--rv-space-3); border-radius: var(--rv-radius-pill); background: var(--rv-royal-soft); color: var(--rv-royal); }
+.rv-badge-up { background: var(--rv-surface-alt); color: var(--rv-royal); border: 1px solid var(--rv-line); }
+.rv-badge-ok { background: var(--rv-surface-alt); color: var(--rv-success); border: 1px solid var(--rv-line); }
+.rv-badge-ko { background: var(--rv-surface-alt); color: var(--rv-danger); border: 1px solid var(--rv-line); }
+
+/* Stat card */
+.rv-stat { position: relative; overflow: hidden; width: 240px; padding: var(--rv-space-6); border-radius: var(--rv-radius-lg); background: var(--rv-surface); border: 1px solid var(--rv-line); box-shadow: var(--rv-shadow-card); }
+.rv-stat .rv-eyebrow { font-size: 11px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: var(--rv-ink-muted); }
+.rv-stat .rv-num { font-size: 40px; line-height: 48px; font-weight: 500; color: var(--rv-royal); margin-top: var(--rv-space-2); }
+.rv-stat .rv-ctx { font-size: 13px; color: var(--rv-ink-muted); margin-top: var(--rv-space-1); }
+.rv-stat .rv-slash { position: absolute; right: -14px; top: 0; width: 34px; height: 100%; background: var(--rv-royal-soft); transform: skewX(-37deg); }
+.rv-stat .rv-slash.s2 { right: 26px; width: 10px; background: var(--rv-royal-bright); }
+
+/* Social post */
+.rv-post { position: relative; width: 320px; height: 320px; overflow: hidden; background: var(--rv-royal-deep); color: #ffffff; border-radius: var(--rv-radius-lg); }
+.rv-post .bar { position: absolute; top: -20px; height: 380px; transform: skewX(-37deg); }
+.rv-post .bar.a { right: 40px; width: 46px; background: #0047a1; }
+.rv-post .bar.b { right: 104px; width: 14px; background: #ffffff; }
+.rv-post .bar.c { right: -10px; width: 26px; background: #0047a1; opacity: .55; }
+.rv-post .eyebrow { position: absolute; left: 28px; top: 32px; font-size: 10px; letter-spacing: .24em; font-weight: 500; color: #c9dbf5; }
+.rv-post .head { position: absolute; left: 28px; top: 64px; width: 150px; font-size: 20px; line-height: 26px; font-weight: 500; }
+.rv-post .head em { font-style: normal; color: #9cc4ff; }
+.rv-post .foot { position: absolute; left: 28px; bottom: 26px; height: 16px; }
+
+/* Business card */
+.rv-card { width: 340px; height: 220px; border-radius: 6px; box-shadow: var(--rv-shadow-card); position: relative; overflow: hidden; }
+.rv-card.front { background: #002b66; display: flex; align-items: center; justify-content: center; }
+.rv-card.front img { height: 46px; }
+.rv-card.front .bar { position: absolute; bottom: -10px; right: 24px; width: 18px; height: 120px; background: #2f6fd6; transform: skewX(-37deg); }
+.rv-card.back { background: #ffffff; color: #0b1530; padding: 26px 28px; box-sizing: border-box; border: 1px solid var(--rv-line); }
+.rv-card.back .name { font-size: 18px; font-weight: 500; color: #0047a1; }
+.rv-card.back .role { font-size: 10px; letter-spacing: .2em; color: #4b5872; margin-top: 4px; }
+.rv-card.back .info { font-size: 11px; line-height: 19px; margin-top: 22px; color: #0b1530; }
+.rv-card.back img { position: absolute; right: 26px; top: 26px; height: 30px; }
+.rv-card.back .bar { position: absolute; bottom: 0; left: 0; width: 100%; height: 6px; background: #0047a1; }
+
+/* Email signature */
+.rv-sig { display: flex; gap: 16px; align-items: center; font-family: Montserrat, Arial, sans-serif; padding: var(--rv-space-4); }
+.rv-sig .mark { width: 56px; height: 56px; border-radius: 8px; background: #0047a1; display: flex; align-items: center; justify-content: center; }
+.rv-sig .mark img { width: 32px; }
+.rv-sig .div { width: 3px; height: 64px; background: #2f6fd6; transform: skewX(-20deg); }
+.rv-sig .n { font-size: 15px; font-weight: 500; color: var(--rv-ink); }
+.rv-sig .r { font-size: 12px; color: var(--rv-ink-muted); }
+.rv-sig .c { font-size: 12px; color: var(--rv-royal); margin-top: 4px; }

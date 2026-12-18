@@ -65,3 +65,16 @@ describe('slotsFor', () => {
     expect(slotsFor([`team:${U1}`], dir, teamOfUser).ok).toBe(false);
   });
 });
+
+describe('splitByShares / dealOut', () => {
+  it('always adds up to n and follows the shares', async () => {
+    const { splitByShares, dealOut } = await import('../service/split');
+    expect(splitByShares(10, [50, 30, 20])).toEqual([5, 3, 2]);
+    expect(splitByShares(10, [34, 33, 33])).toEqual([4, 3, 3]);
+    expect(splitByShares(7, [0, 100])).toEqual([0, 7]);
+    for (const n of [0, 1, 7, 68, 500]) expect(splitByShares(n, [50, 25, 25]).reduce((a, b) => a + b, 0)).toBe(n);
+    const order = dealOut([3, 1, 2]);
+    expect(order).toHaveLength(6);
+    expect([0, 1, 2].map((i) => order.filter((x) => x === i).length)).toEqual([3, 1, 2]);
+  });
+});

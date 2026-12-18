@@ -13,7 +13,9 @@
   "page": "صفحة",
   "kanban": {
     "move": "نقل إلى",
-    "empty_column": "لا توجد عناصر"
+    "empty_column": "لا توجد عناصر",
+    "show_all": "عرض الكل ({count})",
+    "show_less": "عرض أقل"
   },
   "yes": "نعم",
   "no": "لا"

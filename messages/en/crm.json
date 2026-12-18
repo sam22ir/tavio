@@ -83,6 +83,7 @@
     "updated": "Lead updated",
     "error": "Something went wrong. Please try again.",
     "won": "Mark won",
+    "wonTo": "Move to {stage}",
     "lost": "Mark lost",
     "reopen": "Reopen",
     "lostTitle": "Mark lead as lost",
@@ -152,18 +153,14 @@
       "selected": "{count} selected",
       "all_selected": "All {count} matching leads",
       "all_matching": "All {count} leads that match the current filters (not only this page)",
-      "hint": "Tick leads in the list, pick people or teams, and check the split. With several targets the leads are shared out evenly. A team is shared across its members. Won and lost leads are left alone.",
+      "hint": "Tick leads in the list, then pick who gets them. With several people the leads are shared out evenly; a team is shared across its members. Won and lost leads are left alone.",
       "people": "People",
       "teams": "Teams",
       "no_teams": "No teams yet.",
       "members_count": "{count, plural, one {# member} other {# members}}",
       "unassign": "Remove the assignment",
-      "preview": "Check the split",
-      "previewing": "Checking…",
-      "confirm": "Assign {total} leads",
       "assign": "Assign",
       "applying": "Assigning…",
-      "plan_title": "{total, plural, one {# lead will be assigned} other {# leads will be assigned}}",
       "done": "{total, plural, one {# lead assigned} other {# leads assigned}}",
       "skipped": "{count, plural, one {# won or lost lead was left out} other {# won or lost leads were left out}}",
       "cleared": "No one",
@@ -173,7 +170,18 @@
       "err_forbidden": "You do not have permission to assign leads.",
       "err_generic": "Could not assign the leads. Try again.",
       "selectRow": "Select lead",
-      "stale": "The selection changed. Check the split again before assigning."
-    }
+      "assign_n": "{total, plural, =0 {Assign} one {Assign # lead} other {Assign # leads}}",
+      "pick_target": "Pick a person or team.",
+      "pick_leads": "Tick some leads in the list first.",
+      "split_title": "Splitting between {count} people",
+      "split_even": "Evenly",
+      "split_custom": "Choose the shares",
+      "share_label": "Share for {name}",
+      "leads_n": "{count, plural, one {# lead} other {# leads}}",
+      "shares_sum": "Shares add up to {sum}%. They must make 100%.",
+      "split_reset": "Share evenly again",
+      "shares_ok": "Total: 100%"
+    },
+    "allPipelines": "All pipelines"
   }
 }

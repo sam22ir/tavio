@@ -8,6 +8,7 @@ import { partners } from '@/modules/contacts/schema';
 import { messages } from '@/modules/chatter/schema';
 import { leads, salesTeamMembers, salesTeams } from '../schema';
 import { buildLeadWhere } from './leads';
+import { dealOut, splitByShares, splitEvenly } from './split';
 import { ASSIGN_PERM, leadScope, listMemberOptions } from './teams';
 
 /** One request never touches more leads than this. */
@@ -24,6 +25,8 @@ export const assignInput = z.object({
   targets: z.array(z.string().regex(/^(user|team):[0-9a-f-]{36}$|^none$/i)).min(1).max(60),
   /** Bulk runs leave won and lost leads alone. A single lead is assigned whatever its status. */
   onlyOpen: z.boolean().default(true),
+  /** Percent per assignee (`u:<id>` / `t:<id>`), adding up to 100. Left out, the leads are shared out evenly. */
+  shares: z.record(z.string(), z.number().int().min(0).max(100)).optional(),
 });
 export type AssignInput = z.input<typeof assignInput>;
 
@@ -43,14 +46,9 @@ export interface AssignPlan {
   skipped: number;
 }
 
-/**
- * Round-robin: lead i goes to slot i mod k. With n leads and k slots the first n mod k slots get one more,
- * so the split is as even as it can be. Pure, so it is unit-tested.
- */
-export function splitEvenly(n: number, k: number): number[] {
-  if (k <= 0) return [];
-  return Array.from({ length: k }, (_, i) => Math.floor(n / k) + (i < n % k ? 1 : 0));
-}
+export { splitEvenly };
+
+const slotKey = (slot: AssignSlot) => (slot.userId ? `u:${slot.userId}` : `t:${slot.teamId}`);
 
 export interface AssignTargets {
   members: { userId: string; name: string }[];
@@ -120,6 +118,8 @@ export function slotsFor(targets: readonly string[], dir: AssignTargets, teamOfU
 interface Resolved {
   slots: AssignSlot[];
   leadRows: { id: string; status: string; reference: string | null }[];
+  /** How many leads each slot gets. */
+  counts: number[];
   skipped: number;
 }
 
@@ -153,13 +153,22 @@ async function resolve(ctx: Ctx, input: AssignInput): Promise<Result<Resolved>> 
     .for('update', { of: leads });
   if (rows.length > MAX_ASSIGN) return err('VALIDATION', `At most ${MAX_ASSIGN} leads at a time`, { max: MAX_ASSIGN });
   const eligible = data.onlyOpen ? rows.filter((r) => r.status === 'open') : rows;
-  return ok({ slots: slots.value, leadRows: eligible, skipped: rows.length - eligible.length });
+  let counts = splitEvenly(eligible.length, slots.value.length);
+  if (data.shares) {
+    const keys = slots.value.map(slotKey);
+    const given = Object.keys(data.shares);
+    const sum = Object.values(data.shares).reduce((a, b) => a + b, 0);
+    if (given.length !== keys.length || !keys.every((k) => k in data.shares!) || sum !== 100) {
+      return err('VALIDATION', 'Shares must cover every assignee and add up to 100');
+    }
+    counts = splitByShares(eligible.length, keys.map((k) => data.shares![k]!));
+  }
+  return ok({ slots: slots.value, leadRows: eligible, counts, skipped: rows.length - eligible.length });
 }
 
 function planOf(r: Resolved): AssignPlan {
-  const counts = splitEvenly(r.leadRows.length, r.slots.length);
   return {
-    lines: r.slots.map((slot, i) => ({ ...slot, count: counts[i] ?? 0 })).filter((l) => l.count > 0),
+    lines: r.slots.map((slot, i) => ({ ...slot, count: r.counts[i] ?? 0 })).filter((l) => l.count > 0),
     total: r.leadRows.length,
     skipped: r.skipped,
   };
@@ -178,11 +187,12 @@ export async function assignLeads(ctx: Ctx, input: AssignInput): Promise<Result<
   const r = await resolve(ctx, input);
   if (!r.ok) return r;
   const plan = planOf(r.value);
-  const { slots, leadRows } = r.value;
+  const { slots, leadRows, counts } = r.value;
   if (leadRows.length === 0 || slots.length === 0) return ok(plan);
 
+  const order = dealOut(counts);
   const buckets: string[][] = slots.map(() => []);
-  leadRows.forEach((lead, i) => buckets[i % slots.length]!.push(lead.id));
+  leadRows.forEach((lead, i) => buckets[order[i]!]!.push(lead.id));
   const now = new Date();
   for (const [i, slot] of slots.entries()) {
     const ids = buckets[i]!;
@@ -193,7 +203,7 @@ export async function assignLeads(ctx: Ctx, input: AssignInput): Promise<Result<
       .where(and(eq(leads.companyId, ctx.companyId), inArray(leads.id, ids)));
   }
 
-  const assigned = leadRows.map((lead, i) => ({ lead, slot: slots[i % slots.length]! }));
+  const assigned = leadRows.map((lead, i) => ({ lead, slot: slots[order[i]!]! }));
   await ctx.tx.insert(auditLog).values(
     assigned.map(({ lead, slot }) => ({
       companyId: ctx.companyId,

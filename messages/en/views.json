@@ -13,7 +13,9 @@
   "page": "Page",
   "kanban": {
     "move": "Move to",
-    "empty_column": "No items"
+    "empty_column": "No items",
+    "show_all": "Show all ({count})",
+    "show_less": "Show less"
   },
   "yes": "Yes",
   "no": "No"

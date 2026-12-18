@@ -93,6 +93,17 @@ describe.skipIf(!process.env.TAVIO_W5_DB)('team invitations (database)', () => {
 
     const scope = await loadTenantArgs(inviteeId, companyId, 'en', db);
     expect(scope.ok).toBe(true);
+
+    // An admin cannot make themselves (or anyone) an owner; only an owner can grant it.
+    const inviteeMembership = members.find((m) => m.userId === inviteeId)!;
+    const toAdmin = await changeRole(ownerId, companyId, inviteeMembership.membershipId, 'admin', db);
+    expect(toAdmin.ok).toBe(true);
+    const selfPromote = await changeRole(inviteeId, companyId, inviteeMembership.membershipId, 'owner', db);
+    expect(selfPromote.ok).toBe(false);
+    if (!selfPromote.ok) expect(selfPromote.error.code).toBe('FORBIDDEN');
+    expect(await getMemberRole(inviteeId, companyId, db)).toBe('admin');
+    const ownerGrant = await changeRole(ownerId, companyId, inviteeMembership.membershipId, 'owner', db);
+    expect(ownerGrant.ok).toBe(true);
   });
 
   it('re-invites after expiry, resends with a fresh token, and rate limits', async () => {

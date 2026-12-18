@@ -13,7 +13,9 @@
   "page": "Page",
   "kanban": {
     "move": "Déplacer vers",
-    "empty_column": "Aucun élément"
+    "empty_column": "Aucun élément",
+    "show_all": "Tout afficher ({count})",
+    "show_less": "Afficher moins"
   },
   "yes": "Oui",
   "no": "Non"

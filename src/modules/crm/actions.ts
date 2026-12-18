@@ -74,15 +74,9 @@ const moveLeadDefined = defineAction(
   (ctx, input) => crm.moveLead(ctx, input.id, input.stageId),
 );
 
-const markWonDefined = defineAction({ perm: 'crm.lead.write', schema: idInput, module: 'crm' }, async (ctx, input) => {
-  const pipeline = await crm.ensureDefaultPipeline(ctx);
-  if (!pipeline.ok) return pipeline;
-  const stages = await crm.listStages(ctx, pipeline.value.id);
-  if (!stages.ok) return stages;
-  const won = stages.value.find((s) => s.isWon);
-  if (!won) return { ok: false, error: { code: 'INTERNAL', message: 'No won stage configured' } };
-  return crm.moveLead(ctx, input.id, won.id);
-});
+const markWonDefined = defineAction({ perm: 'crm.lead.write', schema: idInput, module: 'crm' }, (ctx, input) =>
+  crm.markWon(ctx, input.id),
+);
 
 const markLostDefined = defineAction(
   { perm: 'crm.lead.write', schema: lostInput, module: 'crm' },
@@ -178,7 +172,17 @@ function assignInputFrom(fd: FormData): crm.AssignInput | null {
       return null;
     }
   }
-  return { targets, leadIds: query ? undefined : leadIds, query, onlyOpen: fd.get('onlyOpen') !== 'false' };
+  let shares: Record<string, number> | undefined;
+  if (fd.get('splitMode') === 'custom') {
+    shares = {};
+    for (const raw of fd.getAll('share')) {
+      const [key = '', pct = ''] = String(raw).split('=');
+      const n = Number(pct);
+      if (!key || pct === '' || !Number.isInteger(n)) return null;
+      shares[key] = n;
+    }
+  }
+  return { targets, leadIds: query ? undefined : leadIds, query, onlyOpen: fd.get('onlyOpen') !== 'false', shares };
 }
 
 function assignFailure(error: { code: string; details?: Record<string, unknown> }): AssignState {

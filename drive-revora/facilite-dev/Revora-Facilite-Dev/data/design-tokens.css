@@ -1,0 +1,23 @@
+/* Revora Facilité — design tokens (thème clair) */
+:root {
+  --royal: #0047a1;         /* bleu royal, couleur principale */
+  --royal-deep: #002b66;    /* bleu nuit : header, fonds forts */
+  --royal-night: #001a42;   /* barre supérieure, footer */
+  --royal-bright: #2f6fd6;  /* bleu vif : ruban défilant, accents */
+  --sky: #6ea6ff;           /* focus, détails */
+  --royal-200: #b9cff0;     /* bandes obliques secondaires */
+  --tint: #e8f0fb;          /* fonds de badges */
+  --white: #ffffff;         /* blanc royal : cartes */
+  --ivory: #f6f1e9;         /* neutre chaud : sections alternées */
+  --ivory-2: #eee6d8;
+  --line: #e6ded0;          /* bordures */
+  --ink: #0b1530;           /* texte */
+  --muted: #4b5872;         /* texte secondaire */
+  --banner-blue: #073d94;   /* bleu du sol de la bannière (mobile) */
+  --font: "GE SS Two", Montserrat, "Segoe UI", Tahoma, sans-serif; /* GE SS Two = arabe uniquement (unicode-range) */
+  --num: Montserrat, "Segoe UI", sans-serif;                        /* chiffres et texte latin */
+  --radius-card: 20px; --radius-btn: 12px;
+  --shadow: 0 2px 4px rgba(11,21,48,.05), 0 18px 40px rgba(0,71,161,.14);
+}
+@font-face { font-family: "GE SS Two"; src: url("../assets/fonts/GE_SS_Two_Light.otf") format("opentype"); font-weight: 300; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "GE SS Two"; src: url("../assets/fonts/GE_SS_Two_Medium.otf") format("opentype"); font-weight: 500 800; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }

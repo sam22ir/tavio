@@ -26,7 +26,7 @@ export async function SiteFooter({ locale }: { locale: string }) {
               </a>
             ) : null}
           </div>
-          <div className="col-span-2 grid grid-cols-2 gap-x-6 gap-y-12 md:col-span-9 md:grid-cols-5">
+          <div className="col-span-2 grid grid-cols-2 gap-x-6 gap-y-12 md:col-span-9 md:grid-cols-3 lg:grid-cols-5">
           {FOOTER_COLUMNS.map((col) => (
             <nav
               key={col.titleKey}
@@ -44,9 +44,14 @@ export async function SiteFooter({ locale }: { locale: string }) {
           </div>
         </div>
         <RevoraLogo tone="white" className="w-full" />
-        <p className="text-[1rem] s-muted">
-          © {year} {t('brand.name')}. {t('footer.rights')}
-        </p>
+        <div className="flex flex-col gap-2">
+          <p className="text-[1rem] s-muted">
+            © {year} {t('brand.name')}. {t('footer.rights')}
+          </p>
+          <p className="text-xs text-slate-400">
+            Photographies : <a href="https://commons.wikimedia.org/wiki/File:At_night_in_Algiers,_Algeria.jpg" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Alger la nuit</a> (Muhammed amine benloulou, CC BY-SA 4.0) ; <a href="https://commons.wikimedia.org/wiki/File:Algiers_Montage.png" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Alger Montage</a> (Dolphin Jedi, CC BY-SA 3.0).
+          </p>
+        </div>
       </div>
     </footer>
   );

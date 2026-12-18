@@ -25,6 +25,8 @@ interface LeadStatusActionsProps {
   id: string;
   status: string;
   reasons: Reason[];
+  /** Name of the pipeline's won stage (Livré in the lead steps). The won button moves the lead there. */
+  wonStageName?: string;
   markWon: Action<{ id: string }>;
   markLost: Action<{ id: string; lostReasonId?: string; note?: string }>;
   reopen: Action<{ id: string }>;
@@ -32,7 +34,7 @@ interface LeadStatusActionsProps {
   logAttempt?: Action<{ id: string }>;
 }
 
-export function LeadStatusActions({ id, status, reasons, markWon, markLost, reopen, logAttempt }: LeadStatusActionsProps) {
+export function LeadStatusActions({ id, status, reasons, wonStageName, markWon, markLost, reopen, logAttempt }: LeadStatusActionsProps) {
   const t = useTranslations('crm.ui');
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -62,7 +64,7 @@ export function LeadStatusActions({ id, status, reasons, markWon, markLost, reop
       {status === 'open' ? (
         <>
           <Button size="sm" disabled={pending} onClick={() => run(() => markWon({ id }))}>
-            {t('won')}
+            {wonStageName ? t('wonTo', { stage: wonStageName }) : t('won')}
           </Button>
           <Dialog open={lostOpen} onOpenChange={setLostOpen}>
             <DialogTrigger asChild>

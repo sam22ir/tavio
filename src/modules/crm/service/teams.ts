@@ -1,10 +1,11 @@
-import { and, asc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Ctx } from '@/core/ctx';
 import { audit } from '@/core/audit';
 import type { Tx } from '@/core/db/types';
 import { can, requirePerm } from '@/core/perms';
 import { err, ok, type Result } from '@/core/result';
+import { memberships } from '@/core/db/schema';
 import { crmSettings, leads, salesTeamMembers, salesTeams } from '../schema';
 
 /**
@@ -12,6 +13,12 @@ import { crmSettings, leads, salesTeamMembers, salesTeams } from '../schema';
  * through their wildcards. It is not part of `crm.lead.*`, so staff cannot widen their own view by editing a team.
  */
 export const ASSIGN_PERM = 'crm.leads.assign';
+
+/**
+ * Sets up pipelines, stages and lost reasons. Owner, admin and manager hold it through their wildcards; `crm.lead.*`
+ * (staff) does not match it, so staff work leads but cannot restructure the pipeline.
+ */
+export const PIPELINE_PERM = 'crm.pipeline.manage';
 
 export type LeadScopeMode = 'all' | 'team' | 'own';
 
@@ -68,6 +75,23 @@ export async function leadScope(ctx: Ctx): Promise<SQL | undefined> {
     );
   }
   return or(...conds);
+}
+
+/** Whether the user is an active staff member of the company (dealer accounts never work leads). */
+export async function isAssignableUser(tx: Tx, companyId: string, userId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.companyId, companyId),
+        eq(memberships.userId, userId),
+        eq(memberships.status, 'active'),
+        isNull(memberships.dealerId),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
 }
 
 /** The team a user belongs to, or null. Used as the default team of their leads. */

@@ -30,6 +30,8 @@ export interface KanbanProps {
   rowHref: (r: Row) => string
   /** Optional extra line on each card (amount, badge...). */
   cardMeta?: (r: Row) => React.ReactNode
+  /** Cards shown per column before "Show all". */
+  pageSize?: number
 }
 
 type MoveAction = { id: string; to: string }
@@ -38,7 +40,9 @@ function text(value: unknown, fallback: string): string {
   return value === null || value === undefined || value === "" ? fallback : String(value)
 }
 
-export function Kanban({ entity, columns, rows, onMove, rowHref, cardMeta }: KanbanProps) {
+const DEFAULT_PAGE_SIZE = 10
+
+export function Kanban({ entity, columns, rows, onMove, rowHref, cardMeta, pageSize = DEFAULT_PAGE_SIZE }: KanbanProps) {
   const t = useTranslations("views")
   const groupBy = entity.kanban?.groupBy ?? ""
   const titleField = entity.kanban?.titleField ?? entity.labelField
@@ -46,12 +50,25 @@ export function Kanban({ entity, columns, rows, onMove, rowHref, cardMeta }: Kan
 
   const [optimisticRows, applyMove] = useOptimistic(
     rows,
-    (current: Row[], action: MoveAction) =>
-      current.map((r) => (r.id === action.id ? { ...r, [groupBy]: action.to } : r)),
+    // The moved card goes to the top of its new column, so it stays visible when the column is cut at pageSize.
+    (current: Row[], action: MoveAction) => {
+      const moved = current.find((r) => r.id === action.id)
+      if (!moved) return current
+      return [{ ...moved, [groupBy]: action.to }, ...current.filter((r) => r.id !== action.id)]
+    },
   )
 
   const [activeStage, setActiveStage] = useState(columns[0]?.id ?? "")
   const [dragOver, setDragOver] = useState<string | null>(null)
+  // Columns showing every card. The others show the first pageSize cards.
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
+  const toggleExpanded = (columnId: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(columnId)) next.delete(columnId)
+      else next.add(columnId)
+      return next
+    })
   const dragIdRef = useRef<string | null>(null)
 
   const move = (rowId: string, toColumn: string) => {
@@ -94,6 +111,8 @@ export function Kanban({ entity, columns, rows, onMove, rowHref, cardMeta }: Kan
       <div className="flex flex-col gap-4 md:flex-row md:overflow-x-auto md:pb-2">
         {columns.map((col) => {
           const cards = optimisticRows.filter((r) => r[groupBy] === col.id)
+          const isExpanded = expanded.has(col.id)
+          const visible = isExpanded ? cards : cards.slice(0, pageSize)
           const isActive = activeStage === col.id
           return (
             <section
@@ -130,8 +149,9 @@ export function Kanban({ entity, columns, rows, onMove, rowHref, cardMeta }: Kan
                   {t("kanban.empty_column")}
                 </p>
               ) : (
+                <>
                 <ul className="flex flex-col gap-2">
-                  {cards.map((row) => (
+                  {visible.map((row) => (
                     <li
                       key={row.id}
                       draggable
@@ -178,6 +198,18 @@ export function Kanban({ entity, columns, rows, onMove, rowHref, cardMeta }: Kan
                     </li>
                   ))}
                 </ul>
+                {cards.length > pageSize ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-expanded={isExpanded}
+                    onClick={() => toggleExpanded(col.id)}
+                    className="self-center rounded-full text-muted"
+                  >
+                    {isExpanded ? t("kanban.show_less") : t("kanban.show_all", { count: cards.length })}
+                  </Button>
+                ) : null}
+                </>
               )}
             </section>
           )

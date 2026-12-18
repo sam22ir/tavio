@@ -326,17 +326,37 @@ export type NewTag = typeof tags.$inferInsert;
 export type TagLink = typeof tagLinks.$inferSelect;
 export type NewTagLink = typeof tagLinks.$inferInsert;
 
+// The lead steps, in kanban order. Seed data for the default pipeline and the Mourabaha template, not a table.
+// Livré is the only won stage. Exits (pas intéressé, non qualifié) are leads.status = lost with a lost reason.
+export const LEAD_STAGES = [
+  { key: 'new', position: 0, probability: 10, isWon: false, names: { fr: 'Nouveau lead', ar: 'عميل محتمل جديد', en: 'New lead' }, requirements: 'Premier contact à faire. Renseigner le canal.' },
+  { key: 'no_answer', position: 1, probability: 5, isWon: false, names: { fr: 'Ne répond pas', ar: 'لا يرد', en: 'No answer' }, requirements: 'Compter les tentatives. Séquence NR. Ne pas clore sans motif.' },
+  { key: 'unreachable', position: 2, probability: 5, isWon: false, names: { fr: 'Injoignable', ar: 'تعذر الاتصال', en: 'Unreachable' }, requirements: 'Noter le type d\'impossibilité (numéro coupé, hors zone, etc.).' },
+  { key: 'info_request', position: 3, probability: 20, isWon: false, names: { fr: 'Demande d\'information', ar: 'طلب معلومات', en: 'Information request' }, requirements: 'Rappel téléphonique requis (J+2, J+5, J+10). Requalifier ensuite.' },
+  { key: 'qualified', position: 4, probability: 30, isWon: false, names: { fr: 'Qualifié', ar: 'مؤهل', en: 'Qualified' }, requirements: 'Profil, zone, produit et conditions vérifiés. Prochaine action planifiée.' },
+  { key: 'interested', position: 5, probability: 50, isWon: false, names: { fr: 'Intéressé', ar: 'مهتم', en: 'Interested' }, requirements: 'Suivi WhatsApp et choix produit. Arrêter la séquence précédente.' },
+  { key: 'file_preparing', position: 6, probability: 60, isWon: false, names: { fr: 'Préparation du dossier', ar: 'تحضير الملف', en: 'Preparing the file' }, requirements: 'Collecter les documents et les produits choisis. Relancer le client jusqu\'au dossier complet.' },
+  { key: 'file_sent', position: 7, probability: 75, isWon: false, names: { fr: 'Dossier envoyé au back-office', ar: 'تم إرسال الملف إلى المكتب الخلفي', en: 'File sent to back-office' }, requirements: 'Transmission formelle au back-office effectuée. Suivre la décision.' },
+  { key: 'approved', position: 8, probability: 90, isWon: false, names: { fr: 'Accordé', ar: 'تمت الموافقة', en: 'Approved' }, requirements: 'Financement accordé. Planifier la livraison avec le client.' },
+  { key: 'delivered', position: 9, probability: 100, isWon: true, names: { fr: 'Livré', ar: 'تم التسليم', en: 'Delivered' }, requirements: 'Produits livrés au client. Le lead est gagné.' },
+] as const;
+
+export type LeadStageKey = (typeof LEAD_STAGES)[number]['key'];
+
 // Default pipeline seed (DATA_MODEL.md 5.2). Lost is a leads.status, not a stage. Used by the tenant bootstrap, not a table.
 export const DEFAULT_PIPELINE = {
   name: 'Sales',
   isDefault: true,
-  stages: [
-    { key: 'new', position: 0, probability: 10, isWon: false, names: { fr: 'Nouveau', ar: 'جديد', en: 'New' } },
-    { key: 'qualified', position: 1, probability: 30, isWon: false, names: { fr: 'Qualifié', ar: 'مؤهل', en: 'Qualified' } },
-    { key: 'proposal', position: 2, probability: 60, isWon: false, names: { fr: 'Proposition', ar: 'عرض', en: 'Proposal' } },
-    { key: 'won', position: 3, probability: 100, isWon: true, names: { fr: 'Gagné', ar: 'مربوح', en: 'Won' } },
-  ],
+  stages: LEAD_STAGES,
 } as const;
+
+// Stage names of the earlier default pipeline. Companies created before the 10 lead steps still have them stored,
+// so they stay translatable.
+export const LEGACY_DEFAULT_STAGE_NAMES = [
+  { fr: 'Nouveau', ar: 'جديد', en: 'New' },
+  { fr: 'Proposition', ar: 'عرض', en: 'Proposal' },
+  { fr: 'Gagné', ar: 'مربوح', en: 'Won' },
+] as const;
 
 // Lead items. Tenant table. The products a lead is about: free-text name, quantity and unit price.
 // product_id is set when the line was picked from the catalog; no database FK (cross-module, checked in service).

@@ -17,7 +17,8 @@ import { activities } from '@/modules/chatter/schema';
 import { leads, lostReasons, stages } from '../schema';
 import { ensureDefaultPipeline } from './pipeline';
 import { LEAD_CHANNELS } from './lead-constants';
-import { leadScope, teamIdForUser } from './teams';
+import { ASSIGN_PERM, isAssignableUser, leadScope, teamIdForUser } from './teams';
+import { can } from '@/core/perms';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -61,6 +62,7 @@ export type LeadRow = {
   name: string;
   status: string;
   probability: number;
+  pipelineId: string;
   stageId: string;
   stageName: string;
   partnerId: string | null;
@@ -95,6 +97,7 @@ const leadColumns = {
   name: leads.name,
   status: leads.status,
   probability: leads.probability,
+  pipelineId: leads.pipelineId,
   stageId: leads.stageId,
   stageName: stages.name,
   partnerId: leads.partnerId,
@@ -285,6 +288,37 @@ export async function scopedLeadCount(ctx: Ctx, extraWhere?: SQL): Promise<Resul
   return ok(row?.n ?? 0);
 }
 
+/**
+ * Active leads per pipeline that the user may see. The boards and the list use it to open on a pipeline that has
+ * something in it: the default pipeline can be a new, empty one (for example after the Mourabaha template is applied).
+ */
+export async function leadCountsByPipeline(ctx: Ctx): Promise<Result<Record<string, number>>> {
+  const perm = requirePerm(ctx, 'crm.lead.read');
+  if (!perm.ok) return perm;
+  const scope = await leadScope(ctx);
+  const rows = await ctx.tx
+    .select({ pipelineId: leads.pipelineId, n: count() })
+    .from(leads)
+    .where(and(eq(leads.companyId, ctx.companyId), eq(leads.active, true), scope))
+    .groupBy(leads.pipelineId);
+  return ok(Object.fromEntries(rows.map((r) => [r.pipelineId, r.n])));
+}
+
+/**
+ * Which pipeline to open when none was asked for: the default one if it has leads the user can see, otherwise the one
+ * with the most. Falls back to the default (or the first) when nothing has leads.
+ */
+export function pickPipeline<T extends { id: string; isDefault: boolean }>(
+  pipelines: readonly T[],
+  counts: Readonly<Record<string, number>>,
+): T | undefined {
+  const fallback = pipelines.find((p) => p.isDefault) ?? pipelines[0];
+  if (!fallback || (counts[fallback.id] ?? 0) > 0) return fallback;
+  let best: T | undefined;
+  for (const p of pipelines) if ((counts[p.id] ?? 0) > (best ? (counts[best.id] ?? 0) : 0)) best = p;
+  return best ?? fallback;
+}
+
 export async function getLead(ctx: Ctx, id: string): Promise<Result<LeadRow>> {
   const perm = requirePerm(ctx, 'crm.lead.read');
   if (!perm.ok) return perm;
@@ -323,6 +357,18 @@ async function partnerExists(ctx: Ctx, partnerId: string): Promise<boolean> {
   return Boolean(row);
 }
 
+/**
+ * Naming who works a lead is an assignment. It needs the assign permission, except that anyone can take a lead for
+ * themselves when it has no salesperson yet (a new lead, or an unassigned one). The person must be active staff.
+ */
+async function checkSalesperson(ctx: Ctx, next: string | undefined, current: string | null): Promise<Result<void>> {
+  if (next === undefined || next === current) return ok(undefined);
+  const claimsOwn = next === ctx.userId && current === null;
+  if (!claimsOwn && !can(ctx.perms, ASSIGN_PERM)) return err('FORBIDDEN', `Missing permission ${ASSIGN_PERM}`, { perm: ASSIGN_PERM });
+  if (next !== ctx.userId && !(await isAssignableUser(ctx.tx, ctx.companyId, next))) return err('VALIDATION', 'Unknown salesperson', { field: 'salespersonId' });
+  return ok(undefined);
+}
+
 export async function createLead(
   ctx: Ctx,
   input: LeadInput,
@@ -332,6 +378,8 @@ export async function createLead(
   const parsed = leadInput.safeParse(input);
   if (!parsed.success) return err('VALIDATION', 'Invalid lead', { fields: parsed.error.issues.map((i) => i.path.join('.')) });
   const data = parsed.data;
+  const salesperson = await checkSalesperson(ctx, data.salespersonId, null);
+  if (!salesperson.ok) return salesperson;
 
   // With a stage, the lead goes to that stage's pipeline. Without one, it starts at the first stage of
   // the requested pipeline, or of the default pipeline when none is requested.
@@ -408,6 +456,8 @@ export async function updateLead(ctx: Ctx, id: string, input: LeadUpdateInput): 
   const before = await lockLead(ctx, id);
   if (!before) return err('NOT_FOUND', 'Lead not found');
   const data = parsed.data;
+  const salesperson = await checkSalesperson(ctx, data.salespersonId, before.salespersonId);
+  if (!salesperson.ok) return salesperson;
   if (data.partnerId && !(await partnerExists(ctx, data.partnerId))) {
     return err('NOT_FOUND', 'Partner not found');
   }
@@ -489,6 +539,21 @@ export async function moveLead(ctx: Ctx, id: string, stageId: string): Promise<R
     await emit(ctx, { name: 'crm.lead.won', payload: { leadId: id } });
   }
   return ok({ id });
+}
+
+/** Moves the lead to the won stage of its own pipeline (Livré in the lead steps). */
+export async function markWon(ctx: Ctx, id: string): Promise<Result<{ id: string }>> {
+  const perm = requirePerm(ctx, 'crm.lead.write');
+  if (!perm.ok) return perm;
+  const lead = await getLead(ctx, id);
+  if (!lead.ok) return lead;
+  const [won] = await ctx.tx
+    .select({ id: stages.id })
+    .from(stages)
+    .where(and(eq(stages.companyId, ctx.companyId), eq(stages.pipelineId, lead.value.pipelineId), eq(stages.isWon, true)))
+    .limit(1);
+  if (!won) return err('VALIDATION', 'No won stage configured');
+  return moveLead(ctx, id, won.id);
 }
 
 /** Marks the lead lost. A reason is required by the database, so lostReasonId must be given. */

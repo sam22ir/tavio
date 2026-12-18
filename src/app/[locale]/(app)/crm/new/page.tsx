@@ -1,3 +1,4 @@
+import { stageLabel } from '@/modules/crm/stage-names';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { hasLocale } from 'next-intl';
 import { notFound } from 'next/navigation';
@@ -36,7 +37,7 @@ export default async function NewLeadPage({
     return {
       pipelines: pipelines.value,
       pipelineId: selected.id,
-      stages: s.value.map((x) => ({ id: x.id, name: x.name })),
+      stages: s.value.map((x) => ({ id: x.id, name: stageLabel(x.name, locale) })),
     };
   });
 
@@ -45,19 +46,21 @@ export default async function NewLeadPage({
       <h1 className="text-2xl font-semibold tracking-tight">{t('newTitle')}</h1>
       {pipeline ? (
         <>
-          <form method="get" className="flex items-center gap-2 text-sm">
-            <label htmlFor="pipeline-select">{t('pipelineFilter')}</label>
-            <select id="pipeline-select" name="pipeline" defaultValue={pipeline.pipelineId}>
-              {pipeline.pipelines.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <button type="submit" className="h-9 rounded-2xl border border-separator px-3">
-              {t('applyFilter')}
-            </button>
-          </form>
+          {pipeline.pipelines.length > 1 ? (
+            <form method="get" className="flex items-center gap-2 text-sm">
+              <label htmlFor="pipeline-select">{t('pipelineFilter')}</label>
+              <select id="pipeline-select" name="pipeline" defaultValue={pipeline.pipelineId}>
+                {pipeline.pipelines.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" className="h-9 rounded-2xl border border-separator px-3">
+                {t('applyFilter')}
+              </button>
+            </form>
+          ) : null}
         <RecordForm
           entity={leadFormEntity}
           action={createLeadFormAction}

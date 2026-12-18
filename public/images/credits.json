@@ -1,0 +1,50 @@
+[
+ {
+  "file": "revora crm/public/images/at-night-in-algiers-algeria.jpg",
+  "media": "image",
+  "ref": "commons:140202719",
+  "title": "At night in Algiers, Algeria",
+  "creator": "Muhammed amine benloulou",
+  "creatorUrl": null,
+  "date": "6 September 2023 (according to Exif data)",
+  "license": "CC BY-SA 4.0",
+  "licenseCode": "by-sa",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "creditRequired": true,
+  "page": "https://commons.wikimedia.org/wiki/File:At_night_in_Algiers,_Algeria.jpg",
+  "via": "Wikimedia Commons",
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/At_night_in_Algiers%2C_Algeria.jpg/1920px-At_night_in_Algiers%2C_Algeria.jpg",
+  "width": 1920,
+  "height": 855,
+  "bytes": 410292,
+  "credit": "\"At night in Algiers, Algeria\" by Muhammed amine benloulou, CC BY-SA 4.0, via Wikimedia Commons",
+  "notes": [
+   "Share-alike: an altered version (recoloured, combined with other pictures) must be shared under the same licence."
+  ],
+  "saved": "2026-11-10T20:59:17.126Z"
+ },
+ {
+  "file": "revora crm/public/images/algiers-montage.png",
+  "media": "image",
+  "ref": "commons:31689311",
+  "title": "Algiers Montage",
+  "creator": "The original uploader was Dolphin Jedi at English Wikipedia .. Dolphin Jedi",
+  "creatorUrl": null,
+  "date": "8 December 2010 (original upload date) 2014-03-19 14:49:49",
+  "license": "CC BY-SA 3.0",
+  "licenseCode": "by-sa",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "creditRequired": true,
+  "page": "https://commons.wikimedia.org/wiki/File:Algiers_Montage.png",
+  "via": "Wikimedia Commons",
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Algiers_Montage.png/1920px-Algiers_Montage.png",
+  "width": 1920,
+  "height": 1970,
+  "bytes": 6214104,
+  "credit": "\"Algiers Montage\" by The original uploader was Dolphin Jedi at English Wikipedia…, CC BY-SA 3.0, via Wikimedia Commons",
+  "notes": [
+   "Share-alike: an altered version (recoloured, combined with other pictures) must be shared under the same licence."
+  ],
+  "saved": "2026-11-10T20:59:49.273Z"
+ }
+]

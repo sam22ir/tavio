@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { Ctx } from '@/core/ctx';
 import { requirePerm } from '@/core/perms';
 import { err, ok, type Result } from '@/core/result';
@@ -7,31 +7,20 @@ import type { RuleInput } from '@/modules/automation/service/rules';
 import { companyModules } from '@/core/db/schema/tenancy';
 import { audit } from '@/core/audit';
 import { listDocumentRequirements, saveDocumentRequirement } from '@/modules/credit_sales/service/documents';
-import { lostReasons } from '../schema';
+import { activityPlans } from '@/modules/chatter/schema';
+import { LEAD_STAGE_ALIASES } from '../lead-steps';
+import { stages, type LeadStageKey } from '../schema';
 import * as crm from '../service';
 import {
   MOURABAHA_ACTIVITY_TYPES,
   MOURABAHA_DOCUMENT_REQUIREMENTS,
   MOURABAHA_LOST_REASONS,
-  MOURABAHA_PIPELINE_NAME,
   MOURABAHA_PLANS,
+  MOURABAHA_RETIRED_PLANS,
   MOURABAHA_STAGES,
 } from './mourabaha';
 
-// Stage name to the plan code launched when a lead enters that stage (item 23). Other stages only cancel plans.
-const PLAN_CODE_BY_STAGE: Readonly<Record<string, string>> = {
-  'Ne répond pas': 'NR',
-  Injoignable: 'INJ',
-  "Demande d'information": 'INFO',
-  Qualifié: 'QUAL',
-  Intéressé: 'INT',
-  'Orienté showroom': 'SHOW',
-  "En attente de l'envoi du dossier": 'DOS',
-};
-
 const LEAD_ENTITY = 'crm.lead';
-// Temporary stage positions for the re-run move. Above any real position (stages use 0 to 12).
-const TEMP_POSITION_BASE = 5000;
 const CANCEL_ACTION = { entity: LEAD_ENTITY, recordIdField: 'leadId' } as const;
 
 export type MourabahaSkippedStep = 'automation' | 'documents';
@@ -46,74 +35,31 @@ export interface MourabahaTemplateResult {
 }
 
 /**
- * Creates the Mourabaha pipeline, lost reasons, activity types, activity plans, automation rules and
+ * Puts the company's single pipeline on the ten lead steps and creates the lost reasons, activity types, activity plans, automation rules and
  * default document requirements. Safe to run again: every record is found by name and updated in place.
  */
 export async function applyMourabahaTemplate(ctx: Ctx): Promise<Result<MourabahaTemplateResult>> {
   const perm = requirePerm(ctx, 'crm.leads.assign');
   if (!perm.ok) return perm;
 
-  const pipeline = await crm.createPipeline(ctx, MOURABAHA_PIPELINE_NAME);
-  if (!pipeline.ok) return pipeline;
-  const pipelineId = pipeline.value.id;
-
-  // Mourabaha becomes the company default so the kanban and new-lead form show it.
-  const asDefault = await crm.setDefaultPipeline(ctx, pipelineId);
-  if (!asDefault.ok) return asDefault;
-
-  // Stages, in kanban order (item 8). Matched by name so a re-run updates instead of duplicating.
-  // Pass 1 moves matched stages to temporary positions, so a re-run never collides with itself.
-  const existingStages = await crm.listStages(ctx, pipelineId);
-  if (!existingStages.ok) return existingStages;
-  const matched = MOURABAHA_STAGES.map((tpl) => existingStages.value.find((s) => s.name === tpl.name));
-  for (const [index, found] of matched.entries()) {
-    if (!found) continue;
-    const tpl = MOURABAHA_STAGES[index];
-    if (!tpl) continue;
-    const moved = await crm.saveStage(ctx, {
-      pipelineId,
-      id: found.id,
-      name: tpl.name,
-      position: TEMP_POSITION_BASE + index,
-      probability: tpl.probability,
-      isWon: tpl.isWon,
-      fold: tpl.fold,
-      requirements: tpl.requirements,
-    });
-    if (!moved.ok) return moved;
-  }
-  const stageIds = new Map<string, string>();
-  for (const [position, tpl] of MOURABAHA_STAGES.entries()) {
-    const found = matched[position];
-    const saved = await crm.saveStage(ctx, {
-      pipelineId,
-      id: found?.id,
-      name: tpl.name,
-      position,
-      probability: tpl.probability,
-      isWon: tpl.isWon,
-      fold: tpl.fold,
-      requirements: tpl.requirements,
-    });
-    if (!saved.ok) return saved;
-    stageIds.set(tpl.name, saved.value.id);
+  // The company keeps one pipeline, on the ten lead steps, with the template's requirement hints.
+  const consolidated = await crm.consolidateLeadPipeline(ctx, { requirements: true });
+  if (!consolidated.ok) return consolidated;
+  const pipelineId = consolidated.value.pipelineId;
+  const stageRows = await ctx.tx
+    .select({ id: stages.id, name: stages.name })
+    .from(stages)
+    .where(and(eq(stages.companyId, ctx.companyId), eq(stages.pipelineId, pipelineId)));
+  const stageIds = new Map<LeadStageKey, string>();
+  for (const tpl of MOURABAHA_STAGES) {
+    const found = stageRows.find((s) => s.name === tpl.name);
+    if (!found) return err('INTERNAL', `Missing stage ${tpl.name}`);
+    stageIds.set(tpl.key, found.id);
   }
 
-  // Includes inactive reasons: a match is reactivated rather than duplicated.
-  const existingReasons = await ctx.tx
-    .select({ id: lostReasons.id, name: lostReasons.name, active: lostReasons.active })
-    .from(lostReasons)
-    .where(eq(lostReasons.companyId, ctx.companyId));
   for (const name of MOURABAHA_LOST_REASONS) {
-    const found = existingReasons.find((r) => r.name === name);
-    if (found?.active) continue;
-    if (found) {
-      await ctx.tx.update(lostReasons).set({ active: true }).where(eq(lostReasons.id, found.id));
-      await audit(ctx, { entity: 'crm.lost_reason', recordId: found.id, action: 'update', before: { active: false }, after: { active: true } });
-      continue;
-    }
-    const created = await crm.createLostReason(ctx, { name });
-    if (!created.ok) return created;
+    const reason = await crm.ensureLostReason(ctx, name);
+    if (!reason.ok) return reason;
   }
 
   const activityTypes = await chatter.listActivityTypes(ctx);
@@ -155,6 +101,13 @@ export async function applyMourabahaTemplate(ctx: Ctx): Promise<Result<Mourabaha
     if (!saved.ok) return saved;
     planIds.set(p.code, saved.value.id);
   }
+  // Plans whose stage no longer exists are switched off; runs already launched are left alone.
+  for (const name of MOURABAHA_RETIRED_PLANS) {
+    const found = existingPlans.find((x) => x.plan.name === name);
+    if (!found?.plan.active) continue;
+    await ctx.tx.update(activityPlans).set({ active: false }).where(eq(activityPlans.id, found.plan.id));
+    await audit(ctx, { entity: 'chatter.activity_plan', recordId: found.plan.id, action: 'update', before: { active: true }, after: { active: false } });
+  }
 
   const skipped: MourabahaSkippedStep[] = [];
 
@@ -195,22 +148,32 @@ export async function applyMourabahaTemplate(ctx: Ctx): Promise<Result<Mourabaha
 
 async function applyRules(
   ctx: Ctx,
-  stageIds: ReadonlyMap<string, string>,
+  stageIds: ReadonlyMap<LeadStageKey, string>,
   planIds: ReadonlyMap<string, string>,
 ): Promise<Result<number>> {
   const { createRule, listRules, updateRule } = await import('@/modules/automation/service/rules');
+  const { automationRules } = await import('@/modules/automation/schema');
   // Conditions are ANDed, so each stage gets its own rule on toStageId.
   const existingRules = await listRules(ctx);
+  const ruleName = (stageName: string) => `Mourabaha: ${stageName}`;
+  // A renamed stage keeps its rule: it is found under the old name and saved under the new one.
+  const formerNames = new Map<string, string>();
+  for (const r of LEAD_STAGE_ALIASES) {
+    if (r.kind !== 'rename') continue;
+    const newName = MOURABAHA_STAGES.find((s) => s.key === r.to)?.name;
+    if (newName) formerNames.set(ruleName(newName), ruleName(r.name));
+  }
   const upsertRule = async (name: string, raw: RuleInput): Promise<Result<{ id: string }>> => {
-    const found = existingRules.find((r) => r.name === name);
+    const former = formerNames.get(name);
+    const found = existingRules.find((r) => r.name === name) ?? (former ? existingRules.find((r) => r.name === former) : undefined);
     return found ? updateRule(ctx, found.id, raw) : createRule(ctx, raw);
   };
 
   let rules = 0;
   for (const tpl of MOURABAHA_STAGES) {
-    const toStageId = stageIds.get(tpl.name);
+    const toStageId = stageIds.get(tpl.key);
     if (!toStageId) return err('INTERNAL', `Missing stage ${tpl.name}`);
-    const planCode = PLAN_CODE_BY_STAGE[tpl.name];
+    const planCode = MOURABAHA_PLANS.find((p) => p.stage === tpl.key)?.code;
     const planId = planCode ? planIds.get(planCode) : undefined;
     const common = {
       kind: 'event' as const,
@@ -221,7 +184,7 @@ async function applyRules(
     const raw: RuleInput = planId
       ? {
           ...common,
-          name: `Mourabaha: ${tpl.name}`,
+          name: ruleName(tpl.name),
           action: 'multi',
           actionConfig: {
             actions: [
@@ -230,10 +193,20 @@ async function applyRules(
             ],
           },
         }
-      : { ...common, name: `Mourabaha: ${tpl.name}`, action: 'cancel_activity_plans', actionConfig: CANCEL_ACTION };
+      : { ...common, name: ruleName(tpl.name), action: 'cancel_activity_plans', actionConfig: CANCEL_ACTION };
     const saved = await upsertRule(raw.name, raw);
     if (!saved.ok) return saved;
     rules += 1;
+  }
+
+  // Rules of merged and exit stages pointed at stages that are gone: switch them off.
+  const retiredRuleNames = LEAD_STAGE_ALIASES.filter((r) => r.kind !== 'rename').map((r) => ruleName(r.name));
+  const stale = existingRules.filter((r) => r.active && retiredRuleNames.includes(r.name));
+  if (stale.length > 0) {
+    await ctx.tx.update(automationRules).set({ active: false }).where(inArray(automationRules.id, stale.map((r) => r.id)));
+    for (const r of stale) {
+      await audit(ctx, { entity: 'automation.rule', recordId: r.id, action: 'update', before: { active: true }, after: { active: false } });
+    }
   }
 
   const answered: RuleInput = {

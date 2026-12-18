@@ -20,3 +20,4 @@ export { ModuleWall } from './ModuleWall';
 export { StageBar } from './StageBar';
 export { PillarBar } from './PillarBar';
 export { ScreenStrip } from './ScreenStrip';
+export * from './vercel';

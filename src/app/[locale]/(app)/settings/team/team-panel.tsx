@@ -44,11 +44,14 @@ export function TeamPanel({
   members,
   invitations,
   canManage,
+  isOwner,
   emailEnabled,
 }: {
   members: TeamMemberView[];
   invitations: TeamInvitationView[];
   canManage: boolean;
+  /** Only owners can grant the owner role or change an owner. */
+  isOwner: boolean;
   emailEnabled: boolean;
 }) {
   const t = useTranslations('team');
@@ -188,25 +191,31 @@ export function TeamPanel({
                   </TableCell>
                   <TableCell dir="ltr" className="text-start">{m.email}</TableCell>
                   <TableCell>
-                    <select
-                      aria-label={t('members.role')}
-                      className="text-sm"
-                      defaultValue={m.roleKey}
-                      disabled={!canManage || pending}
-                      onChange={(e) => {
-                        const roleKey = e.currentTarget.value;
-                        void run(() => changeRoleAction(m.membershipId, roleKey));
-                      }}
-                    >
-                      {ROLE_KEYS.map((key) => (
-                        <option key={key} value={key}>
-                          {t(`roles.${key}`)}
-                        </option>
-                      ))}
-                    </select>
+                    {m.roleKey === 'dealer' || (m.roleKey === 'owner' && !isOwner) ? (
+                      <span className="text-sm">{t(`roles.${m.roleKey}`)}</span>
+                    ) : (
+                      <select
+                        aria-label={t('members.role')}
+                        className="text-sm"
+                        defaultValue={m.roleKey}
+                        disabled={!canManage || pending}
+                        onChange={(e) => {
+                          const select = e.currentTarget;
+                          void run(() => changeRoleAction(m.membershipId, select.value)).then((result) => {
+                            if (!result.ok) select.value = m.roleKey;
+                          });
+                        }}
+                      >
+                        {ROLE_KEYS.filter((key) => key !== 'owner' || isOwner).map((key) => (
+                          <option key={key} value={key}>
+                            {t(`roles.${key}`)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </TableCell>
                   <TableCell>
-                    {canManage ? (
+                    {canManage && (isOwner || m.roleKey !== 'owner') ? (
                       <Button
                         type="button"
                         variant="destructive"

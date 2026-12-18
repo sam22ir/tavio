@@ -21,7 +21,6 @@ import {
   createQuoteForm,
   addLeadItemAction,
   applyAssignAction,
-  previewAssignAction,
   updateLeadItemAction,
   removeLeadItemAction,
 } from '@/modules/crm/actions';
@@ -58,10 +57,11 @@ export default async function LeadPage({
     const items = await crm.listLeadItems(ctx, id);
     const targets = await crm.listAssignTargets(ctx);
     const reasons = await crm.listLostReasons(ctx);
-    const pipeline = await crm.ensureDefaultPipeline(ctx);
-    const stages = pipeline.ok ? await crm.listStages(ctx, pipeline.value.id) : null;
+    // The stages of the lead's own pipeline, which may not be the company default.
+    const pipelineId = lead.value.pipelineId;
+    const stages = await crm.listStages(ctx, pipelineId);
     // listStages has no requirements column; leadsByStage carries it per stage.
-    const groups = pipeline.ok ? await crm.leadsByStage(ctx, pipeline.value.id) : null;
+    const groups = await crm.leadsByStage(ctx, pipelineId);
     const requirements =
       groups?.ok ? (groups.value.find((g) => g.stage.id === lead.value.stageId)?.stage.requirements ?? null) : null;
     return {
@@ -74,13 +74,14 @@ export default async function LeadPage({
         contract: can(ctx.perms, 'credit_sales.contract.write'),
       },
       reasons: reasons.ok ? (reasons.value as { id: string; name: string }[]) : [],
-      stages: stages?.ok ? stages.value.map((s) => ({ id: s.id, name: stageLabel(s.name, locale) })) : [],
+      stages: stages.ok ? stages.value.map((s) => ({ id: s.id, name: stageLabel(s.name, locale) })) : [],
+      wonStageName: stages.ok ? stages.value.find((s) => s.isWon)?.name : undefined,
       requirements,
     };
   });
   if (!data) notFound();
 
-  const { lead, items, targets, reasons, stages, requirements, can: allowed } = data;
+  const { lead, items, targets, reasons, stages, wonStageName, requirements, can: allowed } = data;
   const rawStageName = stages.find((s) => s.id === lead.stageId)?.name ?? (lead.stageName as string | undefined);
   const stageName = rawStageName ? stageLabel(rawStageName, locale) : undefined;
   const cents = lead.expectedCents;
@@ -145,6 +146,7 @@ export default async function LeadPage({
           id={id}
           status={String(lead.status ?? 'open')}
           reasons={reasons}
+          wonStageName={wonStageName ? stageLabel(wonStageName, locale) : undefined}
           markWon={markWonAction}
           markLost={markLostAction}
           reopen={reopenLeadAction}
@@ -198,7 +200,6 @@ export default async function LeadPage({
           leadId={id}
           members={targets.members}
           teams={targets.teams}
-          preview={previewAssignAction}
           apply={applyAssignAction}
           current={assignedTo}
         />

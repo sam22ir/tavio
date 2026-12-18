@@ -79,6 +79,8 @@ export async function changeRole(
   const actorRole = await getMemberRole(actorUserId, companyId, db);
   const manager = await assertManager(actorUserId, companyId, db);
   if (!manager.ok) return manager;
+  // Admins hold every permission but one: they cannot make anyone (themselves included) an owner.
+  if (roleKey === 'owner' && actorRole !== 'owner') return err('FORBIDDEN', 'only owners can grant the owner role');
 
   return db.transaction(async (tx) => {
     const [target] = await tx

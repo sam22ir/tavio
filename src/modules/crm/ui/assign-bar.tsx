@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useActionState, useEffect, useState } from 'react';
 import type { AssignState } from '@/modules/crm/actions';
+import { expandSlots, splitByShares, splitEvenly } from '@/modules/crm/service/split';
 import { Button } from '@/ui/primitives/button';
 
 export interface AssignMember {
@@ -19,7 +20,6 @@ export interface AssignTeam {
 interface AssignBarProps {
   members: AssignMember[];
   teams: AssignTeam[];
-  preview: (prev: AssignState, fd: FormData) => Promise<AssignState>;
   apply: (prev: AssignState, fd: FormData) => Promise<AssignState>;
   /** One lead (its page): no row ticks, pick one target, assign straight away. */
   leadId?: string;
@@ -34,16 +34,18 @@ interface AssignBarProps {
 
 const INITIAL: AssignState = {};
 
-export function AssignBar({ members, teams, preview, apply, leadId, formId = 'assign-form', query, total = 0, current, defaultOpen }: AssignBarProps) {
+export function AssignBar({ members, teams, apply, leadId, formId = 'assign-form', query, total = 0, current, defaultOpen }: AssignBarProps) {
   const t = useTranslations('crm.ui.assign');
   const router = useRouter();
   const single = leadId !== undefined;
-  const [previewState, previewAction, previewing] = useActionState(preview, INITIAL);
-  const [applyState, applyAction, applying] = useActionState(apply, INITIAL);
+  const [state, applyAction, applying] = useActionState(apply, INITIAL);
   const [ticked, setTicked] = useState(0);
   const [all, setAll] = useState(false);
+  const [targets, setTargets] = useState<string[]>([]);
+  const [mode, setMode] = useState<'even' | 'custom'>('even');
+  const [shares, setShares] = useState<Record<string, string>>({});
 
-  // The split shown by "Check the split" only holds for the selection it was made on.
+  // A result only describes the selection it was made on; any change hides it.
   const [changeSeq, setChangeSeq] = useState(0);
 
   // Count the ticked rows (each row exists once per layout, so count distinct ids).
@@ -63,21 +65,46 @@ export function AssignBar({ members, teams, preview, apply, leadId, formId = 'as
   }, [single]);
 
   useEffect(() => {
-    if (!applyState.done) return;
+    if (!state.done) return;
     for (const box of document.querySelectorAll<HTMLInputElement>('input[type=checkbox][name="ids"]')) box.checked = false;
+    for (const box of document.querySelectorAll<HTMLInputElement>('#assign-form input[name="target"], #assign-form input[name="scope"]')) box.checked = false;
+    setTargets([]);
+    setAll(false);
+    setMode('even');
     document.dispatchEvent(new Event('change'));
     router.refresh();
-  }, [applyState.at, applyState.done, router]);
+  }, [state.at, state.done, router]);
 
-  // Whichever result is newer is the one on screen, so a second round starts clean.
-  const previewAt = previewState.at ?? 0;
-  const applyAt = applyState.at ?? 0;
-  const shown = applyAt > previewAt ? applyState : previewState;
-  const state = shown;
-  const plan = shown.plan;
-  const done = shown.done === true;
-  const stale = previewState.seq !== changeSeq;
-  const canConfirm = !single && shown === previewState && previewState.ok === true && !stale && (plan?.total ?? 0) > 0;
+  const fresh = state.seq === changeSeq;
+  const plan = fresh ? state.plan : undefined;
+  const done = fresh && state.done === true;
+  const count = all ? total : ticked;
+  const slots = single || targets.includes('none') ? [] : expandSlots(targets, members, teams);
+  const splitting = slots.length > 1;
+  const custom = splitting && mode === 'custom';
+  const slotSig = slots.map((x) => x.key).join(',');
+  // Picking different people starts the custom shares over.
+  useEffect(() => setShares({}), [slotSig]);
+  const evenPct = splitEvenly(100, slots.length);
+  const pctOf = (i: number) => {
+    const raw = shares[slots[i]!.key];
+    return raw === undefined ? evenPct[i]! : Number.parseInt(raw, 10) || 0;
+  };
+  const pcts = slots.map((_, i) => pctOf(i));
+  const pctSum = pcts.reduce((a, b) => a + b, 0);
+  const counts = custom ? splitByShares(count, pcts) : splitEvenly(count, slots.length);
+  const sharesOk = !custom || pctSum === 100;
+  const ready = targets.length > 0 && (single || count > 0) && sharesOk;
+  const targetNames = targets
+    .map((v) =>
+      v === 'none'
+        ? t('cleared')
+        : v.startsWith('user:')
+          ? members.find((m) => `user:${m.userId}` === v)?.name
+          : teams.find((x) => `team:${x.id}` === v)?.name,
+    )
+    .filter(Boolean)
+    .join(', ');
   const errorText = (code?: string, max?: number) => {
     switch (code) {
       case 'NO_TARGET': return t('err_no_target');
@@ -99,8 +126,15 @@ export function AssignBar({ members, teams, preview, apply, leadId, formId = 'as
         </span>
       </summary>
 
-      <form id={formId} action={previewAction} onChange={() => setChangeSeq((n) => n + 1)} className="mt-4 flex flex-col gap-4">
+      <form id={formId} action={applyAction} onChange={(e) => {
+          setChangeSeq((n) => n + 1);
+          const f = e.currentTarget;
+          setTargets(new FormData(f).getAll('target').map(String));
+        }}
+        className="mt-4 flex flex-col gap-4">
         <input type="hidden" name="seq" value={changeSeq} />
+        <input type="hidden" name="splitMode" value={custom ? 'custom' : 'even'} />
+        {custom ? slots.map((x, i) => <input key={x.key} type="hidden" name="share" value={`${x.key}=${pcts[i]}`} />) : null}
         {single ? <input type="hidden" name="ids" value={leadId} /> : null}
         <input type="hidden" name="onlyOpen" value={single ? 'false' : 'true'} />
         {!single && query ? <input type="hidden" name="query" value={JSON.stringify(query)} /> : null}
@@ -140,15 +174,64 @@ export function AssignBar({ members, teams, preview, apply, leadId, formId = 'as
           </fieldset>
         </div>
 
-        {state.ok === false ? (
+        {splitting ? (
+          <fieldset className="flex flex-col gap-3 rounded-xl bg-default p-3">
+            <legend className="px-1 text-sm font-medium">{t('split_title', { count: slots.length })}</legend>
+            <div className="flex flex-wrap gap-4 text-sm">
+              <label className="flex items-center gap-2">
+                <input type="radio" name="mode" checked={mode === 'even'} onChange={() => setMode('even')} className="size-4" />
+                {t('split_even')}
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="radio" name="mode" checked={mode === 'custom'} onChange={() => setMode('custom')} className="size-4" />
+                {t('split_custom')}
+              </label>
+            </div>
+            <ul className="flex flex-col gap-2">
+              {slots.map((x, i) => (
+                <li key={x.key} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="truncate">{x.name}</span>
+                  <span className="flex items-center gap-3">
+                    {custom ? (
+                      <label className="flex items-center gap-1">
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          inputMode="numeric"
+                          aria-label={t('share_label', { name: x.name })}
+                          value={shares[x.key] ?? String(evenPct[i])}
+                          onChange={(e) => setShares((s) => ({ ...s, [x.key]: e.target.value }))}
+                          className="h-9 w-16 rounded-lg border border-border bg-surface px-2 text-end tabular-nums"
+                        />
+                        %
+                      </label>
+                    ) : null}
+                    <span className="min-w-16 text-end tabular-nums text-muted">{t('leads_n', { count: counts[i] ?? 0 })}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {custom ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className={sharesOk ? 'text-muted' : 'text-tint-danger-fg'}>{sharesOk ? t('shares_ok') : t('shares_sum', { sum: pctSum })}</span>
+                <button type="button" className="underline" onClick={() => setShares({})}>
+                  {t('split_reset')}
+                </button>
+              </div>
+            ) : null}
+          </fieldset>
+        ) : null}
+
+        {fresh && state.ok === false ? (
           <p role="alert" className="rounded-xl bg-tint-danger p-3 text-sm text-tint-danger-fg">
             {errorText(state.code, state.max)}
           </p>
         ) : null}
 
         {plan ? (
-          <div role="status" className={done ? 'rounded-xl bg-tint-success p-3 text-sm text-tint-success-fg' : 'rounded-xl bg-default p-3 text-sm'}>
-            <p className="font-medium">{done ? t('done', { total: plan.total }) : stale ? t('stale') : t('plan_title', { total: plan.total })}</p>
+          <div role="status" className="rounded-xl bg-tint-success p-3 text-sm text-tint-success-fg">
+            <p className="font-medium">{t('done', { total: plan.total })}</p>
             <ul className="mt-1 flex flex-col gap-0.5">
               {plan.lines.map((l) => (
                 <li key={`${l.userId ?? ''}-${l.teamId ?? ''}`} className="tabular-nums">
@@ -160,23 +243,15 @@ export function AssignBar({ members, teams, preview, apply, leadId, formId = 'as
           </div>
         ) : null}
 
-        <div className="flex flex-wrap gap-2">
-          {single ? (
-            <Button type="submit" formAction={applyAction} disabled={applying} className="min-h-11">
-              {applying ? t('applying') : t('assign')}
-            </Button>
-          ) : (
-            <>
-              <Button type="submit" variant={canConfirm ? 'outline' : 'default'} disabled={previewing || applying} className="min-h-11">
-                {previewing ? t('previewing') : t('preview')}
-              </Button>
-              {canConfirm && plan ? (
-                <Button type="submit" formAction={applyAction} disabled={applying} className="min-h-11">
-                  {applying ? t('applying') : t('confirm', { total: plan.total })}
-                </Button>
-              ) : null}
-            </>
-          )}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" formAction={applyAction} disabled={applying || !ready} className="min-h-11">
+            {applying ? t('applying') : single ? t('assign') : t('assign_n', { total: count })}
+          </Button>
+          {!ready ? (
+            <span className="text-sm text-muted">{targets.length === 0 ? t('pick_target') : !sharesOk ? t('shares_sum', { sum: pctSum }) : t('pick_leads')}</span>
+          ) : !single && !done && !splitting ? (
+            <span className="text-sm text-muted">{targetNames}</span>
+          ) : null}
         </div>
       </form>
     </details>

@@ -4,7 +4,8 @@ import type { Ctx } from '@/core/ctx';
 import { audit } from '@/core/audit';
 import { requirePerm } from '@/core/perms';
 import { err, ok, type Result } from '@/core/result';
-import { DEFAULT_PIPELINE, pipelines, stages } from '../schema';
+import { DEFAULT_PIPELINE, leads, pipelines, stages } from '../schema';
+import { PIPELINE_PERM } from './teams';
 
 export interface StageSummary {
   id: string;
@@ -50,7 +51,8 @@ export async function ensureDefaultPipeline(ctx: Ctx): Promise<Result<{ id: stri
     DEFAULT_PIPELINE.stages.map((s) => ({
       companyId: ctx.companyId,
       pipelineId,
-      name: s.names[ctx.locale],
+      // Stored in French in every company, like the Mourabaha template; stageLabel shows the viewer's language.
+      name: s.names.fr,
       position: s.position,
       probability: s.probability,
       isWon: s.isWon,
@@ -134,7 +136,7 @@ export async function listPipelines(ctx: Ctx): Promise<Result<PipelineRow[]>> {
 
 /** Creates a pipeline by name. Idempotent: an existing pipeline with the same name is returned with created = false. */
 export async function createPipeline(ctx: Ctx, name: string): Promise<Result<{ id: string; created: boolean }>> {
-  const perm = requirePerm(ctx, 'crm.lead.write');
+  const perm = requirePerm(ctx, PIPELINE_PERM);
   if (!perm.ok) return perm;
   const parsed = pipelineNameInput.safeParse(name);
   if (!parsed.success) return err('VALIDATION', 'Pipeline name must be 1 to 120 characters');
@@ -157,9 +159,32 @@ export async function createPipeline(ctx: Ctx, name: string): Promise<Result<{ i
   return ok({ id: inserted.id, created: true });
 }
 
+/** Deletes an empty stage of a pipeline of this company. Leads must be moved off it first. */
+export async function deleteStage(ctx: Ctx, pipelineId: string, stageId: string): Promise<Result<{ id: string }>> {
+  const perm = requirePerm(ctx, PIPELINE_PERM);
+  if (!perm.ok) return perm;
+
+  const [before] = await ctx.tx
+    .select()
+    .from(stages)
+    .where(and(eq(stages.id, stageId), eq(stages.companyId, ctx.companyId), eq(stages.pipelineId, pipelineId)))
+    .limit(1);
+  if (!before) return err('NOT_FOUND', 'Stage not found');
+  const [used] = await ctx.tx
+    .select({ id: leads.id })
+    .from(leads)
+    .where(and(eq(leads.companyId, ctx.companyId), eq(leads.stageId, stageId)))
+    .limit(1);
+  if (used) return err('CONFLICT', 'Move the leads of this stage first');
+
+  await ctx.tx.delete(stages).where(eq(stages.id, stageId));
+  await audit(ctx, { entity: 'crm.stage', recordId: stageId, action: 'delete', before });
+  return ok({ id: stageId });
+}
+
 /** Creates a stage (no id) or updates one (with id) in a pipeline of this company. */
 export async function saveStage(ctx: Ctx, input: StageSaveInput): Promise<Result<{ id: string }>> {
-  const perm = requirePerm(ctx, 'crm.lead.write');
+  const perm = requirePerm(ctx, PIPELINE_PERM);
   if (!perm.ok) return perm;
   const parsed = stageInput.safeParse(input);
   if (!parsed.success) return err('VALIDATION', 'Invalid stage', { issues: parsed.error.issues.length });
@@ -215,7 +240,7 @@ export async function saveStage(ctx: Ctx, input: StageSaveInput): Promise<Result
 
 /** Makes one pipeline the company default and demotes the previous default, in the caller's transaction. */
 export async function setDefaultPipeline(ctx: Ctx, pipelineId: string): Promise<Result<{ id: string }>> {
-  const perm = requirePerm(ctx, 'crm.lead.write');
+  const perm = requirePerm(ctx, PIPELINE_PERM);
   if (!perm.ok) return perm;
   const [target] = await ctx.tx
     .select({ id: pipelines.id, isDefault: pipelines.isDefault })

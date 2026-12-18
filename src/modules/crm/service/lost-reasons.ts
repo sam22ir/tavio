@@ -5,6 +5,7 @@ import { audit } from '@/core/audit';
 import { requirePerm } from '@/core/perms';
 import { err, ok, type Result } from '@/core/result';
 import { lostReasons } from '../schema';
+import { PIPELINE_PERM } from './teams';
 
 export const lostReasonInput = z.object({ name: z.string().trim().min(1).max(120) });
 export type LostReasonInput = z.infer<typeof lostReasonInput>;
@@ -27,7 +28,7 @@ export async function listLostReasons(ctx: Ctx): Promise<Result<LostReasonRow[]>
 }
 
 export async function createLostReason(ctx: Ctx, input: LostReasonInput): Promise<Result<{ id: string }>> {
-  const perm = requirePerm(ctx, 'crm.lead.write');
+  const perm = requirePerm(ctx, PIPELINE_PERM);
   if (!perm.ok) return perm;
   const parsed = lostReasonInput.safeParse(input);
   if (!parsed.success) return err('VALIDATION', 'Invalid lost reason', { issues: parsed.error.issues.length });

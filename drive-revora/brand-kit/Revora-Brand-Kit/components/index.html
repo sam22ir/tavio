@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revora — Composants</title>
+<link rel="stylesheet" href="../tokens/revora-tokens.css">
+<link rel="stylesheet" href="revora-components.css">
+<style>.wrap{max-width:1000px;margin:0 auto;padding:var(--rv-space-12) var(--rv-space-4)} section{border-top:1px solid var(--rv-line);padding:var(--rv-space-8) 0} .note{color:var(--rv-ink-muted);max-width:720px} header img{height:56px}</style>
+</head><body><div class="wrap">
+<header><img src="../logos/revora-logo-blue.png" alt="Revora"><p class="rv-eyebrow" style="color:var(--rv-ink-muted)">Brand kit · composants</p></header>
+<section><h2 class="rv-h3">Button</h2><p class="rv-small note">Primary (royal, white text) appears once per view for the main action; Secondary (outline royal) for everything else. **Bright** (royal-bright, white text) is reserved for ads and landing-page CTAs — once per design. GE SS Two Medium, verb first: «Demander un audit», «اطلب تدقيقاً». Height 44px, padding `space-6`, corners `radius-md`. Hover: royal-deep / royal. Focus: 3px royal-bright outline.</p>
+<div class="rv-row">
+  <button class="rv-btn">Demander un audit</button>
+  <button class="rv-btn rv-btn-secondary">Notre méthode</button>
+  <button class="rv-btn rv-btn-spark">Commencer maintenant ↗</button>
+</div>
+<div class="rv-row rv-ar">
+  <button class="rv-btn">اطلب تدقيقاً مجانياً</button>
+  <button class="rv-btn rv-btn-secondary">منهجنا</button>
+</div>
+</section>
+<section><h2 class="rv-h3">Badge</h2><p class="rv-small note">Pill chips that label a funnel stage or a KPI movement. Default = royal on royal-soft (stage names: Lead, Qualified, Application, Approved). Growth = royal text with ↗ on surface-alt. Success / danger only for dossier status. Never more than three badges side by side.</p>
+<div class="rv-row">
+  <span class="rv-badge">Qualified lead</span>
+  <span class="rv-badge rv-badge-up">↗ +2,1 pts conversion</span>
+  <span class="rv-badge rv-badge-ok">● Dossier approuvé</span>
+  <span class="rv-badge rv-badge-ko">● Dossier refusé</span>
+</div>
+</section>
+<section><h2 class="rv-h3">StatCard</h2><p class="rv-small note">One KPI per card: eyebrow label, big royal number (GE SS Two Medium), optional growth badge, one line of context (period · source). The Revora Slash sits on the right edge in royal-soft, with a thin royal-bright slash only on the card that carries the headline result. Use in reports, dashboards and LinkedIn result posts.</p>
+<div class="rv-row">
+  <div class="rv-stat"><div class="rv-slash"></div><div class="rv-slash s2"></div>
+    <div class="rv-eyebrow">Conversion</div>
+    <div class="rv-num">7,2%</div>
+    <span class="rv-badge rv-badge-up">↗ +2,1 pts</span>
+    <div class="rv-ctx">Application → Sale · 30 jours</div>
+  </div>
+  <div class="rv-stat"><div class="rv-slash"></div>
+    <div class="rv-eyebrow">Qualified leads</div>
+    <div class="rv-num">1 248</div>
+    <div class="rv-ctx">Meta Ads + WhatsApp · Octobre</div>
+  </div>
+</div>
+</section>
+<section><h2 class="rv-h3">SocialPost</h2><p class="rv-small note">Square template (1080×1080) for LinkedIn and Instagram. Royal-deep ground, three Revora Slash bars on the right (royal, faded royal, one thin white), an eyebrow, a headline of 12 words max in GE SS Two Medium white with the key figure in light blue #9CC4FF, and the white logo bottom-left. Arabic version mirrors the text to the right but keeps the bars on the right. One idea per post; carousels repeat the same frame.</p>
+<div class="rv-row">
+  <div class="rv-post">
+    <div class="bar c"></div><div class="bar a"></div><div class="bar b"></div>
+    <div class="eyebrow">THE REVORA METHOD</div>
+    <div class="head">La croissance n'est pas toujours plus de trafic. <em>Parfois, c'est 5% → 7%.</em></div>
+    <img class="foot" src="../logos/revora-logo-white.png" alt="Revora">
+  </div>
+  <div class="rv-post">
+    <div class="bar c"></div><div class="bar a"></div><div class="bar b"></div>
+    <div class="eyebrow" style="left:auto;right:150px">من الطلب إلى البيع</div>
+    <div class="head rv-ar" style="left:auto;right:150px;width:150px;font-size:24px;line-height:38px;text-align:right">جذب. تأهيل. <em>تحويل.</em></div>
+    <img class="foot" src="../logos/revora-logo-white.png" alt="Revora">
+  </div>
+</div>
+</section>
+<section><h2 class="rv-h3">BusinessCard</h2><p class="rv-small note">85×55mm, 400g matte paper, soft-touch laminate optional. Front: royal-white logo centred on Night Blue (royal-deep) with one royal-bright slash. Back: royal white, name in GE SS Two Medium royal, role as eyebrow, three contact lines in GE SS Two Light, blue mark top-right, 2mm royal band at the bottom. Contact details shown are placeholders — replace before printing.</p>
+<div class="rv-row">
+  <div class="rv-card front"><img src="../logos/revora-logo-white.png" alt="Revora"><div class="bar"></div></div>
+  <div class="rv-card back">
+    <img src="../logos/revora-mark-blue.png" alt="">
+    <div class="name">Prénom Nom</div>
+    <div class="role">GROWTH CONSULTANT</div>
+    <div class="info">+213 (0) 5XX XX XX XX<br>contact@revora.dz<br>revora.dz · Alger, Algérie</div>
+    <div class="bar"></div>
+  </div>
+</div>
+</section>
+<section><h2 class="rv-h3">EmailSignature</h2><p class="rv-small note">White mark on a royal square, a thin slanted royal-bright divider, then name (Medium), role + company, and one contact line in royal. Email clients will not load GE SS Two: use Tahoma/Arial in the HTML table and host the mark as a PNG.</p>
+<div class="rv-sig">
+  <div class="mark"><img src="../logos/revora-mark-white.png" alt="Revora"></div>
+  <div class="div"></div>
+  <div>
+    <div class="n">Prénom Nom</div>
+    <div class="r">Growth Consultant · Revora — Business Growth Solutions</div>
+    <div class="c">+213 (0) 5XX XX XX XX · revora.dz · LinkedIn</div>
+  </div>
+</div>
+</section>
+</div></body></html>

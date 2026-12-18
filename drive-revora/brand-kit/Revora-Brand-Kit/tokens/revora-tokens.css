@@ -1,0 +1,93 @@
+/* Revora — Design tokens (généré depuis tokens.json)
+   GE SS Two est limitée aux caractères arabes (unicode-range) : chiffres latins, ponctuation et texte FR/EN s'affichent en Montserrat. */
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500&display=swap");
+
+@font-face { font-family: "GE SS Two"; src: url("../fonts/GE_SS_Two_Light.otf") format("opentype"); font-weight: 300; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "GE SS Two"; src: url("../fonts/GE_SS_Two_Medium.otf") format("opentype"); font-weight: 500; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+
+:root {
+  --rv-royal: #0047a1;
+  --rv-royal-deep: #002b66;
+  --rv-royal-soft: #e8f0fb;
+  --rv-royal-white: #ffffff;
+  --rv-royal-bright: #2f6fd6;
+  --rv-royal-200: #b9cff0;
+  --rv-on-royal: #ffffff;
+  --rv-ink: #0b1530;
+  --rv-ink-muted: #4b5872;
+  --rv-surface: #ffffff;
+  --rv-surface-alt: #f3f6fb;
+  --rv-line: #d7e0ec;
+  --rv-success: #1f7a45;
+  --rv-danger: #c62828;
+  --rv-space-1: 4px;
+  --rv-space-2: 8px;
+  --rv-space-3: 12px;
+  --rv-space-4: 16px;
+  --rv-space-6: 24px;
+  --rv-space-8: 32px;
+  --rv-space-12: 48px;
+  --rv-space-16: 64px;
+  --rv-radius-none: 0px;
+  --rv-radius-sm: 4px;
+  --rv-radius-md: 8px;
+  --rv-radius-lg: 16px;
+  --rv-radius-pill: 999px;
+  --rv-shadow-card: 0 1px 2px rgba(11,21,48,0.06), 0 8px 24px rgba(0,71,161,0.08);
+  --rv-font-display: "GE SS Two", Montserrat, "Segoe UI", Tahoma, sans-serif;
+  --rv-font-sans: "GE SS Two", Montserrat, "Segoe UI", Tahoma, sans-serif;
+  --rv-font-arabic: "GE SS Two", Montserrat, "Segoe UI", Tahoma, sans-serif;
+}
+
+/* Mode sombre (optionnel) */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --rv-royal: #6ea6ff;
+    --rv-royal-deep: #0b1f45;
+    --rv-royal-soft: #12264a;
+    --rv-royal-white: #ffffff;
+    --rv-royal-bright: #9cc4ff;
+    --rv-royal-200: #2a4a80;
+    --rv-on-royal: #06101f;
+    --rv-ink: #eef3fb;
+    --rv-ink-muted: #a3b0c6;
+    --rv-surface: #070e1f;
+    --rv-surface-alt: #0e1830;
+    --rv-line: #22314f;
+    --rv-success: #4cc98a;
+    --rv-danger: #ff6b6b;
+    --rv-shadow-card: 0 1px 2px rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.35);
+  }
+}
+:root[data-theme="dark"] {
+  --rv-royal: #6ea6ff;
+  --rv-royal-deep: #0b1f45;
+  --rv-royal-soft: #12264a;
+  --rv-royal-white: #ffffff;
+  --rv-royal-bright: #9cc4ff;
+  --rv-royal-200: #2a4a80;
+  --rv-on-royal: #06101f;
+  --rv-ink: #eef3fb;
+  --rv-ink-muted: #a3b0c6;
+  --rv-surface: #070e1f;
+  --rv-surface-alt: #0e1830;
+  --rv-line: #22314f;
+  --rv-success: #4cc98a;
+  --rv-danger: #ff6b6b;
+  --rv-shadow-card: 0 1px 2px rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.35);
+}
+
+/* Styles typographiques */
+.rv-display { font-family: var(--rv-font-display); font-size: 56px; line-height: 60px; font-weight: 500; letter-spacing: -0.02em; }
+.rv-h1 { font-family: var(--rv-font-display); font-size: 40px; line-height: 48px; font-weight: 500; letter-spacing: -0.01em; }
+.rv-h2 { font-family: var(--rv-font-display); font-size: 28px; line-height: 36px; font-weight: 500; }
+.rv-h3 { font-family: var(--rv-font-display); font-size: 20px; line-height: 28px; font-weight: 500; }
+.rv-body { font-family: var(--rv-font-sans); font-size: 16px; line-height: 26px; font-weight: 300; }
+.rv-small { font-family: var(--rv-font-sans); font-size: 14px; line-height: 22px; font-weight: 300; }
+.rv-eyebrow { font-family: var(--rv-font-sans); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.24em; text-transform: uppercase; }
+.rv-ar-display { font-family: var(--rv-font-arabic); font-size: 48px; line-height: 68px; font-weight: 500; }
+.rv-ar-h2 { font-family: var(--rv-font-arabic); font-size: 28px; line-height: 44px; font-weight: 500; }
+.rv-ar-body { font-family: var(--rv-font-arabic); font-size: 17px; line-height: 30px; font-weight: 300; }
+
+body { font-family: var(--rv-font-sans); font-weight: 300; color: var(--rv-ink); background: var(--rv-surface); }
+[dir="rtl"], :lang(ar) { font-family: var(--rv-font-arabic); }

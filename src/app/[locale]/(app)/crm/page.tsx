@@ -34,9 +34,12 @@ export default async function CrmPage({
   const board = await withPageCtx(async (ctx) => {
     const pipelines = await crm.listPipelines(ctx);
     if (!pipelines.ok) return { error: pipelines.error.message };
-    // The requested pipeline must belong to the company; otherwise fall back to the default.
+    // The requested pipeline must belong to the company. Otherwise open the default one, or the one that has leads.
+    const counts = await crm.leadCountsByPipeline(ctx);
+    const countMap = counts.ok ? counts.value : {};
     const selected =
       pipelines.value.find((p) => p.id === requested) ??
+      crm.pickPipeline(pipelines.value, countMap) ??
       (await crm.ensureDefaultPipeline(ctx).then((p) => (p.ok ? pipelines.value.find((x) => x.id === p.value.id) : undefined)));
     if (!selected) return { error: 'loadError' };
     const stages = await crm.listStages(ctx, selected.id);
@@ -46,7 +49,7 @@ export default async function CrmPage({
     const teams = await crm.listTeams(ctx);
     return {
       pipelineId: selected.id,
-      pipelines: pipelines.value,
+      pipelines: pipelines.value.map((p) => ({ ...p, leads: countMap[p.id] ?? 0 })),
       columns: stages.value.map((s) => ({ id: s.id, label: stageLabel(s.name, locale) })),
       rows: groups.value.flatMap((g) => g.leads),
       teams: teams.ok ? teams.value : [],
@@ -102,16 +105,19 @@ export default async function CrmPage({
 
       {'error' in board ? null : (
         <form method="get" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-          <label htmlFor="pipeline-filter" className="flex items-center gap-2 text-muted">
-            {t('pipelineFilter')}
-            <select id="pipeline-filter" name="pipeline" defaultValue={board.pipelineId} className={FILTER}>
-              {board.pipelines.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {/* A company has one pipeline; the picker only shows if there are several. */}
+          {board.pipelines.length > 1 ? (
+            <label htmlFor="pipeline-filter" className="flex items-center gap-2 text-muted">
+              {t('pipelineFilter')}
+              <select id="pipeline-filter" name="pipeline" defaultValue={board.pipelineId} className={FILTER}>
+                {board.pipelines.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.leads})
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           <label htmlFor="team-filter" className="flex items-center gap-2 text-muted">
             {t('teamFilter')}
             <select id="team-filter" name="teamId" defaultValue={teamId ?? ''} className={FILTER}>

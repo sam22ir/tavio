@@ -48,3 +48,14 @@ describe('what staff can do on a lead', () => {
     expect(can(staff, 'credit_sales.contract.write')).toBe(false);
   });
 });
+
+describe('who may restructure the pipeline', () => {
+  it('declares the pipeline permission and keeps it to managers and above', async () => {
+    const { PIPELINE_PERM } = await import('@/modules/crm/service/teams');
+    expect(crm.permissions).toContain(PIPELINE_PERM);
+    for (const key of ['owner', 'admin', 'manager'] as const) expect(can(perms(key), PIPELINE_PERM)).toBe(true);
+    // Staff hold crm.lead.*; stages and lost reasons must not be reachable through it.
+    expect(can(perms('staff'), PIPELINE_PERM)).toBe(false);
+    expect(can(perms('dealer'), PIPELINE_PERM)).toBe(false);
+  });
+});

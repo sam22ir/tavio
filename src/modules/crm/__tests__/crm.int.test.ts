@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { getDb } from '@/core/db/client';
 import { companies, users } from '@/core/db/schema';
 import { eq } from 'drizzle-orm';
-import { leads } from '@/modules/crm/schema';
+import { LEAD_STAGES, leads } from '@/modules/crm/schema';
 import { withTenant, type TenantArgs } from '@/core/db/tenant';
 import type { ListQuery } from '@/core/entities/types';
 import { loadDevEnv } from '@/core/env/load-dev-env';
@@ -13,6 +13,7 @@ import { creditContracts } from '@/modules/credit_sales/schema';
 import {
   convertToContract,
   createLead,
+  createPipeline,
   createLostReason,
   ensureDefaultPipeline,
   getLead,
@@ -43,6 +44,7 @@ const userId = randomUUID();
 const companyId = randomUUID();
 const otherCompanyId = randomUUID();
 const PERMS = new Set(['crm.lead.read', 'crm.lead.write']);
+const MANAGER_PERMS = new Set([...PERMS, 'crm.pipeline.manage', 'crm.leads.assign']);
 const args = (cid = companyId): TenantArgs => ({ userId, companyId: cid, dealerId: null, perms: PERMS, locale: 'en' });
 const query = (over: Partial<ListQuery> = {}): ListQuery => ({ page: 1, pageSize: 25, filters: {}, ...over });
 
@@ -80,7 +82,7 @@ beforeEach(() => {
 });
 
 describe('pipeline seeding', () => {
-  it('creates the default pipeline once, with the four default stages', async () => {
+  it('creates the default pipeline once, with the ten lead steps', async () => {
     const a = args(randomUUID());
     await getDb().insert(companies).values({ id: a.companyId, legalName: 'Pipeline test', displayName: 'Pipeline' });
     const first = await withTenant(a, (ctx) => ensureDefaultPipeline(ctx));
@@ -91,8 +93,9 @@ describe('pipeline seeding', () => {
     expect(first.value.id).toBe(second.value.id);
 
     const stages = await withTenant(a, (ctx) => listStages(ctx, first.value.id));
-    expect(stages.ok && stages.value.map((s) => s.probability)).toEqual([10, 30, 60, 100]);
-    expect(stages.ok && stages.value.find((s) => s.isWon)?.name).toBe('Won');
+    // Stored in French whatever the company language; stageLabel shows the viewer's language.
+    expect(stages.ok && stages.value.map((s) => s.name)).toEqual(LEAD_STAGES.map((s) => s.names.fr));
+    expect(stages.ok && stages.value.filter((s) => s.isWon).map((s) => s.name)).toEqual(['Livré']);
   });
 });
 
@@ -139,7 +142,7 @@ describe('leads', { timeout: 30000 }, () => {
 
   it('marks lost with a reason, reopens, and refuses a missing reason', async () => {
     const a = args();
-    const reason = await withTenant(a, (ctx) => createLostReason(ctx, { name: `Too expensive ${randomUUID()}` }));
+    const reason = await withTenant({ ...a, perms: MANAGER_PERMS }, (ctx) => createLostReason(ctx, { name: `Too expensive ${randomUUID()}` }));
     if (!reason.ok) throw new Error(reason.error.message);
     const reasons = await withTenant(a, (ctx) => listLostReasons(ctx));
     expect(reasons.ok && reasons.value.some((r) => r.id === reason.value.id)).toBe(true);
@@ -228,6 +231,27 @@ describe('leads', { timeout: 30000 }, () => {
     expect(row.ok && row.value.convertedContractId).toBeNull();
   });
 
+  it('keeps pipeline setup and handing leads to others away from staff', async () => {
+    const staff = args();
+    const reason = await withTenant(staff, (ctx) => createLostReason(ctx, { name: `Nope ${randomUUID()}` }));
+    expect(reason.ok ? 'ok' : reason.error.code).toBe('FORBIDDEN');
+    const pipeline = await withTenant(staff, (ctx) => createPipeline(ctx, `Nope ${randomUUID()}`));
+    expect(pipeline.ok ? 'ok' : pipeline.error.code).toBe('FORBIDDEN');
+
+    // Staff cannot name another person as the salesperson, on create or on an existing lead.
+    const other = randomUUID();
+    const create = await withTenant(staff, (ctx) => createLead(ctx, { name: 'Handed off', salespersonId: other }));
+    expect(create.ok ? 'ok' : create.error.code).toBe('FORBIDDEN');
+    const mine = await withTenant(staff, (ctx) => createLead(ctx, { name: 'Mine', salespersonId: userId }));
+    expect(mine.ok).toBe(true);
+    if (!mine.ok) return;
+    const reassign = await withTenant(staff, (ctx) => updateLead(ctx, mine.value.id, { name: 'Mine', salespersonId: other }));
+    expect(reassign.ok ? 'ok' : reassign.error.code).toBe('FORBIDDEN');
+    // A manager may assign, but only to real staff of the company.
+    const stranger = await withTenant({ ...staff, perms: MANAGER_PERMS }, (ctx) => updateLead(ctx, mine.value.id, { name: 'Mine', salespersonId: other }));
+    expect(stranger.ok ? 'ok' : stranger.error.code).toBe('VALIDATION');
+  });
+
   it('isolates companies: another company cannot see the lead', async () => {
     const a = args();
     const created = await withTenant(a, (ctx) => createLead(ctx, { name: 'Private lead' }));
@@ -240,7 +264,8 @@ describe('leads', { timeout: 30000 }, () => {
 
 describe('lead visibility setting', () => {
   // The writer owns one lead; the reader is a different user with read-only, and a second user with read and write but no view permission.
-  const writerArgs = args();
+  // Switching the visibility rule needs crm.leads.assign, so the writer here is a manager.
+  const writerArgs: TenantArgs = { ...args(), perms: MANAGER_PERMS };
   const readerId = randomUUID();
   const readOnly: TenantArgs = { userId: readerId, companyId,
   dealerId: null, perms: new Set(['crm.lead.read']), locale: 'en' };
@@ -255,9 +280,11 @@ describe('lead visibility setting', () => {
     const w = await withTenant(writerArgs, (ctx) => createLead(ctx, { name: 'Writer lead', salespersonId: userId }));
     if (!w.ok) throw new Error(w.error.message);
     writerLead = w.value.id;
-    const o = await withTenant(writerArgs, (ctx) => createLead(ctx, { name: 'Reader lead', salespersonId: readerId }));
+    // Handing a lead to someone else is an assignment (it needs crm.leads.assign), so the fixture sets it directly.
+    const o = await withTenant(writerArgs, (ctx) => createLead(ctx, { name: 'Reader lead' }));
     if (!o.ok) throw new Error(o.error.message);
     ownLead = o.value.id;
+    await getDb().update(leads).set({ salespersonId: readerId }).where(eq(leads.id, ownLead));
   });
 
   afterAll(async () => {
